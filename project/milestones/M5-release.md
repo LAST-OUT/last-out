@@ -19,3 +19,6 @@ Ship the game on Steam.
 
 - 2026-12-05: milestone created with the Git and GitHub setup.
 - 2026-12-05: install_hooks sets pull.ff only so pulls never make local merge commits.
+- 2026-12-05: release and rollout rules added (AGENTS.md 6, 6b, 6c, 9) with the release-and-deploy skill. Still to
+  do in Tools/publish_release.py: attach the server package, write per-platform install sections, record the SHA
+  and package hashes.

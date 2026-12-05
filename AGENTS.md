@@ -151,6 +151,37 @@ Milestone: M2
 - If the project grows to several repositories, tag them all with the same version on each release, even
   unchanged ones.
 - Always use `python Tools/publish_release.py test|stable` so every release is made the same way.
+- Attach the downloadable kits to the GitHub release: the game client (or installer) and the dedicated server
+  package. A test release carries test kits, a stable release stable kits, both named with the same date scheme.
+- Install steps per platform each get their own section in the release notes ("Install on Windows", "Install on
+  Linux"), with the exact command in a code block so GitHub shows a copy button. The release script writes these
+  sections; nobody types them by hand.
+- Always keep one current test release and one current stable release published.
+
+## 6b. What runs where, archive and rollback
+
+- Each environment runs exactly one branch: test servers and test builds run `test`; production servers and
+  stable builds run `production`; `main` runs nowhere, it is the archive.
+- Nothing merges straight to `main`. A change stays on `test` until it has been deployed to a test server and
+  tried there, then moves to `production` by PR.
+- The server announces the release it runs and the client uses the matching code: players on a test server get
+  the test client, everyone else the stable one.
+- After a stable release is running in production, merge `production` into `main` by PR, so `main` holds every
+  stable release.
+- A rollback means redeploying an earlier tagged release. Never reset or force-push a branch to roll back.
+
+## 6c. Deploying
+
+- Deploy only a verified commit: fetch the branch, pin the release SHA, and check the SHA is reachable from
+  `test` (for test servers) or `production` (for production servers).
+- Build from a clean checkout of that SHA. Record the SHA and the package hashes before deploying.
+- A deploy to a test server may be self-approved. A deploy to production needs a second admin's OK (the same
+  people who approve `test` -> `production`).
+- Production promotions go out in planned batches, unless a fix is critical.
+- After a deploy, check the server reports ready and runs the expected version, and record the result on the
+  related issue.
+- A commit or a push is not a deploy. Keep the issue open until the fix is live and verified.
+- The step-by-step procedure is in `.claude/skills/release-and-deploy/SKILL.md`; it only repeats these rules.
 
 ## 7. One rules file
 
@@ -174,8 +205,9 @@ See the top of this file.
 - `commit-messages` runs `Tools/check_commit_message.py`.
 - `checks` runs the unit tests (`Tools/tests`) and the source checks (`Tools/check_source.py`: secrets, IP
   addresses, big files outside LFS, Python syntax).
-- Mark any debug or measurement code with a comment starting `TEST-ONLY`. CI fails a PR into `production` or
-  `main` while any marker remains.
+- Code added only to measure or debug never goes to `test` or `production`: run it from a dev branch or a local
+  build. Mark it with a comment starting `TEST-ONLY`; CI fails a PR into `production` or `main` while any marker
+  remains. This keeps `test` promotable at any time.
 - The Unreal automation tests (`Tools/RunMultiplayerTest.ps1` and friends) need the engine and run locally.
 
 ## 10. Keep out of Git
