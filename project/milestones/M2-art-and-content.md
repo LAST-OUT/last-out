@@ -19,3 +19,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
 
 - 2026-12-05: milestone created with the Git and GitHub setup.
 - 2026-12-05: licence check of Content/LastOut; our own assets added to the repo, third-party and Epic template ones kept out.
+- 2026-12-05: texture clean pass: photo surfaces mostly repainted in the palette (new PBR2 masters), smooth paint,
+  plain timber, fewer decals (cracks only, none in Black Perch). Multiplayer suite not rerun (materials and decals only).

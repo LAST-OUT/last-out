@@ -29,7 +29,7 @@ SURFACES = {
     "Armour": ("Metal", 420, (0.085, 0.095, 0.07), (0.055, 0.06, 0.045), 0.6, 0.2, 0),
     "White": ("Metal", 220, (0.55, 0.55, 0.52), (0.36, 0.28, 0.21), 0.5, 0.1, 0),
     "Steel": ("Metal", 160, (0.3, 0.31, 0.33), (0.2, 0.17, 0.15), 0.42, 0.85, 0),
-    "Char": ("Rust", 220, (0.024, 0.022, 0.02), (0.031, 0.026, 0.022), 0.9, 0.0, 0),
+    "Char": ("Metal", 220, (0.024, 0.022, 0.02), (0.031, 0.026, 0.022), 0.9, 0.0, 0),  # smooth dark (sign boards); cracked rust detail read as mud
     "Paint": ("Asphalt", 260, (0.75, 0.68, 0.5), (0.3, 0.27, 0.22), 0.8, 0, 0),
     "Wood": ("Planks", 180, (0.2, 0.115, 0.055), (0.1, 0.07, 0.05), 0.8, 0, 0),
     "Fabric": ("Fabric", 60, (0.1, 0.095, 0.06), (0.06, 0.055, 0.04), 0.95, 0, 0),
@@ -137,24 +137,26 @@ return c * lerp(D.r * 2.0, 1.0, skin * 0.85);
 _DW = "/Game/Downtown_West/Textures/"
 _CW = "/Game/CraftedWood_Material/Textures/"
 _CS = "/Game/CitySampleVehicles/Material/MaterialLayer/Textures/"
+# Smooth painted surface: painted metal reads as clean paint (the old bubbling-paint scan looked worn and dirty).
+_PAINT_C, _PAINT_N = _DW + "Building_Cafe_A/Plaster_A/T_plaster_a_albedo", _DW + "Building_Cafe_A/Plaster_A/T_plaster_a_normal"
 # Photo-scanned sets from the installed packs. name: colour texture, normal texture, tile cm, recolour 0..1, brightness, roughness.
 # Recolour 0 keeps the photo's own colour; 1 repaints it in the surface's colour from SURFACES, keeping the photo's detail.
 PBR = {
-    "Asphalt": (_DW + "Asphalt/T_asphalt_damaged_albedo", _DW + "Asphalt/T_asphalt_damaged_normal", 520, 0.0, 0.72, 0.85),
+    "Asphalt": (_DW + "Asphalt/T_asphalt_base_albedo", _DW + "Asphalt/T_asphalt_base_normal", 520, 0.0, 0.72, 0.85),
     "Concrete": (_DW + "Concrete_Ground/T_concrete_a_albedo", _DW + "Concrete_Ground/T_concrete_a_normal", 320, 0.0, 1.0, 0.85),
     "Ruin": (_DW + "Concrete_Ground/T_concrete_a_albedo", _DW + "Concrete_Ground/T_concrete_a_normal", 380, 0.55, 0.85, 0.92),
     "Cliff": (_DW + "Sandstone/T_sandstone_albedo", _DW + "Sandstone/T_sandstone_normal", 900, 0.45, 0.9, 0.95),
     "Dirt": (_DW + "Ground_Landscape/T_sand_albedo", _DW + "Ground_Landscape/T_sand_normal", 420, 0.8, 1.2, 0.95),
     "Plaster": (_DW + "Building_F/Stucco/T_stucco_albedo", _DW + "Building_F/Stucco/T_stucco_normal", 260, 0.35, 1.0, 0.85),
     "Brick": (_DW + "Building_Cafe_A/Bricks_A/T_bricks_a_albedo", _DW + "Building_Cafe_A/Bricks_A/T_Bricks_a_normal", 240, 0.0, 1.0, 0.88),
-    "Rust": (_CS + "T_Corrosion_Rust_01_C", _CS + "T_Corrosion_Rust_01_N", 220, 0.0, 1.0, 0.8),
+    "Rust": (_CS + "T_Corrosion_Rust_01_C", _CS + "T_Corrosion_Rust_01_N", 220, 0.75, 1.0, 0.8),
     "Pavement": (_DW + "Bricks_Ground/T_brick_ground_straight_b_albedo", _DW + "Bricks_Ground/T_brick_ground_straight_b_normal", 260, 0.0, 1.0, 0.82),
-    "FreightTeal": (_DW + "Metal_Painted_Trim/T_bubbling_paint_albedo", _DW + "Metal_Painted_Trim/T_bubbling_paint_normal", 240, 0.85, 1.0, 0.55),
-    "FreightOchre": (_DW + "Metal_Painted_Trim/T_bubbling_paint_albedo", _DW + "Metal_Painted_Trim/T_bubbling_paint_normal", 240, 0.85, 1.0, 0.55),
-    "Blue": (_DW + "Metal_Painted_Trim/T_bubbling_paint_albedo", _DW + "Metal_Painted_Trim/T_bubbling_paint_normal", 240, 0.85, 1.0, 0.5),
-    "Green": (_DW + "Metal_Painted_Trim/T_bubbling_paint_albedo", _DW + "Metal_Painted_Trim/T_bubbling_paint_normal", 240, 0.85, 1.0, 0.6),
-    "White": (_DW + "Metal_Painted_Trim/T_bubbling_paint_albedo", _DW + "Metal_Painted_Trim/T_bubbling_paint_normal", 240, 0.7, 1.0, 0.5),
-    "Wood": (_CW + "Patchwork_Wood_Scratched/T_Patchwork_Wood_Scratched_BC", _CW + "Patchwork_Wood_Scratched/T_Patchwork_Wood_Scratched_N", 200, 0.3, 0.9, 0.8),
+    "FreightTeal": (_PAINT_C, _PAINT_N, 240, 1.0, 1.0, 0.55),
+    "FreightOchre": (_PAINT_C, _PAINT_N, 240, 1.0, 1.0, 0.55),
+    "Blue": (_PAINT_C, _PAINT_N, 240, 1.0, 1.0, 0.5),
+    "Green": (_PAINT_C, _PAINT_N, 240, 1.0, 1.0, 0.6),
+    "White": (_PAINT_C, _PAINT_N, 240, 1.0, 1.0, 0.5),
+    "Wood": (_CW + "Sawn_Timber/T_Sawn_Timber_BC", _CW + "Sawn_Timber/T_Sawn_Timber_N", 200, 0.3, 0.9, 0.8),
     "WarmWood": (_CW + "Hardwood_Matte/T_Hardwood_Matte_BC", _CW + "Hardwood_Matte/T_Hardwood_Matte_N", 160, 0.0, 1.0, 0.5),
     "Grass": (_DW + "Ground_Landscape/T_ground_tile_grass_alive_a_albedo", _DW + "Ground_Landscape/T_ground_tile_grass_alive_a_normal", 300, 0.2, 1.0, 0.9),
     "Beach": (_DW + "Ground_Landscape/T_sand_albedo", _DW + "Ground_Landscape/T_sand_normal", 300, 0.3, 1.0, 0.95),
@@ -167,9 +169,10 @@ PBR = {
 }
 
 # Colour from a photo set, repainted by Recolour, with a slow large-scale variation so repeats do not show.
-STYLE_RECOLOR = 0.55
-STYLE_CONTRAST = 0.6
-STYLE_BUMP = 0.6
+# Clean pass (2026-12-05): the palette carries the colour, the photo only a soft hint of its detail.
+STYLE_RECOLOR = 0.7
+STYLE_CONTRAST = 0.4
+STYLE_BUMP = 0.4
 PBR_BASE = UV + """
 float3 c = Tex.SampleGrad(TexSampler, uv, gx, gy).rgb;
 float3 avg = max(Tex.SampleLevel(TexSampler, float2(0.5, 0.5), 14).rgb, 0.02);
@@ -178,14 +181,14 @@ float lum = dot(c, float3(0.3, 0.59, 0.11)), mean = dot(avg, float3(0.3, 0.59, 0
 c = lerp(avg, c, Contrast);
 float3 paint = Color.rgb * lerp(1.0, lum / mean, Contrast);
 float3 o = lerp(c, paint, Recolor) * Bright;
-o *= lerp(0.93, 1.07, saturate(dot(big, float3(0.3, 0.59, 0.11)) / mean * 0.5));
+o *= lerp(0.96, 1.04, saturate(dot(big, float3(0.3, 0.59, 0.11)) / mean * 0.5));
 return o;
 """
 PBR_ROUGH = UV + """
 float3 c = Tex.SampleGrad(TexSampler, uv, gx, gy).rgb;
 float3 avg = max(Tex.SampleLevel(TexSampler, float2(0.5, 0.5), 14).rgb, 0.02);
 float d = dot(c - avg, float3(0.3, 0.59, 0.11)) / max(dot(avg, float3(0.3, 0.59, 0.11)), 0.02);
-return clamp(R - d * 0.18, 0.05, 1.0);
+return clamp(R - d * 0.08, 0.05, 1.0);
 """
 
 
@@ -390,8 +393,8 @@ def outfit_master():
 def materials():
     """Returns the world-fixed set by name, and the object-fixed set under P_<name>."""
     result = {}
-    for prefix, drawn, photo in (("", surface_master("M_LO_World", False), pbr_master("M_LO_WorldPBR", False)),
-                                 ("P_", surface_master("M_LO_Prop", True), pbr_master("M_LO_PropPBR", True))):
+    for prefix, drawn, photo in (("", surface_master("M_LO_World", False), pbr_master("M_LO_WorldPBR2", False)),
+                                 ("P_", surface_master("M_LO_Prop", True), pbr_master("M_LO_PropPBR2", True))):
         for name, (tex, tile, color, second, rough, metal, glow) in SURFACES.items():
             mi, new = create("MI_LO_" + prefix + name, "Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
             if name in PBR:

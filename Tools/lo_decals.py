@@ -12,8 +12,10 @@ PACK = "/Game/FreeSurfaceDecals5Pack/"
 # Maps whose ground is flat at a known height: traces find nothing in the Outskirts in a commandlet, so ground decals
 # go straight onto z there (walls are skipped).
 FLAT = {"L_Outskirts": 1.0}
-# Kept light: the owner's screenshots are clean, so only a few cracks and faint stains (art pass 2).
-MAPS = {"L_Outskirts": 80, "L_RavensGate_Slice": 120, "L_BlackPerch": 50, "L_Opening": 25}
+# Clean pass: the owner's screenshots have clean ground, so only a few thin cracks, no oil smears, wall stains or
+# bullet holes, and the Black Perch plaza stays spotless (0 removes any that are there).
+MAPS = {"L_Outskirts": 25, "L_RavensGate_Slice": 40, "L_BlackPerch": 0, "L_Opening": 8}
+CLEAN = True
 REDO = "-lodecalsredo" in unreal.SystemLibrary.get_command_line().lower()
 EAL = unreal.EditorAssetLibrary
 
@@ -77,6 +79,9 @@ def dress(name, count, mats):
         return False
     for a in old:
         eas.destroy_actor(a)
+    if count == 0:
+        log("decals {}: removed {}".format(name, len(old)))
+        return bool(old)
     box = bounds(actors)
     if not box:
         return False
@@ -96,15 +101,15 @@ def dress(name, count, mats):
         if n.z < 0.92:
             continue
         roll = rng.random()
-        if roll < 0.7:
-            mat, s, f = mats["crack"], rng.uniform(100, 220), "Cracks"
+        if CLEAN or roll < 0.7:
+            mat, s, f = mats["crack"], rng.uniform(80, 150), "Cracks"
         else:
             mat, s, f = mats["leak"], rng.uniform(70, 140), "Stains"
         # A decal projects along its X: point X down into the ground, spin it about the vertical
         spawn(eas, mat, at, unreal.Rotator(roll=rng.uniform(0, 360), pitch=-90, yaw=0), (40, s, s * rng.uniform(0.7, 1.0)), f)
         ground += 1
         # Look for a wall beside this spot: runs of leak stain down it, now and then a few bullet holes
-        if walls < count // 2:
+        if not CLEAN and walls < count // 2:
             a = rng.uniform(0, 2 * math.pi)
             head = unreal.Vector(at.x, at.y, at.z + rng.uniform(140, 320))
             side = trace(world, head, head + unreal.Vector(math.cos(a) * 600, math.sin(a) * 600, 0))
