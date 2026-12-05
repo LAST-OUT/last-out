@@ -104,9 +104,10 @@ namespace LOStyle
 			return *Found;
 		}
 		const FLOItemRow* Row = ULOGameSettings::FindItem(ItemId);
+		if (Row && !Row->IconName.IsNone()) { return Row->IconName; }
 		const FString Id = ItemId.ToString();
 		if (Row && Row->Slot == ELOGearSlot::Sidearm) { return "Pistol"; }
-		if (Row && Row->Slot == ELOGearSlot::Primary) { return Id.Contains(TEXT("Shot")) || Id.Contains(TEXT("Scatter")) ? FName("Shotgun") : FName("Rifle"); }
+		if (Row && Row->Slot == ELOGearSlot::Primary) { return Id.Contains(TEXT("Dockhammer")) || Id.Contains(TEXT("Shot")) ? FName("Shotgun") : FName("Rifle"); }
 		if (Row && Row->Slot == ELOGearSlot::Armor) { return "Vest"; }
 		if (Row && Row->Slot == ELOGearSlot::Helmet) { return "Helmet"; }
 		if (Row && Row->BackpackRows > 0) { return "Backpack"; }

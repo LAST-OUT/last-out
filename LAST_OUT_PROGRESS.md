@@ -2,6 +2,21 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 night (UI_INVENTORY): loot, weapon, cargo and key data after the owner's screenshots
+
+- Owner's tiers: base guns common, Mk2 uncommon, Mk3 epic; Ridgeline sniper and the new Breakwater LMG legendary. Five more
+  families (Warden revolver, Hornet PDW, Bullhorn auto shotgun, Longhand DMR, Rampart battle rifle) with our own models
+  (Mk2 optic, Mk3 suppressor and bigger magazine) and LOGISTICS unlocks. Base Corvid and heavy rounds open in district 0.
+- `Tools/lo_loot.py` (new): 83 valuables in five tiers and eight themes, rolled per loot spot by its access level; 11 new cargo
+  cases (sell sealed at the van or crack on the workshop, safes take 60 min); blue Armoury Key plus the armoury cage loot spots;
+  Padded Vest (common) and Expedition Pack (legendary). Reference rounds 33-36 in `LAST_OUT_ROBRUN_REFERENCE.md`.
+- C++: item rows get `bCargo` (the van reads it) and `IconName` (the item card icon); blue key barter deal; LMG uses the rifle
+  sounds. Every plain item has a tier, so card colours match `project/loot-tiers.md` (no source checks open).
+- Built (editor target OK), data tables rebuilt (`build_content.py -LORebuildData`; only DT_Items, DT_Objectives and DT_Unlocks
+  changed, no map), 18 new gun meshes built (`build_art.py`), unit tests 18/18 pass. Not yet seen in play.
+- Next: place the armoury cage (blue key) and more key rooms in a map (east tunnel wall in the Underworks is full; needs a new
+  spot and an `SM_LO_KeyDoorBlue`), then render item pictures for the new items.
+
 ## 2026-12-05 late: realistic female tuned to the owner's close-up
 
 - Owner's close-up: white crop tank, orange drawstring shorts, short dark swept hair, matte tan skin.

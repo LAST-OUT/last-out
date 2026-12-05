@@ -18,3 +18,8 @@ One consistent icon set across inventory, map, roles, actions and status effects
 - 2026-12-05: milestone created with the Git and GitHub setup.
 - 2026-12-05: main menu and character page rebuilt after the reference: lime accent, dark cell title scene, grey
   studio character page with tabs and tile grids. Front-end auto-walk test passes (title, character, intake).
+- 2026-12-05: loot tier list (`project/loot-tiers.md`, made by `Tools/loot_tiers.py`) and icon audit (`Tools/check_icons.py`).
+  Owner's loot pass after the reference: guns re-tiered (base common, Mk2 uncommon, Mk3 epic, Ridgeline and the new Breakwater
+  LMG legendary), five more gun families, 83 valuables in themed loot lists, 11 new cargo cases with crack recipes, a blue
+  Armoury Key, a common vest and a legendary pack. Item tier now sets every card colour; icons come from the item data.
+  Built, data tables and 18 gun meshes rebuilt, unit tests 18/18 pass. Key-room placement in a map still to do.

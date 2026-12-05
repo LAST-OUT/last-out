@@ -140,6 +140,8 @@ struct FLOItemRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bSellable = true;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor Color = FLinearColor(0.3f, 0.35f, 0.4f);
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> Icon;
+	/** UI icon name (an icon Tools/MakeUiArt.ps1 draws, e.g. "Gem"). None = picked from the item id and slot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName IconName;
 
 	/** 0 plain, 1 to 4 gear tiers. Sets the colour in every menu. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gear") int32 Tier = 0;
@@ -163,6 +165,8 @@ struct FLOItemRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Breaching") int32 Breaching = 0;
 	/** Security fuse: defence it adds to a house door while fitted in the fuse box. 0 = not a fuse. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Breaching") int32 Defence = 0;
+	/** Cargo case: carried in a cargo grid, sold sealed at the smuggler's van or cracked on the plot workshop. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cargo") bool bCargo = false;
 
 	bool IsWeapon() const { return Slot == ELOGearSlot::Primary || Slot == ELOGearSlot::Sidearm; }
 };

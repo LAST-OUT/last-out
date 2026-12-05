@@ -107,7 +107,7 @@ namespace LOSound
 		Gun.Kind = Name.Contains(TEXT("Dockhammer")) ? EGun::Shotgun
 			: Name.Contains(TEXT("Ridgeline")) ? EGun::Marksman
 			: Name.Contains(TEXT("Wasp")) ? EGun::Smg
-			: Name.Contains(TEXT("Corvid")) || Name.Contains(TEXT("Rifle")) ? EGun::Rifle
+			: Name.Contains(TEXT("Corvid")) || Name.Contains(TEXT("Breakwater")) || Name.Contains(TEXT("Rifle")) ? EGun::Rifle
 			: EGun::Pistol;
 		// Mk3 of the pistol, SMG and rifle carry a suppressor.
 		Gun.bQuiet = Name.EndsWith(TEXT("3")) && (Name.Contains(TEXT("Latch")) || Name.Contains(TEXT("Wasp")) || Name.Contains(TEXT("Corvid")));

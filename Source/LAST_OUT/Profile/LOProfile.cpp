@@ -284,7 +284,9 @@ bool LOSettlement::Fence(FLOProfile& Profile, FLOInventoryData& Inventory, const
 
 bool LOSettlement::IsCargo(FName ItemId)
 {
-	return ItemId == TEXT("MedicalCargo") || ItemId == TEXT("WeaponCase") || ItemId == TEXT("ArmouryCrate");
+	// The item row's bCargo flag (Tools/lo_loot.py); the first three cases also count while an older data table lacks it.
+	const FLOItemRow* Row = ULOGameSettings::FindItem(ItemId);
+	return (Row && Row->bCargo) || ItemId == TEXT("MedicalCargo") || ItemId == TEXT("WeaponCase") || ItemId == TEXT("ArmouryCrate");
 }
 
 bool LOSettlement::Smuggle(FLOProfile& Profile, FLOInventoryData& Inventory, const FGuid& SaleId, float Rate, int64& OutPayout, FString& OutError, bool* bOutRepeat)
@@ -917,6 +919,7 @@ const TArray<FLOBarterDeal>& LOBarter::Deals()
 	// Our own trades. Inputs are things found on jobs; the tools open the bigger jobs.
 	static const TArray<FLOBarterDeal> List = {
 		{ TEXT("KeyGreen"), 1, { { TEXT("Wire"), 3 } }, 2000 },
+		{ TEXT("KeyBlue"), 1, { { TEXT("KeyGreen"), 1 }, { TEXT("PartsCrate"), 2 } }, 6000 },
 		{ TEXT("BreachCharge"), 1, { { TEXT("FuelCan"), 1 }, { TEXT("Wire"), 2 } }, 8000 },
 		{ TEXT("Decoder"), 1, { { TEXT("SignalModule"), 3 } }, 10000 },
 		{ TEXT("KeyPurple"), 1, { { TEXT("KeyGreen"), 1 }, { TEXT("SignalModule"), 2 } }, 15000 },

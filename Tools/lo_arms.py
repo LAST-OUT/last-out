@@ -92,8 +92,94 @@ def marksman(mark):
     return m
 
 
+def lmg(mark):
+    """Belt-fed light machine gun: long ribbed barrel, box magazine under the receiver, folding bipod, carry handle."""
+    m = Model()
+    m.box(0, 8, 6, 4.6, 36, 8.4, "Char", bevel=0.9).box(0, 36, 7, 4.4, 20, 6, "Green", bevel=0.8)
+    m.cyl(0, 62, 7.6, 1.5, 44, "Steel", axis="y", seg=14).cyl(0, 86, 7.6, 2.0, 6, "Char", axis="y", seg=14)
+    for i in range(7):
+        m.cyl(0, 48 + i * 3.2, 7.6, 2.0, 1.0, "Char", axis="y", seg=14)
+    m.box(0, 10, -4.5, 7.0, 11, 12, "Green", bevel=1.0).box(3.7, 10, -4.5, 0.4, 8, 8, "Char", bevel=0)
+    m.box(0, -2, -2.6, 3.0, 5, 11, "Char", roll=14, bevel=0.6).box(0, -20, 5, 3.6, 24, 6, "Green", bevel=0.9)
+    m.box(0, -28, 1.6, 3.4, 10, 9, "Green", bevel=0.9).box(0, -33.6, 3, 3.8, 1.8, 13, "Rubber", bevel=0.5)
+    m.box(0, 6, 12.4, 1.4, 14, 1.2, "Char", bevel=0).box(0, 6, 15.2, 1.4, 1.4, 5, "Steel", bevel=0)
+    for s in (-1, 1):
+        m.cyl(s * 3.4, 70, 1, 0.6, 16, "Steel", seg=8, pitch=s * 24)
+    if mark > 1:
+        m.cyl(0, 16, 14.4, 2.4, 11, "Char", axis="y", seg=18).cyl(0, 16, 14.4, 1.8, 11.4, "GlowBlue", axis="y", seg=18)
+    if mark > 2:
+        m.cyl(0, 92, 7.6, 2.5, 10, "Char", axis="y", seg=18).box(0, 36, 11, 4.6, 20, 1.2, "FreightOchre", bevel=0)
+    return m
+
+
+def revolver(mark):
+    m = Model()
+    m.box(0, 9, 6.6, 2.4, 16, 2.8, "Steel", bevel=0.6).cyl(0, 17, 6.6, 1.2, 14, "Steel", axis="y", seg=14)
+    m.cyl(0, 3.4, 4.6, 3.0, 5, "Steel", axis="y", seg=10).box(0, 0, 2, 2.4, 7, 5, "Steel", bevel=0.5)
+    m.box(0, -3.5, -3, 2.6, 4.4, 11, "WarmWood", roll=16, bevel=0.9).box(0, 1, 0.2, 0.9, 4, 0.8, "Char", bevel=0)
+    m.box(0, -1.6, 8.6, 1.0, 1.6, 1.2, "Char", bevel=0).box(0, 23.4, 8.2, 0.6, 1.0, 1.0, "GlowEmber", bevel=0)
+    if mark > 1:
+        m.box(0, 10, 9.2, 2.0, 5, 2.0, "Char", bevel=0.4).box(0, 10, 9.6, 1.3, 5.2, 1.2, "GlowBlue", bevel=0)
+    if mark > 2:
+        m.cyl(0, 30, 6.6, 1.8, 12, "Char", axis="y", seg=16)
+    return m
+
+
+def pdw(mark):
+    m = Model()
+    m.box(0, 4, 4.5, 4.2, 30, 9, "Char", bevel=1.6).box(0, 10, 0, 3.4, 8, 6, "Char", bevel=1.2)
+    m.box(0, 16, 9.6, 3.2, 16, 1.6, "Steel", bevel=0).cyl(0, 22, 5.6, 1.0, 8, "Steel", axis="y", seg=10)
+    m.box(0, 4, 10.4, 2.6, 12, 2.2, "FreightTeal", bevel=0.6).box(0, -10, 3, 4.4, 4, 10, "Rubber", bevel=0.6)
+    if mark > 1:
+        m.box(0, 6, 13.4, 2.4, 5, 3, "Char", bevel=0.4).box(0, 6, 13.8, 1.6, 5.2, 1.8, "GlowBlue", bevel=0)
+    if mark > 2:
+        m.cyl(0, 32, 5.6, 2.0, 14, "Char", axis="y", seg=16)
+    return m
+
+
+def autoshotgun(mark):
+    m = Model()
+    m.box(0, 8, 5.4, 4.4, 30, 7.6, "Char", bevel=1.0).cyl(0, 36, 6.6, 1.6, 26, "Steel", axis="y", seg=14)
+    m.box(0, 30, 3.4, 4.2, 14, 4.4, "Green", bevel=1.0).box(0, 12, -4, 4.0, 7, 10, "Steel", roll=-8, bevel=0.6)
+    m.box(0, -1, -2.6, 3.0, 5, 11, "Char", roll=14, bevel=0.6).box(0, -18, 4.6, 3.6, 22, 6, "Green", bevel=1.0)
+    m.box(0, -28, 2.4, 3.8, 2, 11, "Rubber", bevel=0.5).ball(0, 49.6, 8.4, 0.6, "GlowEmber")
+    if mark > 1:
+        m.box(0, 8, 10.6, 2.4, 6, 3, "Char", bevel=0.4).box(0, 8, 11, 1.6, 6.2, 1.8, "GlowBlue", bevel=0)
+    if mark > 2:
+        m.box(0, 12, -9.5, 4.2, 7.4, 6, "Steel", roll=-8, bevel=0.6).cyl(0, 54, 6.6, 2.2, 10, "Char", axis="y", seg=16)
+    return m
+
+
+def dmr(mark):
+    m = Model()
+    m.box(0, 6, 5.6, 3.8, 32, 7, "WarmWood", bevel=1.0).box(0, 34, 6.2, 3.6, 22, 5, "WarmWood", bevel=1.0)
+    m.cyl(0, 60, 7, 1.2, 40, "Steel", axis="y", seg=12).box(0, 10, -2, 2.8, 6, 7, "Steel", bevel=0.4)
+    m.box(0, -1, -2.6, 3.0, 5, 11, "WarmWood", roll=14, bevel=0.6).box(0, -20, 4.6, 3.4, 26, 6.4, "WarmWood", bevel=1.0)
+    m.box(0, -33.4, 3, 3.6, 1.8, 12, "Rubber", bevel=0.5).box(0, 8, 9.8, 1.8, 20, 1.2, "Char", bevel=0)
+    m.cyl(0, 8, 13.4, 2.0, 20, "Char", axis="y", seg=16).cyl(0, 19, 13.4, 2.6, 4, "Char", axis="y", seg=16)
+    if mark > 1:
+        m.cyl(0, 19.2, 13.4, 2.1, 0.4, "GlowBlue", axis="y", seg=16).box(0, 10, -7, 2.8, 6, 5, "Steel", bevel=0.4)
+    if mark > 2:
+        m.cyl(0, 86, 7, 2.2, 16, "Char", axis="y", seg=16)
+    return m
+
+
+def battlerifle(mark):
+    m = Model()
+    m.box(0, 6, 6, 4.4, 30, 8.4, "FreightOchre", bevel=0.9).box(0, 32, 7, 4.2, 22, 6, "FreightOchre", bevel=0.9)
+    m.cyl(0, 52, 7.4, 1.2, 22, "Steel", axis="y", seg=12).box(0, 10, -4, 3.0, 6, 11, "Char", roll=-6, bevel=0.5)
+    m.box(0, -1, -3, 2.8, 5, 12, "Char", roll=14, bevel=0.6).box(0, -18, 5, 3.4, 22, 6, "FreightOchre", bevel=0.9)
+    m.box(0, -28, 2.6, 3.6, 2, 12, "Rubber", bevel=0.5).box(0, 14, 11, 2.0, 34, 1.4, "Char", bevel=0)
+    if mark > 1:
+        m.box(0, 8, 13.6, 2.6, 6, 3.4, "Char", bevel=0.5).box(0, 8, 14, 1.7, 6.2, 2, "GlowBlue", bevel=0).box(0, 30, 1.4, 2.4, 3, 8, "Char", bevel=0.5)
+    if mark > 2:
+        m.box(0, 10, -10, 3.0, 6.6, 6, "Char", roll=-6, bevel=0.5).cyl(0, 68, 7.4, 2.2, 14, "Char", axis="y", seg=16)
+    return m
+
+
 def meshes(mats):
-    for name, make in (("Latch", lo_real.pistol), ("Wasp", smg), ("Dockhammer", shotgun), ("Corvid", lo_real.rifle), ("Ridgeline", marksman)):
+    for name, make in (("Latch", lo_real.pistol), ("Wasp", smg), ("Dockhammer", shotgun), ("Corvid", lo_real.rifle), ("Ridgeline", marksman), ("Breakwater", lmg),
+                       ("Warden", revolver), ("Hornet", pdw), ("Bullhorn", autoshotgun), ("Longhand", dmr), ("Rampart", battlerifle)):
         for mark in (1, 2, 3):
             mesh = "SM_LO_{}{}".format(name, mark)
             if wanted(mesh):
@@ -150,13 +236,23 @@ def gear_item(name, text, w, h, value, tier, **more):
 
 
 # id, name, slot, grid, ammo, pellets, then per mark: tier, value, damage, interval, magazine, range, reload, spread
+# Tiers (owner, 2026-12-05): base guns common, Mk2 uncommon, Mk3 epic; the Ridgeline marksman rifle and the Breakwater LMG legendary.
 GUNS = [
-    ("Latch", "Latch P9", "Sidearm", (2, 1), "AmmoLight", 1, [(1, 70, 24, 0.22, 12, 7000, 1.5, 0.5), (2, 220, 26, 0.19, 15, 7500, 1.3, 0.35), (3, 700, 29, 0.17, 20, 8500, 1.2, 0.25)]),
-    ("Wasp", "Wasp SMG", "Primary", (3, 1), "AmmoLight", 1, [(1, 160, 18, 0.1, 25, 6000, 2.0, 1.3), (2, 480, 19, 0.09, 30, 6500, 1.8, 0.9), (3, 1300, 21, 0.08, 40, 7500, 1.7, 0.7)]),
-    ("Dockhammer", "Dockhammer", "Primary", (4, 1), "AmmoShell", 8, [(1, 190, 12, 0.9, 5, 3200, 2.8, 3.4), (2, 560, 13, 0.8, 7, 3600, 2.5, 2.8), (3, 1500, 14, 0.6, 8, 4200, 2.3, 2.4)]),
-    ("Corvid", "Corvid Rifle", "Primary", (4, 2), "AmmoHeavy", 1, [(2, 650, 30, 0.13, 25, 12000, 2.4, 0.55), (3, 1600, 32, 0.12, 30, 13500, 2.1, 0.35), (4, 3600, 35, 0.11, 40, 15000, 2.0, 0.25)]),
-    ("Ridgeline", "Ridgeline", "Primary", (5, 1), "AmmoHeavy", 1, [(3, 1300, 72, 0.95, 5, 22000, 2.9, 0.12), (4, 2800, 82, 0.8, 8, 25000, 2.6, 0.06), (4, 4800, 92, 0.65, 10, 30000, 2.4, 0.03)]),
+    ("Latch", "Latch P9", "Sidearm", (2, 1), "AmmoLight", 1, [(0, 70, 24, 0.22, 12, 7000, 1.5, 0.5), (1, 220, 26, 0.19, 15, 7500, 1.3, 0.35), (3, 700, 29, 0.17, 20, 8500, 1.2, 0.25)]),
+    ("Wasp", "Wasp SMG", "Primary", (3, 1), "AmmoLight", 1, [(0, 160, 18, 0.1, 25, 6000, 2.0, 1.3), (1, 480, 19, 0.09, 30, 6500, 1.8, 0.9), (3, 1300, 21, 0.08, 40, 7500, 1.7, 0.7)]),
+    ("Dockhammer", "Dockhammer", "Primary", (4, 1), "AmmoShell", 8, [(0, 190, 12, 0.9, 5, 3200, 2.8, 3.4), (1, 560, 13, 0.8, 7, 3600, 2.5, 2.8), (3, 1500, 14, 0.6, 8, 4200, 2.3, 2.4)]),
+    ("Corvid", "Corvid Rifle", "Primary", (4, 2), "AmmoHeavy", 1, [(0, 650, 30, 0.13, 25, 12000, 2.4, 0.55), (1, 1600, 32, 0.12, 30, 13500, 2.1, 0.35), (3, 3600, 35, 0.11, 40, 15000, 2.0, 0.25)]),
+    ("Ridgeline", "Ridgeline", "Primary", (5, 1), "AmmoHeavy", 1, [(4, 1300, 72, 0.95, 5, 22000, 2.9, 0.12), (4, 2800, 82, 0.8, 8, 25000, 2.6, 0.06), (4, 4800, 92, 0.65, 10, 30000, 2.4, 0.03)]),
+    ("Breakwater", "Breakwater LMG", "Primary", (5, 2), "AmmoHeavy", 1, [(4, 2800, 27, 0.075, 100, 14000, 4.6, 0.9), (4, 4100, 29, 0.07, 120, 15000, 4.2, 0.7), (4, 5800, 31, 0.065, 150, 16000, 3.8, 0.55)]),
+    # More families (round 35): revolver, PDW, auto shotgun, DMR and battle rifle. Same tier rule as above.
+    ("Warden", "Warden Revolver", "Sidearm", (2, 1), "AmmoHeavy", 1, [(0, 180, 40, 0.3, 6, 9000, 2.6, 0.3), (1, 520, 42, 0.28, 6, 9500, 2.4, 0.2), (3, 1500, 45, 0.26, 8, 10500, 2.2, 0.15)]),
+    ("Hornet", "Hornet PDW", "Primary", (3, 1), "AmmoLight", 1, [(0, 240, 17, 0.07, 40, 6500, 2.2, 1.2), (1, 700, 18, 0.07, 50, 7000, 2.0, 0.9), (3, 1800, 19, 0.065, 60, 7800, 1.9, 0.7)]),
+    ("Bullhorn", "Bullhorn Auto Shotgun", "Primary", (4, 1), "AmmoShell", 8, [(0, 300, 11, 0.35, 6, 3000, 3.0, 3.6), (1, 800, 12, 0.32, 8, 3400, 2.8, 3.0), (3, 2000, 13, 0.3, 10, 3800, 2.6, 2.6)]),
+    ("Longhand", "Longhand DMR", "Primary", (5, 1), "AmmoHeavy", 1, [(0, 600, 48, 0.25, 10, 18000, 2.6, 0.2), (1, 1500, 52, 0.24, 15, 20000, 2.4, 0.12), (3, 3400, 56, 0.22, 20, 22000, 2.2, 0.08)]),
+    ("Rampart", "Rampart Battle Rifle", "Primary", (4, 2), "AmmoHeavy", 1, [(0, 720, 36, 0.12, 20, 14000, 2.5, 0.5), (1, 1800, 38, 0.115, 25, 15000, 2.3, 0.35), (3, 3800, 40, 0.11, 30, 16000, 2.2, 0.25)]),
 ]
+# Inventory icon per family (default: the slot's icon).
+GUN_ICONS = {"Dockhammer": "Shotgun", "Bullhorn": "Shotgun", "Warden": "Pistol", "Latch": "Pistol"}
 MARKS = ("", " Mk2", " Mk3")
 # Detailed weapon-pack models (same grip-at-origin, barrel +Y layout as ours) for the SMG and rifle lines.
 _PACK = "/Game/FPS_Weapon_Bundle/Weapons/Meshes/"
@@ -175,6 +271,7 @@ def items():
         gear_item("CutGems", "Cut Gemstones", 1, 1, 650, 3),
         gear_item("HaulPack", "Haul Pack", 2, 3, 320, 2, BackpackRows=5),
         gear_item("LongroadPack", "Longroad Pack", 3, 3, 1100, 3, BackpackRows=7),
+        gear_item("ExpeditionPack", "Expedition Pack", 3, 4, 2600, 4, BackpackRows=9),
         # Breaching tools: used up on a door. Each takes this many points off its defence (the door level).
         gear_item("Decoder", "Lock Decoder", 1, 1, 180, 1, Breaching=1),
         gear_item("HackTablet", "Field Hack Tablet", 2, 1, 420, 2, Breaching=2),
@@ -183,10 +280,10 @@ def items():
         gear_item("KeyGreen", "Storeroom Key", 1, 1, 150, 1),
         gear_item("KeyPurple", "Strongroom Key", 1, 1, 600, 3),
         gear_item("KeyGold", "Vault Key", 1, 1, 1800, 4),
-        # Cargo: sell sealed, or crack it on the house workbench for more.
-        gear_item("MedicalCargo", "Medical Cargo Case", 2, 2, 260, 1),
-        gear_item("WeaponCase", "Weapon Parts Case", 3, 2, 620, 2),
-        gear_item("ArmouryCrate", "Armoury Crate", 3, 3, 1500, 3),
+        # Cargo: sell sealed, or crack it on the house workbench for more. More cargo (and valuables) in lo_loot.py.
+        gear_item("MedicalCargo", "Medical Cargo Case", 2, 2, 260, 1, bCargo=True),
+        gear_item("WeaponCase", "Weapon Parts Case", 3, 2, 620, 2, bCargo=True),
+        gear_item("ArmouryCrate", "Armoury Crate", 3, 3, 1500, 3, bCargo=True),
         # Security fuses: fitted in a house security box, each adds this much to the door defence.
         gear_item("FuseT1", "Security Fuse T1", 1, 1, 200, 1, Defence=1),
         gear_item("FuseT2", "Security Fuse T2", 1, 1, 520, 2, Defence=2),
@@ -210,7 +307,10 @@ def items():
             gun_id = "{}{}".format(gid, i + 1)
             worn = PACK_GUNS.get(gun_id, "SM_LO_" + gun_id)
             rows.append(gear_item(gun_id, name + MARKS[i], w, h, value, tier, Mark=i + 1, Slot=slot, WornMesh=worn, AmmoId=ammo,
+                                  IconName=GUN_ICONS.get(gid, "Pistol" if slot == "Sidearm" else "Rifle"),
                                   Damage=damage, Interval=interval, Pellets=pellets, Spread=spread, Range=reach, Magazine=magazine, ReloadSeconds=reload))
+    # Five vests, common to legendary (round 36). The common Padded Vest wears the Canvas Rig's model for now.
+    rows.append(gear_item("Armor0", "Padded Vest", 2, 2, 50, 0, Slot="Armor", WornMesh="SM_LO_Armor1", Protection=35))
     for tier, name, value, points in ((1, "Canvas Rig", 110, 60), (2, "Yard Plate", 420, 110), (3, "Wardbreaker", 1300, 170), (4, "Keepwall", 3200, 240)):
         rows.append(gear_item("Armor{}".format(tier), name, 2, 2 if tier < 3 else 3, value, tier, Slot="Armor", WornMesh="SM_LO_Armor{}".format(tier), Protection=points))
     for tier, name, value, points in ((1, "Bump Cap", 60, 30), (2, "Steel Shell", 260, 60), (3, "Ram Helm", 900, 100)):
@@ -237,15 +337,31 @@ def unlocks():
     add("Dockhammer1", "Dockhammer", f, (2, 2), 500, ["Shells"], "Dockhammer1", 250)
     add("Dockhammer2", "Dockhammer Mk2", f, (2, 3), 1500, ["Dockhammer1"], "Dockhammer2", 700, district=1)
     add("Dockhammer3", "Dockhammer Mk3", f, (2, 4), 4800, ["Dockhammer2"], "Dockhammer3", 1900, district=2)
-    add("HeavyRounds", "Heavy rounds", f, (3, 2), 700, ["Wasp1"], "AmmoHeavy", 50, 30, district=1)
-    add("Corvid1", "Corvid Rifle", f, (3, 3), 1800, ["HeavyRounds"], "Corvid1", 820, district=1, runs=3)
+    add("HeavyRounds", "Heavy rounds", f, (3, 2), 700, ["Wasp1"], "AmmoHeavy", 50, 30)
+    add("Corvid1", "Corvid Rifle", f, (3, 3), 1800, ["HeavyRounds"], "Corvid1", 820)
     add("Corvid2", "Corvid Rifle Mk2", f, (3, 4), 4500, ["Corvid1"], "Corvid2", 2000, district=2)
     add("Corvid3", "Corvid Rifle Mk3", f, (3, 5), 9000, ["Corvid2"], "Corvid3", 4500, district=3, runs=15)
     add("Ridgeline1", "Ridgeline", f, (4, 4), 4000, ["Corvid1"], "Ridgeline1", 1650, district=2, runs=8)
     add("Ridgeline2", "Ridgeline Mk2", f, (4, 5), 7500, ["Ridgeline1"], "Ridgeline2", 3500, district=3)
     add("Ridgeline3", "Ridgeline Mk3", f, (4, 6), 14000, ["Ridgeline2"], "Ridgeline3", 6000, district=3, runs=25)
+    add("Breakwater1", "Breakwater LMG", f, (5, 4), 5000, ["Corvid2"], "Breakwater1", 3600, district=2, runs=10)
+    add("Breakwater2", "Breakwater LMG Mk2", f, (5, 5), 8500, ["Breakwater1"], "Breakwater2", 5200, district=3)
+    add("Breakwater3", "Breakwater LMG Mk3", f, (5, 6), 15000, ["Breakwater2"], "Breakwater3", 7600, district=3, runs=25)
+    # Round 35 families: Mk1 opens next to its parent line, Mk2 in district 1, Mk3 in district 2.
+    for col, (gid, text, parent, prices) in enumerate((("Warden", "Warden Revolver", "Latch1", (260, 740, 2100)),
+                                                       ("Hornet", "Hornet PDW", "Wasp1", (340, 980, 2500)),
+                                                       ("Bullhorn", "Bullhorn Auto Shotgun", "Dockhammer1", (420, 1150, 2800)),
+                                                       ("Rampart", "Rampart Battle Rifle", "Corvid1", (1000, 2500, 5300)),
+                                                       ("Longhand", "Longhand DMR", "Corvid1", (850, 2100, 4800)))):
+        prev = parent
+        for mark in (1, 2, 3):
+            uid = "{}{}".format(gid, mark)
+            add(uid, text + MARKS[mark - 1], f, (6 + col, mark), prices[mark - 1] * 2, [prev], uid, prices[mark - 1],
+                district=mark - 1, runs=6 if mark == 3 else 0)
+            prev = uid
 
     p = "Protection"
+    add("Armor0", "Padded Vest", p, (3, 0), 80, item="Armor0", price=70)
     add("Armor1", "Canvas Rig", p, (0, 0), 200, item="Armor1", price=140)
     add("Armor2", "Yard Plate", p, (0, 1), 1100, ["Armor1"], "Armor2", 520, district=1)
     add("Armor3", "Wardbreaker", p, (0, 2), 4000, ["Armor2"], "Armor3", 1600, district=2, runs=6)
@@ -260,6 +376,7 @@ def unlocks():
     add("Packs1", "Field Pack", k, (1, 0), 150, item="FieldPack", price=130)
     add("Packs2", "Haul Pack", k, (1, 1), 900, ["Packs1"], "HaulPack", 420, district=1)
     add("Packs3", "Longroad Pack", k, (1, 2), 3800, ["Packs2"], "LongroadPack", 1400, district=2, runs=6)
+    add("Packs4", "Expedition Pack", k, (1, 3), 9000, ["Packs3"], "ExpeditionPack", 3400, district=3, runs=15)
     add("Decoders", "Lock Decoder", k, (2, 0), 500, item="Decoder", price=260)
     add("Drills", "Yard Drill", k, (2, 1), 1600, ["Decoders"], "Drill", 480, district=1)
     add("HackTablets", "Field Hack Tablet", k, (3, 0), 1800, ["Decoders"], "HackTablet", 620, district=1)
