@@ -2,6 +2,22 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 evening: main menu and character page to match the owner's screenshots
+
+- Accent colour is lime now (`LOStyle::Accent`), as in the reference menus. New pieces: `MenuWord`, `PickTile`,
+  `Section`, `KeyHint`, `FlatStyle`.
+- Front end (`LOFrontEnd.cpp`) builds two sets under the map at load (`BuildSets`): a dark holding cell (bars with a
+  red-lit corridor, steel bunk, the person seated in intake whites and orange shorts) for title/servers/settings,
+  and a seamless grey studio (flat MID of `MI_LO_CleanWhite` via `Plain`) for the character page. Fixed exposure on
+  both cameras. Title: big plain words left, two picture cards right (`Tools/MakeNewsArt.ps1`, from our own shots in
+  `Saved/LastOut/Preview/Keep`), lime DEPLOY button. Character page: tabs Body/Hair/Clothes/Mark/Emotes, tile grids,
+  turn/random, lime SAVE / BEGIN INTAKE, ESC back.
+- Clothes palette: four tops (teal, white, orange, grey) and three trousers (charcoal, orange, grey) added at the end,
+  so saved picks keep their colours. Menu default is teal top and charcoal trousers.
+- Unity-build clashes fixed by renaming file-local helpers (MoneyDollars, WorldDimText, HudInk, BoardInk, BoardFill).
+- Still different from the reference: the realistic female wears a tank top, bike shorts and boots (reference:
+  two-tone hoodie, joggers, sneakers, shoulder bag). New garment meshes are the next character job.
+
 ## RESUME HERE (2026-12-05, 07:00): look pass to match the owner's ROB RUN screenshots
 
 - 08:20 follow-up: `lo_desert.py -LOClean` swapped the pale SM_LO_RockA backdrop rocks (read as snow) for RockEnv desert rocks and the dark green Downtown bushes for the yellow SM_LO_Grass scrub, in all four maps (backup `Checkpoints/maps_before_clean`). `lo_decals.py` thinned right down (no scorch blobs; Outskirts 80, city 120, Perch 50, Opening 25 ground decals). `Tools/lo_carpaint.py`: copies of the pack car body materials in `/Game/LastOut/Materials/Cars` recolour only the blue paint pixels; 8 paints (red, white, cream, teal, grey, blue, mustard, black) given out per car (backup `Checkpoints/maps_before_carpaint`); rerun it after lo_carswap. House: corrugated siding outside, planning whiteboard `SM_LO_OpsBoard` rebuilt in Blender. Tools added: `lo_meshlist.py` (meshes used per map), `lo_carinfo.py`.

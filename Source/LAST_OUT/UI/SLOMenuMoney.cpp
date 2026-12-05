@@ -12,7 +12,7 @@
 
 #define LOCTEXT_NAMESPACE "LastOut"
 
-static FText Dollars(int64 Amount) { return FText::Format(LOCTEXT("Dollars", "${0}"), FText::AsNumber(Amount)); }
+static FText MoneyDollars(int64 Amount) { return FText::Format(LOCTEXT("Dollars", "${0}"), FText::AsNumber(Amount)); }
 
 static FText Duration(int64 Seconds)
 {
@@ -47,8 +47,8 @@ void SLOMenu::BuildMoney(TSharedRef<SVerticalBox> Root)
 
 	// Wallet row: cash at risk, bank safe.
 	TSharedRef<SHorizontalBox> Wallet = SNew(SHorizontalBox);
-	Wallet->AddSlot().AutoWidth().Padding(0, 0, 10, 0)[LOStyle::Chip("Cash", Dollars(PS->Currency), LOStyle::Money)];
-	Wallet->AddSlot().AutoWidth()[LOStyle::Chip("Bank", PS->bBankAccount ? Dollars(PS->Bank) : LOCTEXT("MnNoAcct", "No account"), PS->bBankAccount ? LOStyle::Text : LOStyle::Dim)];
+	Wallet->AddSlot().AutoWidth().Padding(0, 0, 10, 0)[LOStyle::Chip("Cash", MoneyDollars(PS->Currency), LOStyle::Money)];
+	Wallet->AddSlot().AutoWidth()[LOStyle::Chip("Bank", PS->bBankAccount ? MoneyDollars(PS->Bank) : LOCTEXT("MnNoAcct", "No account"), PS->bBankAccount ? LOStyle::Text : LOStyle::Dim)];
 	Root->AddSlot().AutoHeight().Padding(0, 0, 0, 6)[Wallet];
 	Root->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[LOStyle::Label(LOCTEXT("MnRisk", "Cash in hand is at risk: an arrested criminal loses a quarter of it. Money in the bank is safe."), 11, LOStyle::Dim)];
 
@@ -58,10 +58,10 @@ void SLOMenu::BuildMoney(TSharedRef<SVerticalBox> Root)
 		const int64 Left = LOMoney::SecondsLeft(Desk);
 		TSharedRef<SVerticalBox> Info = SNew(SVerticalBox);
 		Info->AddSlot().AutoHeight()[LOStyle::HeadingText(FText::Format(LOCTEXT("MnMachines", "Counting machines: level {0}"), PS->ViewedPlot ? PS->ViewedPlot->LaunderLevel : 0), 18, LOStyle::Text)];
-		Info->AddSlot().AutoHeight().Padding(0, 2, 0, 10)[LOStyle::Label(FText::Format(LOCTEXT("MnRate", "{0} an hour. More machines at the property post."), Dollars(Rate)), 11, LOStyle::Dim)];
-		Info->AddSlot().AutoHeight()[LOStyle::HeadingText(FText::Format(LOCTEXT("MnDirty", "In the machines: {0}"), Dollars(Desk.WashDirty)), 20, LOStyle::Sand)];
+		Info->AddSlot().AutoHeight().Padding(0, 2, 0, 10)[LOStyle::Label(FText::Format(LOCTEXT("MnRate", "{0} an hour. More machines at the property post."), MoneyDollars(Rate)), 11, LOStyle::Dim)];
+		Info->AddSlot().AutoHeight()[LOStyle::HeadingText(FText::Format(LOCTEXT("MnDirty", "In the machines: {0}"), MoneyDollars(Desk.WashDirty)), 20, LOStyle::Sand)];
 		Info->AddSlot().AutoHeight().Padding(0, 2, 0, 6)[LOStyle::Label(Left > 0 ? FText::Format(LOCTEXT("MnLeft", "Done in {0}"), Duration(Left)) : LOCTEXT("MnIdle", "Idle"), 11, LOStyle::Dim)];
-		Info->AddSlot().AutoHeight()[LOStyle::HeadingText(FText::Format(LOCTEXT("MnClean", "Clean, ready to transfer: {0}"), Dollars(Desk.WashClean)), 20, LOStyle::Money)];
+		Info->AddSlot().AutoHeight()[LOStyle::HeadingText(FText::Format(LOCTEXT("MnClean", "Clean, ready to transfer: {0}"), MoneyDollars(Desk.WashClean)), 20, LOStyle::Money)];
 		Root->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[LOStyle::Card(Info)];
 
 		TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
@@ -78,7 +78,7 @@ void SLOMenu::BuildMoney(TSharedRef<SVerticalBox> Root)
 	{
 		if (Place == ELOMoneyPlace::Bank && !PS->bBankAccount)
 		{
-			Root->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[LOStyle::Label(FText::Format(LOCTEXT("MnOpenHelp", "An account costs {0}. The bank does not serve anyone masked or wanted."), Dollars(LOMoney::AccountPrice)), 13, LOStyle::Text)];
+			Root->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[LOStyle::Label(FText::Format(LOCTEXT("MnOpenHelp", "An account costs {0}. The bank does not serve anyone masked or wanted."), MoneyDollars(LOMoney::AccountPrice)), 13, LOStyle::Text)];
 			Root->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[LOStyle::BigButton(LOCTEXT("MnOpen", "Open an account"), [Act]() { Act(ELOMoneyAction::OpenAccount, 0); })];
 		}
 		if (PS->bBankAccount)
@@ -86,7 +86,7 @@ void SLOMenu::BuildMoney(TSharedRef<SVerticalBox> Root)
 			TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
 			for (const int64 Amount : { int64(500), int64(1000), int64(5000) })
 			{
-				Buttons->AddSlot().AutoWidth().Padding(0, 0, 8, 0)[MakeButton(FText::Format(LOCTEXT("MnTake", "Withdraw {0}"), Dollars(Amount)), [Act, Amount]() { Act(ELOMoneyAction::Withdraw, Amount); })];
+				Buttons->AddSlot().AutoWidth().Padding(0, 0, 8, 0)[MakeButton(FText::Format(LOCTEXT("MnTake", "Withdraw {0}"), MoneyDollars(Amount)), [Act, Amount]() { Act(ELOMoneyAction::Withdraw, Amount); })];
 			}
 			Buttons->AddSlot().AutoWidth()[LOStyle::BigButton(LOCTEXT("MnTakeAll", "Withdraw all"), [Act]() { Act(ELOMoneyAction::Withdraw, 0); })];
 			Root->AddSlot().AutoHeight()[Buttons];

@@ -13,7 +13,7 @@ class UTexture2D;
 namespace LOStyle
 {
 	// Military palette: charcoal, olive drab, sand, range yellow.
-	extern const FLinearColor Accent;      // range yellow, the one loud colour
+	extern const FLinearColor Accent;      // lime, the one loud colour
 	extern const FLinearColor AccentText;  // text on an accent fill
 	extern const FLinearColor Olive;
 	extern const FLinearColor OliveDark;
@@ -62,6 +62,16 @@ namespace LOStyle
 	TSharedRef<SWidget> MenuRow(const FText& Label, FName IconName, TFunction<void()> Action, bool bOn = false);
 	/** Accent "do it" button. */
 	TSharedRef<SWidget> BigButton(const FText& Label, TFunction<void()> Action, FLinearColor Fill = FLinearColor(-1, -1, -1));
+	/** Flat button with no texture: brighter on hover. */
+	const FButtonStyle& FlatStyle();
+	/** Main menu word: big white slanted capitals, no box, lime on hover. */
+	TSharedRef<SWidget> MenuWord(const FText& Label, TFunction<void()> Action, int32 Size = 40);
+	/** Square pick tile (grey, lime frame and tick when chosen) holding any content. */
+	TSharedRef<SWidget> PickTile(TSharedRef<SWidget> Content, bool bOn, float Size, TFunction<void()> Action);
+	/** Section heading in lime slanted capitals, as over each tile grid. */
+	TSharedRef<SWidget> Section(const FText& Value, int32 Size = 28);
+	/** Key hint: a small key cap and a word ("ESC  CLOSE"). Clickable when Action is set. */
+	TSharedRef<SWidget> KeyHint(const FText& Key, const FText& Label, TFunction<void()> Action = nullptr);
 	/** Rarity coloured tile with an icon, a name and a count. */
 	TSharedRef<SWidget> ItemTile(FName ItemId, const FText& Name, const FText& Corner, FLinearColor Rarity, float Size, TFunction<void()> Action, bool bSelected = false);
 	/** Panel box with grime and an optional top stripe. */
