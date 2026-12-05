@@ -156,7 +156,7 @@ void SLOMenu::BuildInventory(TSharedRef<SVerticalBox> Root)
 		{
 			Info->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(LOCTEXT("EquipGear", "Equip"), [this, Id]() { Controller->ServerEquipGear(Id, true); })];
 		}
-		if (Item->ItemId == TEXT("MedKit") || Item->ItemId == TEXT("PlateSet"))
+		if (Item->ItemId == TEXT("MedKit") || Item->ItemId == TEXT("PlateSet") || Item->ItemId == TEXT("Rations"))
 		{
 			Info->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(LOCTEXT("Use", "Use"), [this, Id]() { Controller->ServerUseItem(Id); })];
 		}
