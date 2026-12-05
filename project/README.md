@@ -19,10 +19,10 @@ Maps: `L_FrontEnd`, `L_Opening` (intake), `L_BlackPerch` (start hub), `L_RavensG
 
 ## What is not in this repository
 
-The repository is public, so `Content/` is not in Git: most of it is third-party store packs (Fab / Marketplace /
-Megascans / Character Creator) whose licences don't allow sharing the raw files, and our own `Content/LastOut`
-stays out until every asset in it has had its licence checked (some are built from pack or template assets).
-To open the maps, install the packs listed in `LAST_OUT_NOT_OURS.md` and get `Content/LastOut` from the owner.
+The repository is public, so only our own `Content/LastOut` is in Git. The rest of `Content/` is third-party store
+packs (Fab / Marketplace / Megascans / Character Creator) whose licences don't allow sharing the raw files, and a
+few `Content/LastOut` assets built from pack or Epic template data stay out too (list in `LAST_OUT_NOT_OURS.md`).
+To open the maps, install the packs listed there and get the kept-out assets from the owner.
 
 ## Running it locally
 

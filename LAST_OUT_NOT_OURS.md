@@ -43,3 +43,19 @@ cooked unless something references them).
 
 Everything under `/Game/LastOut` (meshes made by `Tools/lo_*.py`, materials, maps, data), the UI pictures and icons in
 `Content/Slate/LastOut`, and all C++ in `Source/LAST_OUT`.
+
+## Licence check of Content/LastOut for the public repo (2026-12-05)
+
+Each asset was checked for data copied in from elsewhere (its imports, and the build script that made it).
+A material or map that only *points at* a pack asset holds none of the pack's data, so it can be shared; it just
+needs the pack installed to look right.
+
+| Result | What | Files |
+|---|---|---|
+| In the repo: our own | Audio (made by `lo_sounds.py`), Blueprints, Data, Maps, our materials and material instances, Blender models and baked textures, generated surface textures, models built by our scripts (props, gear, armour, hair, weapons other than the Corvid rifles) | about 580 |
+| Kept out: third-party | `Characters/Female` (Character Creator 4 export: body, textures, materials), `Characters/Quantum` (copies of QuantumCharacter pack materials), `Materials/Cars/M_LO_*Body` (copies of VehicleVarietyPack materials) | 49 |
+| Kept out: Epic template | `SKM_LO_Male`/`SKM_LO_Female` (template mannequins), car meshes, `SM_LO_Wreck`, `SM_LO_Runner`, wheels and `SM_LO_Corvid1-3` (template cars and rifle), `SM_LO_Head*`/`SM_LO_Collar*` (MetaHuman template head) | 20 |
+
+Epic template and MetaHuman content is licensed for use in Unreal projects and shipped games, but publishing the raw
+assets in a public repository is not clearly allowed, so it stays out. `SourceArt/` (Blender models and generated
+textures) is all our own.
