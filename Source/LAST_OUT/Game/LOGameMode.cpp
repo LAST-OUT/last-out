@@ -658,7 +658,10 @@ void ALOGameMode::UseItem(ALOPlayerController* PC, const FGuid& ItemId)
 		}, Error);
 		return;
 	}
-	const bool bMed = Kind == TEXT("MedKit") && Character->Health < Character->GetMaxHealth();
+	// Rations are also a workshop input (three make a Med Kit); eating one in the field heals a little.
+	static constexpr float RationHeal = 15.f;
+	const bool bHurt = Character->Health < Character->GetMaxHealth();
+	const bool bMed = (Kind == TEXT("MedKit") || Kind == TEXT("Rations")) && bHurt;
 	auto IsWornOut = [PS](ELOGearSlot Slot)
 	{
 		const FLOItemInstance* Piece = PS->Inventory.Worn(Slot);
@@ -693,7 +696,7 @@ void ALOGameMode::UseItem(ALOPlayerController* PC, const FGuid& ItemId)
 	}
 	if (bMed)
 	{
-		Character->Heal(ULOGameSettings::Get().MedKitHeal);
+		Character->Heal(Kind == TEXT("Rations") ? RationHeal : ULOGameSettings::Get().MedKitHeal);
 	}
 	else
 	{

@@ -2,6 +2,17 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 night (GAME_SYSTEMS): baseline test run, rations usable
+
+- New tracker `project/game-systems.md`: every game system, its tests and what is left before it is ready.
+- Rations can be eaten for 15 health when hurt (still a workshop input: three make a Med Kit). Perch steps
+  "a ration is refused at full health" and "eating a ration heals a little" pass. Gear page Use button by UI_INVENTORY.
+- Baseline on the current tree: multiplayer 573/573 steps in 22 scenarios, Perch 56/56, State passed,
+  downtown 51/51, unit tests 18/18.
+- Checked against the ROB RUN reference: mask-up delay, heat, alarms and cameras, police pulling the drill,
+  surrender and run-over jail are all in. Still open: filling Raven's Gate from other servers.
+- Starter-kit loss on death was already tested (Shift steps "dies with the kit", "recovers the dropped kit").
+
 ## 2026-12-05 night (UI_INVENTORY): loot, weapon, cargo and key data after the owner's screenshots
 
 - Owner's tiers: base guns common, Mk2 uncommon, Mk3 epic; Ridgeline sniper and the new Breakwater LMG legendary. Five more
@@ -812,7 +823,6 @@ Other observations:
 ## Unverified
 
 - Fuller Raven's Gate by hand; the ambient sounds have not been heard by anyone
-- Losing a starter kit on death (code changed, no test for that step)
 - `PlayLocal.ps1` on the new map
 - Masked selling by hand, and the safe-zone damage rule (no test shoots a calm masked player)
 - BLUEFOR against Raider by hand, combat feel
@@ -828,7 +838,7 @@ Other observations:
 - **Test store:** JSON files in `Saved/LastOut/Profiles`. Replace through `ILOProfileStore`.
 - **Test matchmaking:** fixed addresses (`-LOFreshInstance=`, `-LOTravel<Id>=`, `-LOSelf=`). After one player extracts, two players can be
   sent to different Raven's Gate servers.
-- Kit items (Field Dressing Kit, Ration Tins) cannot be used yet, and cannot be sold because they were never extracted.
+- Free kit items (Med Kit, Rations) sell for nothing on purpose; both can be used.
 - Plain PIE has no other servers, so travel and Return as Settler only show a message there.
 - `-game` and `-server` runs log Python and GameFeatureData errors from the editor-only AI toolset plugins. The tests pass with them present.
 
