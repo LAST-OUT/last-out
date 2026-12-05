@@ -1,7 +1,7 @@
 # LAST OUT: rules for people and AI agents
 
 This is the one rules file for every AI tool (Claude Code, Codex, Cursor, Copilot, Gemini) and for people.
-`CLAUDE.md` and `GEMINI.md` only contain `@AGENTS.md`; `.github/copilot-instructions.md` points here; Codex and
+`CLAUDE.md`, `GEMINI.md` and `AI_RULES.md` only contain `@AGENTS.md` (AI rules and agent rules are the same thing); `.github/copilot-instructions.md` points here; Codex and
 Cursor read this file directly. **Never put a rule in only one tool's file.** Any repeatable step an agent runs
 goes in a script under `Tools/`, so every tool runs the same code.
 
@@ -30,6 +30,11 @@ Every AI agent working on LAST OUT follows these, on top of the working rules ab
 - After each piece of work: build, run the relevant tests, compare the result with the reference, then update
   `LAST_OUT_PROGRESS.md`, the milestone's progress log and `LAST_OUT_RELEASE_PLAN.md`.
 - Report honestly: say what failed, what was skipped and what was not checked.
+- Agents may open the editors whenever the work needs them (Unreal Editor, Blender, the material, Niagara,
+  animation and UI editors) and work in them directly: model, UV, texture, paint, rig and animate by hand instead
+  of forcing everything through code. Use scripts for repeatable steps; use the editors for art.
+- Close only the editor windows you opened, and save the work into the project (source files under `SourceArt/`,
+  assets under `Content/LastOut`) so it is tracked in Git.
 
 **Look and art**
 - The owner's reference screenshots are the single source of truth for the look. Match them; never invent or
