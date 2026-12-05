@@ -2,6 +2,28 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 late: realistic female tuned to the owner's close-up
+
+- Owner's close-up: white crop tank, orange drawstring shorts, short dark swept hair, matte tan skin.
+- Skin: side by side at the same tone her face rendered 2.6x brighter than the male scan head, so her reference
+  tone in `LOBody` is scaled by 2.6; she now matches the men within about 15% at every tone.
+- Clothes: finer fabric scans (`Fabric_wool_01` tank, `Fabric_wool_02` shorts, finer tiling, softer contrast) via the
+  new `Tools/lo_female.py -LOFemaleMaterials` (materials only, no re-import). The old 0.2 brightness cap on her top is
+  gone; gains 8.5 (top) and 4.5 (shorts) bring the intake white and orange back to the picked colours.
+- Detail ("boxy" next to the men): her CC4 export is a game mesh, 14k body verts against about 39k for the male parts.
+  `lo_bl_female.py` now subdivides the body once (`BODY_DETAIL`, custom normals kept; 42.6k verts) and the garments once
+  with a 4 mm solidified edge (`GARMENT_DETAIL`); the tank's and shorts' hems are cut by a level plane (straight). The
+  old export is kept as `Saved/LastOut/Female/female_before_detail.fbx`. Her pack is narrowed (0.85) to her shoulders.
+- More detail: skin pores (`M_LOF_Skin4`: a tiling pore normal copied from Epic's MetaHuman plugin into her git-ignored
+  textures as `T_LOF_Pores_N`; `DetailTile` 24, `DetailAmount` 0.6; run `lo_female.py` with
+  `-EnablePlugins=MetaHumanCharacter` the first time). Shorts relaxed after the hem cut (`PANTS_RELAX` 12): no crotch
+  crease, no skin through. Hair pieces (`lo_head.py`) now grown from the MetaHuman template's LOD0 (about 1.6x denser).
+  Hands checked close up: clean, nails show; her right hand touches the shorts slightly in the idle pose.
+- Tried and dropped: dressing her in the male Quantum shirt and jeans (the owner chose the close-up instead; it also
+  made the menu crawl, since the menu re-dresses its person every frame).
+- Still different: her top is a body-tight shell to the waist (reference: cropped ribbed tank) and the shorts are
+  tight (reference: loose, waistband and drawstring); hair has no side fringe. Needs garment and hair meshes.
+
 ## 2026-12-05 evening: main menu and character page to match the owner's screenshots
 
 - Accent colour is lime now (`LOStyle::Accent`), as in the reference menus. New pieces: `MenuWord`, `PickTile`,

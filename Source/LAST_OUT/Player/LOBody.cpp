@@ -583,8 +583,9 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 	if (bRealistic && bRealFemale)
 	{
 		// One mesh: skin slots get the tone, hair the hair colour, and the fabric slots the outfit colours. The CC4 skin
-		// texture is lighter than the Quantum scan, hence its own reference tone.
-		const FLinearColor Ref(0.62f, 0.42f, 0.33f);
+		// texture is lighter than the Quantum scan, hence its own reference tone. The 2.6 was measured: side by side
+		// at the same tone her face rendered 2.6 times brighter than the male head (the same in all three channels).
+		const FLinearColor Ref = FLinearColor(0.62f, 0.42f, 0.33f) * 2.6f;
 		const FLinearColor SkinTint(Outfit.Skin.R / Ref.R, Outfit.Skin.G / Ref.G, Outfit.Skin.B / Ref.B, 1.f);
 		const TArray<FName> Slots = GetMaterialSlotNames();
 		for (int32 Index = 0; Index < Slots.Num(); ++Index)
@@ -611,14 +612,14 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 						FLinearColor(0.12f, 0.018f, 0.02f), FLinearColor(0.035f, 0.035f, 0.04f) };
 					S = Garments[GetTypeHash(FIntVector(int32(S.R * 997), int32(S.G * 991), int32(S.B * 983))) % 4];
 				}
-				const float Light = S.GetLuminance();
-				S = Light > 0.2f ? S * (0.2f / Light) : S;
+				// The gains bring the fabric scan's dark average back to the chosen colour: the intake white tank reads white
+				// and the orange shorts orange, as in the owner's close-up (measured in the line-up shots).
 				const float NearSkin = FMath::Abs(S.R - Outfit.Skin.R) + FMath::Abs(S.G - Outfit.Skin.G) + FMath::Abs(S.B - Outfit.Skin.B);
-				Tint = NearSkin < 0.3f ? FLinearColor(0.05f, 0.07f, 0.09f) : S * 1.25f;
+				Tint = NearSkin < 0.3f ? FLinearColor(0.05f, 0.07f, 0.09f) : S * 8.5f;
 			}
 			else if (Slot == TEXT("Pants"))
 			{
-				Tint = Outfit.Trousers * 1.25f;
+				Tint = Outfit.Trousers * 4.5f;
 			}
 			else if (Slot == TEXT("Ga_Eye"))
 			{
@@ -806,9 +807,11 @@ void ULOBodyComponent::Wear(int32 Slot, FName MeshName, FName Bone, const FLOOut
 		// (mesh space: Y is front to back) so they sit on the shirt instead of floating in front of it.
 		// The realistic female is slimmer still: her pack hung a hand's width off her back.
 		const float Depth = !bRealistic ? 1.f : Outfit.bFemale ? (Slot == 3 ? 0.55f : 1.f) : Slot == 3 ? 0.8f : Slot == 2 ? 0.88f : 1.f;
-		if (Depth < 1.f)
+		// Her shoulders are narrower too: without this the pack's straps stood out past them.
+		const float Width = bRealistic && Outfit.bFemale && Slot == 3 ? 0.85f : 1.f;
+		if (Depth < 1.f || Width < 1.f)
 		{
-			const FVector Scale(1.f, Depth, 1.f);
+			const FVector Scale(Width, Depth, 1.f);
 			const FVector Spine = Rest.GetLocation();
 			Item->SetRelativeTransform(FTransform(FQuat::Identity, Spine - Spine * Scale, Scale) * Rest.Inverse());
 		}

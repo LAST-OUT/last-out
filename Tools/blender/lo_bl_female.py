@@ -60,6 +60,9 @@ OFFSET = {"Shirt": 0.01, "Pants": 0.008, "Boots": 0.013}
 TANK_AND_SHORTS = True  # the look in the owner's screenshots; False gives the long sleeves and trousers
 SHORTS_HEM = 0.38  # height of the shorts' hem, as a share of her height from the floor
 SHIRT_RELAX = 40  # smoothing passes on the shirt shell (0 = skin-tight)
+PANTS_RELAX = 12  # smoothing passes on the shorts (0 = skin-tight)
+GARMENT_DETAIL = True  # subdivide the garments once and give them a fabric edge (False: the plain shells)
+BODY_DETAIL = True  # subdivide the bare body once, keeping its custom normals (False: the CC game mesh as exported)
 
 
 def log(text):
@@ -441,6 +444,23 @@ def shell(name):
             z = (mw3 @ v.co).z
             if z < pants_top + 0.03:
                 v.co += v.normal * (0.009 * min(1.0, (pants_top + 0.03 - z) / 0.03) / scale)
+    if TANK_AND_SHORTS and name in ("Shirt", "Pants"):
+        # Straight hems: the weight border zig-zags, so cut the shorts' legs and the top's lower edge by a level plane.
+        mwh = dup.matrix_world
+        hem = floor + SHORTS_HEM * height if name == "Pants" else pants_top - 0.05
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=0.0001 / scale,
+                               plane_co=mwh.inverted() @ Vector((0.0, 0.0, hem)),
+                               plane_no=(mwh.inverted().to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized(), clear_inner=True)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    if name == "Pants" and PANTS_RELAX:
+        # Like the top: shorts hang over the body instead of tracing it (no crotch or buttock crease); after the hem
+        # cut, so the hem is the fixed edge, then go back out.
+        inner = [v for v in bm.verts if not v.is_boundary]
+        for _ in range(PANTS_RELAX):
+            bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm.normal_update()
+        for v in inner:
+            v.co += v.normal * (OFFSET[name] * 0.9 / scale)  # enough that the thigh skin at the hem stays under
     # metre-scaled box projection for tiling fabric
     uv = bm.loops.layers.uv.verify()
     mw = dup.matrix_world
@@ -462,6 +482,21 @@ def shell(name):
     bpy.ops.mesh.customdata_custom_splitnormals_clear()
     for poly in dup.data.polygons:
         poly.use_smooth = True
+    if GARMENT_DETAIL:
+        # The body is a game mesh (about half the male's density): the garments get one smoothing subdivision (weights
+        # and UVs are carried over) and a thin fabric edge, so hems, armholes and folds read round and clean.
+        sub = dup.modifiers.new("Sub", "SUBSURF")
+        sub.levels = sub.render_levels = 1
+        sub.uv_smooth = "PRESERVE_BOUNDARIES"
+        bpy.ops.object.modifier_move_to_index(modifier=sub.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=sub.name)
+        sol = dup.modifiers.new("Thick", "SOLIDIFY")
+        sol.thickness = 0.004 / scale
+        sol.offset = -1.0
+        sol.use_rim = True
+        sol.thickness_clamp = 1.0  # even offset threw a boot vertex a metre out at a degenerate corner
+        bpy.ops.object.modifier_move_to_index(modifier=sol.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=sol.name)
     dup.select_set(False)
     dup.data.materials.clear()
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -488,6 +523,22 @@ for i in reversed(range(len(body.data.materials))):
     if i not in used:
         body.active_material_index = i
         bpy.ops.object.material_slot_remove()
+
+if BODY_DETAIL:
+    # One smoothing subdivision for the bare skin too (arms, legs, face silhouette), keeping the CC normals.
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    sub = body.modifiers.new("Sub", "SUBSURF")
+    sub.levels = sub.render_levels = 1
+    sub.uv_smooth = "PRESERVE_BOUNDARIES"
+    if hasattr(sub, "use_custom_normals"):
+        sub.use_custom_normals = True
+    bpy.ops.object.modifier_move_to_index(modifier=sub.name, index=0)
+    bpy.ops.object.modifier_apply(modifier=sub.name)
+    body.select_set(False)
+    log("body subdivided: {} verts".format(len(body.data.vertices)))
 
 # ---------------------------------------------------------------- 4. export
 # The importer made Quinn's "root" bone the armature object: keep that name so UE reads it back as the root bone.
