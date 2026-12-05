@@ -1,0 +1,20 @@
+# M2: Art and content match
+
+## Goal
+
+Make every map and room match the owner's reference screenshots: clean, bright, slightly stylised.
+
+## Done when
+
+- [ ] House room has the bed with teal bedding and warm lamps
+- [ ] Black Market screen matches the reference layout
+- [ ] Chain-link fences look right
+- [ ] All maps pass the multiplayer suite after the art pass
+
+## Issues
+
+- (none yet)
+
+## Progress log
+
+- 2026-12-05: milestone created with the Git and GitHub setup.

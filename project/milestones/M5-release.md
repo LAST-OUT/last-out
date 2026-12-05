@@ -1,0 +1,20 @@
+# M5: Release
+
+## Goal
+
+Ship the game on Steam.
+
+## Done when
+
+- [ ] Packaged build made by Tools/publish_release.py
+- [ ] Steam depots set up on the owner's account
+- [ ] Store page art from in-game pictures
+- [ ] Wipe policy written
+
+## Issues
+
+- (none yet)
+
+## Progress log
+
+- 2026-12-05: milestone created with the Git and GitHub setup.

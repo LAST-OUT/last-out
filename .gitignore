@@ -1,0 +1,66 @@
+# LAST OUT: what stays out of Git (AGENTS.md, rule 10).
+# Public repository: only our own code, config, tools, docs and source art go in.
+
+# --- Unreal build output, caches and logs ---
+Binaries/
+Intermediate/
+DerivedDataCache/
+Saved/
+Build/**/Intermediate/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+*.log
+
+# --- IDE and per-user files ---
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.user
+*.VC.db
+*.opensdf
+*.sdf
+*.pdb
+__pycache__/
+*.pyc
+
+# --- Packaged builds and release archives ---
+Packaged/
+Releases/
+*.zip
+*.7z
+*.pak
+*.ucas
+*.utoc
+
+# --- Content: third-party packs (Fab / Marketplace / CC4 / Megascans) never go in a public repo ---
+# Every Content folder is ignored. Our own Content/LastOut is also kept out until each asset's
+# licence is checked (some are built from pack or template assets); see project/README.md.
+Content/
+
+# --- Third-party originals and reference material that is not ours ---
+Reference/
+Checkpoints/
+MyProject/
+LAST_OUT_ROBRUN_REFERENCE.md
+Ultimate StampIT Collection for UE.pdf
+Graminea01.png
+Japanese_Furniture.png
+OldWest_VOL4.png
+
+# --- Secrets, tokens, populated config, server addresses ---
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+secrets.*
+*secret*.json
+*.token
+Config/*Local*.ini
+Config/Servers*.ini
+.mcp.json
+.codex/
+.claude/settings.local.json

@@ -1,0 +1,146 @@
+// LAST OUT - player pawn. The visible body is a ULOBodyComponent in place of the default character mesh.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "Interaction/LOInteraction.h"
+#include "LOCharacter.generated.h"
+
+class UCameraComponent;
+class ALOPlayerState;
+class ULOInteractionComponent;
+class ULOBodyComponent;
+class USpringArmComponent;
+
+/** Knocked off their feet. Clients show it as a ragdoll. */
+USTRUCT()
+struct FLOKnock
+{
+	GENERATED_BODY()
+
+	UPROPERTY() bool bDown = false;
+	UPROPERTY() FVector_NetQuantize Velocity = FVector::ZeroVector;
+	/** Passes over them instead of stopping dead. */
+	UPROPERTY() TObjectPtr<class ALOVehicle> Vehicle;
+};
+
+UCLASS()
+class LAST_OUT_API ALOCharacter : public ACharacter, public ILOInteractable
+{
+	GENERATED_BODY()
+
+public:
+	ALOCharacter(const FObjectInitializer& Initializer);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void OnRep_PlayerState() override;
+	virtual void PossessedBy(AController* NewController) override;
+	virtual void OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode) override;
+	virtual float TakeDamage(float Damage, const FDamageEvent& Event, AController* Instigating, AActor* Causer) override;
+	virtual void FellOutOfWorld(const UDamageType& DamageType) override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<ULOInteractionComponent> Interaction;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<USpringArmComponent> Boom;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<UCameraComponent> Camera;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") float Health = 100.f;
+	/** Soaks damage before health. From a plate set. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") float Armor = 0.f;
+	/** Owner: rounds ready to fire, and when the current reload is done (server time, 0 = not reloading). */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") int32 Loaded = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") double ReloadUntil = 0.0;
+	UFUNCTION(Server, Reliable) void ServerReload();
+	UFUNCTION(Server, Reliable) void ServerPickWeapon(bool bWantSidearm);
+
+	UPROPERTY(ReplicatedUsing = OnRep_Knock) FLOKnock Knock;
+	bool IsDown() const { return Knock.bDown; }
+	bool IsRagdoll() const { return bRagdoll; }
+	/** Server. False when they cannot be knocked down right now. */
+	bool KnockDown(const FVector& Velocity, ALOVehicle* By);
+	virtual bool CanJumpInternal_Implementation() const override { return !Knock.bDown && Super::CanJumpInternal_Implementation(); }
+
+	TWeakObjectPtr<ALOPlayerState> LastAttacker;
+	UPROPERTY(ReplicatedUsing = OnRep_Dead, BlueprintReadOnly, Category = "Last Out") bool bDead = false;
+
+	/** Taken into custody: the pawn is gone rather than lying there. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") bool bDetained = false;
+	/** Hands are busy with an interaction. Everyone can see it. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") bool bWorking = false;
+	/** ELOGesture being shown; cleared by the server after a moment. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") uint8 Gesture = 0;
+	UFUNCTION(Server, Reliable) void ServerGesture(uint8 Which);
+	ULOBodyComponent* GetBody() const;
+	/** Local time of this client's last shot, for crosshair bloom. */
+	double GetLastShotTime() const { return LastLocalFireTime; }
+	virtual void Landed(const FHitResult& Hit) override;
+
+	UFUNCTION(BlueprintPure, Category = "Last Out") bool IsDead() const { return bDead; }
+
+	/** Applies clothes, mask and weapon for the current role. The event is for extra Blueprint dressing. */
+	void RefreshLook();
+	UFUNCTION(BlueprintImplementableEvent, Category = "Last Out") void OnLookChanged();
+
+	void SetSprinting(bool bSprint);
+	void TryFire(const FVector& AimPoint);
+
+	UPROPERTY(ReplicatedUsing = OnRep_Vehicle, BlueprintReadOnly, Category = "Last Out") TObjectPtr<class ALOVehicle> Vehicle;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") uint8 VehicleSeat = 0;
+	/** Server. Null gets out. */
+	void SetVehicle(ALOVehicle* NewVehicle, int32 Seat);
+	UFUNCTION(Server, Reliable) void ServerLeaveVehicle();
+	UFUNCTION(Server, Unreliable) void ServerDrive(float Throttle, float Steer);
+
+	/** Hands up. Cannot shoot, and any officer can make the arrest. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") bool bSurrendered = false;
+	UFUNCTION(Server, Reliable) void ServerToggleSurrender();
+
+	// Being arrested is an interaction on this character.
+	virtual FText GetInteractPrompt(const ALOCharacter* User) const override;
+	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override;
+	virtual float GetInteractSeconds() const override;
+	virtual void OnInteractCompleted(ALOCharacter* User) override;
+	/** Server: taken into custody. Not a death, so nothing is dropped. */
+	void Detain();
+
+	/** Without rank gear. */
+	static constexpr float MaxHealth = 100.f;
+	float GetMaxHealth() const;
+	/** Server. */
+	void Heal(float Amount);
+
+	/** Server: applies damage that ignores zone rules (falling out of the world, test hooks). */
+	void Kill();
+
+private:
+	UFUNCTION(Server, Reliable) void ServerSetSprinting(bool bSprint);
+	UFUNCTION(Server, Reliable) void ServerFire(FVector_NetQuantize AimPoint);
+	UFUNCTION(NetMulticast, Unreliable) void MulticastShot(FVector_NetQuantize From, FVector_NetQuantize To);
+	UFUNCTION(NetMulticast, Unreliable) void MulticastReload(float Seconds);
+	void ClearGesture();
+	FTimerHandle GestureTimer;
+	FName ShownGun;
+	UFUNCTION() void OnRep_Vehicle();
+	UFUNCTION() void OnRep_Dead();
+	void Die();
+	UFUNCTION() void OnRep_Knock();
+	void GetUp();
+	void StartRagdoll(const FVector& Velocity);
+	void StopRagdoll();
+	void TickWeapon(ALOPlayerState* PS);
+	void SetPassThrough(ALOVehicle* Car);
+
+	bool bRagdoll = false;
+	double KnockFreeAt = 0.0;
+	TWeakObjectPtr<ALOVehicle> PassThrough;
+	/** Server: rounds in a weapon that is not an item. */
+	int32 IssueLoaded = 0;
+	FString WeaponKey;
+
+	void TickLook();
+	bool bWasRiding = false;
+	float StepDistance = 0.f;
+
+	double LastFireTime = -100.0;
+	double LastLocalFireTime = -100.0;
+};
