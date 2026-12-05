@@ -36,9 +36,28 @@ Releases/
 *.utoc
 
 # --- Content: third-party packs (Fab / Marketplace / CC4 / Megascans) never go in a public repo ---
-# Every Content folder is ignored. Our own Content/LastOut is also kept out until each asset's
-# licence is checked (some are built from pack or template assets); see project/README.md.
-Content/
+# Only our own Content/LastOut goes in. Licence check 2026-12-05 (LAST_OUT_NOT_OURS.md): these parts of it hold
+# copied third-party or Epic template data and stay out.
+Content/*
+!Content/LastOut/
+# Character Creator 4 export (Reallusion licence)
+Content/LastOut/Characters/Female/
+# Copies of QuantumCharacter pack materials
+Content/LastOut/Characters/Quantum/
+# Copies of VehicleVarietyPack car body materials
+Content/LastOut/Materials/Cars/M_LO_*Body.uasset
+# Built from Epic's template mannequins, cars and rifle, and the MetaHuman template head
+Content/LastOut/Characters/SKM_LO_Male.uasset
+Content/LastOut/Characters/SKM_LO_Female.uasset
+Content/LastOut/Meshes/SM_LO_Car*.uasset
+Content/LastOut/Meshes/SM_LO_Kestrel.uasset
+Content/LastOut/Meshes/SM_LO_Runner.uasset
+Content/LastOut/Meshes/SM_LO_SportWheel.uasset
+Content/LastOut/Meshes/SM_LO_BuggyWheel.uasset
+Content/LastOut/Meshes/SM_LO_Wreck.uasset
+Content/LastOut/Meshes/SM_LO_Corvid*.uasset
+Content/LastOut/Meshes/SM_LO_Head*.uasset
+Content/LastOut/Meshes/SM_LO_Collar*.uasset
 
 # --- Third-party originals and reference material that is not ours ---
 Reference/

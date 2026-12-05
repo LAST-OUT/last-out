@@ -18,3 +18,4 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
 ## Progress log
 
 - 2026-12-05: milestone created with the Git and GitHub setup.
+- 2026-12-05: licence check of Content/LastOut; our own assets added to the repo, third-party and Epic template ones kept out.
