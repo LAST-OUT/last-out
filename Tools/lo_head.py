@@ -198,7 +198,7 @@ def grow(name, style, face, mats, top, shift):
         return
     man = face[0] == "M"
     size, neck = (1.045 if man else 0.99), ((7.2, 6.6) if man else (5.7, 5.2))
-    mesh = read(1)
+    mesh = read(0)  # the full-detail template, so hair is as dense and smooth as the realistic heads it sits on
     unreal.GeometryScript_Materials.delete_triangles_by_material_id(mesh, 1)
     pts = points(mesh)
     got = UVS.get_mesh_per_vertex_u_vs(mesh, 0)

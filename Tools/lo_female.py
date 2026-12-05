@@ -1,5 +1,6 @@
 """LAST OUT: the realistic female body (owner's CC4 export, rebound in Blender by blender/lo_bl_female.py).
 
+-LOFemaleMaterials  rebuilds only the materials and puts them on the existing SKM_LO_FemaleReal.
 -LOFemaleExport  writes the UE5 Quinn mesh to Saved/LastOut/Female/quinn.fbx for the Blender step.
 (default)        imports Saved/LastOut/Female/female.fbx against SK_Mannequin as SKM_LO_FemaleReal, imports the CC4
                  textures, builds the skin, hair, eye and cloth materials and puts them on the mesh's slots.
@@ -154,8 +155,9 @@ def mul(mat, a, b, x, y, a_out="", b_out=""):
 
 
 def skin_master():
-    """Skin: CC4 colour x Tint (skin tone), CC4 normal, roughness from the ORM's green; subsurface profile."""
-    mat, new = new_master("M_LOF_Skin3")
+    """Skin: CC4 colour x Tint (skin tone), CC4 normal plus a tiling pore normal (Detail), roughness from the ORM's
+    green; subsurface profile. The pores give her skin the close-up breakup of the scanned male heads."""
+    mat, new = new_master("M_LOF_Skin4")
     if not new:
         return mat
     mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
@@ -166,7 +168,18 @@ def skin_master():
     base = mul(mat, color, tint, -400, -200, "RGB")
     rough = mul(mat, orm, scalar(mat, "Rough", 1.0, -600, 500), -400, 400, "G")
     MEL.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    MEL.connect_material_property(normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    # base normal + pores (x, y only, scaled by DetailAmount), renormalised
+    uv = node(mat, unreal.MaterialExpressionTextureCoordinate, -1300, 250)
+    uvs = mul(mat, uv, scalar(mat, "DetailTile", 24.0, -1300, 370), -1150, 250)
+    pores = tex_param(mat, "Detail", -900, 250, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, uvs)
+    flat = node(mat, unreal.MaterialExpressionConstant3Vector, -900, 550, constant=unreal.LinearColor(1, 1, 0, 1))
+    xy = mul(mat, mul(mat, pores, scalar(mat, "DetailAmount", 0.6, -750, 400), -650, 250, "RGB"), flat, -550, 250)
+    add = node(mat, unreal.MaterialExpressionAdd, -450, 100)
+    MEL.connect_material_expressions(normal, "RGB", add, "A")
+    MEL.connect_material_expressions(xy, "", add, "B")
+    unit = node(mat, unreal.MaterialExpressionNormalize, -300, 100)
+    MEL.connect_material_expressions(add, "", unit, "")
+    MEL.connect_material_property(unit, "", unreal.MaterialProperty.MP_NORMAL)
     MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MEL.connect_material_property(orm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     MEL.connect_material_property(scalar(mat, "Specular", 0.45, -400, 600), "", unreal.MaterialProperty.MP_SPECULAR)
@@ -276,6 +289,25 @@ def pack_texture(folder, name):
     return None
 
 
+PORES = "/MetaHumanCharacter/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Neutral_Normal3C"  # (the _N names are redirectors)
+
+
+def pore_texture():
+    """A tiling skin-pore normal, copied from Epic's MetaHuman plugin into her (git-ignored) texture folder so the game
+    does not need the plugin. Needs -EnablePlugins=MetaHumanCharacter the first time; a flat normal otherwise."""
+    path = TEX + "/T_LOF_Pores_N"
+    # (plugin content is not in the asset registry here, so it is loaded directly, as lo_head.py does)
+    if not EAL.does_asset_exist(path) and unreal.load_asset(PORES):
+        tex = EAL.duplicate_asset(PORES, path)
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+        EAL.save_asset(path)
+    if EAL.does_asset_exist(path):
+        return EAL.load_asset(path)
+    log("pore texture missing: run once with -EnablePlugins=MetaHumanCharacter")
+    return unreal.load_asset("/Engine/EngineMaterials/FlatNormal")
+
+
 def materials():
     skins = {part: {"Color": texture("Std_Skin_{}_Diffuse".format(part)),
                     "Normal": texture("Std_Skin_{}_Normal".format(part), "normal"),
@@ -285,12 +317,16 @@ def materials():
     lash = {"Color": texture("Std_Eyelash_Diffuse"), "Opacity": texture("Std_Eyelash_Opacity", "mask")}
     hairs = {p: {"Color": texture(p + "_Diffuse"), "Opacity": texture(p + "_Opacity", "mask")}
              for p in ("Female_Angled_Transparency", "Female_Angled_Base_Transparency")}
-    linen = [pack_texture("Materials_Frabric", "Fabric_linen_01_" + k) for k in ("basecolor", "normal", "roughness")]
-    wool = [pack_texture("Materials_Frabric", "Fabric_roughPattern_01_" + k) for k in ("basecolor", "normal", "roughness")]
+    # Fine knits, so the tank and shorts read as close-woven cotton like the owner's close-up, not coarse linen.
+    linen = [pack_texture("Materials_Frabric", "Fabric_wool_01_" + k) for k in ("basecolor", "normal", "roughness")]
+    wool = [pack_texture("Materials_Frabric", "Fabric_wool_02_" + k) for k in ("basecolor", "normal", "roughness")]
     leather = [pack_texture("MaterialsLeather", "T_Leather_Worn_01_" + k) for k in ("BC", "N", "R")]
     camo = pack_texture("CamouflagePattern", "T_Camouflage_Woodlands_Classic_Pattern_1_1K_WL") or pack_texture("CamouflagePattern", "T_Demo_Camouflage_Woodlands_Pattern_128")
+    pores = pore_texture()
+    for t in skins.values():
+        t["Detail"] = pores
     for k, v in skins["Head"].items():
-        DEFAULTS["M_LOF_Skin3." + k] = v
+        DEFAULTS["M_LOF_Skin4." + k] = v
     for k, v in plains["Ga_Eye"].items():
         DEFAULTS["M_LOF_Plain2." + k] = v
     for k, v in lash.items():
@@ -306,11 +342,11 @@ def materials():
     mats["Std_Eyelash"] = instance("MI_LOF_Lash", card, lash, {"Gain": 1.0}, {"Tint": (0.02, 0.015, 0.012, 1)})
     for part, t in hairs.items():
         mats[part] = instance("MI_LOF_" + part.replace("Female_Angled_", "Hair").replace("_Transparency", ""), card, t)
-    mats["Shirt"] = instance("MI_LOF_Shirt", cloth, {"Color": linen[0], "Normal": linen[1], "Rough": linen[2], "Camo": camo}, {"Tile": 11.0, "Contrast": 1.1})
-    mats["Pants"] = instance("MI_LOF_Pants", cloth, {"Color": wool[0], "Normal": wool[1], "Rough": wool[2], "Camo": camo}, {"Tile": 7.0, "Contrast": 1.15})
+    mats["Shirt"] = instance("MI_LOF_Shirt", cloth, {"Color": linen[0], "Normal": linen[1], "Rough": linen[2], "Camo": camo}, {"Tile": 16.0, "Contrast": 0.8})
+    mats["Pants"] = instance("MI_LOF_Pants", cloth, {"Color": wool[0], "Normal": wool[1], "Rough": wool[2], "Camo": camo}, {"Tile": 12.0, "Contrast": 0.8})
     mats["Boots"] = instance("MI_LOF_Boots", cloth, {"Color": leather[0], "Normal": leather[1], "Rough": leather[2], "Camo": camo}, {"Tile": 5.0, "Contrast": 1.1, "Gain": 1.6},
                              {"Tint": (0.05, 0.04, 0.03, 1)})
-    for old in ("M_LOF_Skin1", "M_LOF_Skin2", "M_LOF_Card1", "M_LOF_Plain1", "M_LOF_Cloth1"):
+    for old in ("M_LOF_Skin1", "M_LOF_Skin2", "M_LOF_Skin3", "M_LOF_Card1", "M_LOF_Plain1", "M_LOF_Cloth1"):
         if EAL.does_asset_exist(DST + "/" + old):
             EAL.delete_asset(DST + "/" + old)
     return mats
@@ -351,6 +387,10 @@ def import_mesh(mats):
     mesh = EAL.load_asset(path)
     if not mesh:
         raise RuntimeError("skeletal import failed")
+    assign(mesh, mats)
+
+
+def assign(mesh, mats):
     slots = list(mesh.get_editor_property("materials"))
     for slot in slots:
         name = str(slot.get_editor_property("material_slot_name"))
@@ -367,11 +407,14 @@ def import_mesh(mats):
         mesh.set_editor_property("physics_asset", pa)
     EAL.save_loaded_asset(mesh)
     b = mesh.get_bounds()
-    log("female mesh {} bounds {} physics {}".format(path, b.box_extent, pa.get_name() if pa else None))
+    log("female mesh {} bounds {} physics {}".format(mesh.get_path_name(), b.box_extent, pa.get_name() if pa else None))
 
 
 if "-LOFemaleExport" in CMD:
     export_quinn()
+elif "-LOFemaleMaterials" in CMD:
+    # Rebuild only the materials and put them back on the existing mesh (no re-import).
+    assign(EAL.load_asset(DST + "/SKM_LO_FemaleReal"), materials())
 else:
     import_mesh(materials())
 log("female done")
