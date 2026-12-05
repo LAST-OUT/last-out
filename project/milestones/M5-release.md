@@ -18,3 +18,4 @@ Ship the game on Steam.
 ## Progress log
 
 - 2026-12-05: milestone created with the Git and GitHub setup.
+- 2026-12-05: install_hooks sets pull.ff only so pulls never make local merge commits.
