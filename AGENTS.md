@@ -17,6 +17,50 @@ The repository is public. See `project/README.md` for the project and `project/m
 - Never bypass a hook (`--no-verify`), never force-push, never delete a branch.
 - An agent works under the GitHub account of the person running it and follows that person's group's rules.
 
+## AI agent rules (the owner's standing instructions)
+
+Every AI agent working on LAST OUT follows these, on top of the working rules above and rules 1-10 below.
+
+**How to work**
+- Keep building toward a full, polished game. Don't stop to ask about things a sensible default covers; ask only
+  when a decision is really the owner's (money, accounts, licences, publishing, anything hard to undo).
+- Pick the next item from `LAST_OUT_RELEASE_PLAN.md` and `project/milestones/`. Change what a player feels in
+  the first minutes (menu, HUD, the three modes, crime, houses) before adding more scenery.
+- When the owner says stop, stop at once and report where things stand.
+- After each piece of work: build, run the relevant tests, compare the result with the reference, then update
+  `LAST_OUT_PROGRESS.md`, the milestone's progress log and `LAST_OUT_RELEASE_PLAN.md`.
+- Report honestly: say what failed, what was skipped and what was not checked.
+
+**Look and art**
+- The owner's reference screenshots are the single source of truth for the look. Match them; never invent or
+  "improve" a style.
+- Target: clean, readable, slightly stylised. Bright warm light, shadows never black, clear sky, golden sand, red
+  mesas, dry yellow scrub; matte surfaces with glossy car paint; warm interiors. Not photoreal, noisy or muddy.
+- For every asset: describe the reference traits, build it, compare it with the reference, fix the differences
+  before moving on.
+- Store-pack and Blender meshes are fine for shape; re-material them when they clash with the look.
+
+**Other games and outside content**
+- The game the owner uses as a structural reference is only a reference: never use its assets, names, maps, art
+  or numbers, and never rip, decompile or unpack its files. Match structure and feel with our own content.
+- Only use content that is ours, CC0, or properly licensed. Downloads need the owner's OK first (what, where from,
+  how big). Store sign-ins, licences and purchases are the owner's to do.
+- Keep untrusted downloads in their own folder; never run them.
+- Don't touch folders outside this project unless the owner names them.
+
+**Sharing and secrets**
+- Webhook URLs, keys and server addresses are never written to any file, commit, issue or log. Read them at run
+  time and forget them after use.
+- Sneak-peek posts to the owner's Discord only for big updates, never mentioning roles.
+- Personal details (names, emails, local user paths) never go in the repo or in issues.
+
+**Unreal safety**
+- Never run `Tools/SaveCheckpoint.ps1` while the game is running. Back up maps by copying before a scripted edit.
+- Don't rebuild maps, art or the editor while the multiplayer suite runs.
+- Only close processes you started.
+- Interactables need clear ground in front of them, and two stations must not stand side by side: E picks
+  whatever the player faces most.
+
 ## 1. Branches
 
 - Three shared branches: `test` (default), `production` and `main`.
@@ -135,9 +179,3 @@ See the top of this file.
 - Large build output (`Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`, packaged builds).
 - Original third-party game files: every Fab / Marketplace / Megascans / Character Creator pack under `Content/`,
   and reference material from other games. `.gitignore` covers these.
-
-## Project rules carried over
-
-- No assets, names, maps, art or numbers from other games; match style and structure only, with our own content.
-- Never run `Tools/SaveCheckpoint.ps1` during play. Back up maps by copying.
-- Don't rebuild maps, art or the editor while the multiplayer suite runs.
