@@ -33,7 +33,7 @@ static const FLinearColor Panel(0.008f, 0.01f, 0.006f, 0.7f);
 static const FLinearColor Money(0.38f, 0.85f, 0.22f);
 static const FLinearColor Cyan(0.3f, 0.85f, 0.75f);
 static const FLinearColor Dim(0.55f, 0.56f, 0.5f);
-static const FLinearColor Ink(0.92f, 0.9f, 0.84f);
+static const FLinearColor HudInk(0.92f, 0.9f, 0.84f);
 static const FLinearColor Hot(0.9f, 0.18f, 0.06f);
 static constexpr float MapSpan = 16000.f;
 static constexpr float MapView = 9000.f;
@@ -115,7 +115,7 @@ float ALOHUD::KeyCap(const FString& Key, float X, float Y, float Size)
 {
 	const float Pad = 5.f * U;
 	const float Width = FMath::Max(Size * 1.25f * U, Put(Key, FLinearColor::Transparent, -10000.f, 0.f, Size, 0.f, 1) + Pad * 2.f);
-	Box(Ink, X, Y, Width, Size * 1.35f * U);
+	Box(HudInk, X, Y, Width, Size * 1.35f * U);
 	Put(Key, FLinearColor(0.02f, 0.02f, 0.015f), X + Width * 0.5f, Y + Size * 0.08f * U, Size, 0.5f, 1);
 	return Width;
 }
@@ -156,7 +156,7 @@ void ALOHUD::DrawHUD()
 		const float TextW = Put(Text, FLinearColor::Transparent, -10000.f, 0.f, 19.f, 0.f, 1);
 		Slant(FLinearColor(0.01f, 0.012f, 0.008f, 0.78f), W * 0.5f - TextW * 0.5f - 22.f * U, Y - 3.f * U, TextW + 44.f * U, 32.f * U, 8.f * U);
 		Box(Amber, W * 0.5f - TextW * 0.5f - 22.f * U, Y - 3.f * U, 4.f * U, 32.f * U);
-		Put(Text, Ink, W * 0.5f, Y, 19.f, 0.5f, 1);
+		Put(Text, HudInk, W * 0.5f, Y, 19.f, 0.5f, 1);
 	}
 	if (Character && !Character->IsDead())
 	{
@@ -346,12 +346,12 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 	Canvas->DrawItem(Arrow);
 	// Title and key help.
 	const FLOZoneRow& Zone = ULOGameSettings::FindZone(PS->ZoneId);
-	Put(TEXT("MAP"), Ink, X, Y - 62.f * U, 40.f, 0.f, 2);
+	Put(TEXT("MAP"), HudInk, X, Y - 62.f * U, 40.f, 0.f, 2);
 	Put((Zone.DisplayName.IsEmpty() ? FString(TEXT("Ashford Reach")) : Zone.DisplayName.ToString()).ToUpper(), Amber, X + 110.f * U, Y - 46.f * U, 22.f, 0.f, 1);
-	Put(TEXT("N"), Ink, X + Size * 0.5f, Y + 4.f * U, 18.f, 0.5f, 1);
+	Put(TEXT("N"), HudInk, X + Size * 0.5f, Y + 4.f * U, 18.f, 0.5f, 1);
 	const float KeyX = X + Size - 150.f * U;
 	const float CapW = KeyCap(TEXT("N"), KeyX, Y + Size + 14.f * U, 15.f);
-	Put(TEXT("CLOSE"), Ink, KeyX + CapW + 8.f * U, Y + Size + 14.f * U, 15.f, 0.f, 1);
+	Put(TEXT("CLOSE"), HudInk, KeyX + CapW + 8.f * U, Y + Size + 14.f * U, 15.f, 0.f, 1);
 }
 
 void ALOHUD::TakeMapPicture(const FVector& Here)
@@ -464,11 +464,11 @@ void ALOHUD::DrawMinimap(const ALOPlayerController* PC, const ALOPlayerState* PS
 	FCanvasTriangleItem Arrow(Middle + Ahead * 11.f * U, Middle - Ahead * 7.f * U + Side * 7.f * U, Middle - Ahead * 7.f * U - Side * 7.f * U, GWhiteTexture);
 	Arrow.SetColor(Cyan);
 	Canvas->DrawItem(Arrow);
-	Put(TEXT("N"), Ink, Middle.X, Y + 2.f * U, 15.f, 0.5f, 1);
+	Put(TEXT("N"), HudInk, Middle.X, Y + 2.f * U, 15.f, 0.5f, 1);
 	const FLOZoneRow& Zone = ULOGameSettings::FindZone(PS->ZoneId);
 	// Zone name plate under the map, then a coloured safety tag.
 	Plate(X - 4.f * U, Y + Size + 6.f * U, Size + 8.f * U, 58.f * U, 0.8f);
-	Put((Zone.DisplayName.IsEmpty() ? FString(TEXT("Ashford Reach")) : Zone.DisplayName.ToString()).ToUpper(), Ink, X + 4.f * U, Y + Size + 8.f * U, 26.f, 0.f, 2);
+	Put((Zone.DisplayName.IsEmpty() ? FString(TEXT("Ashford Reach")) : Zone.DisplayName.ToString()).ToUpper(), HudInk, X + 4.f * U, Y + Size + 8.f * U, 26.f, 0.f, 2);
 	const FLinearColor Tag = Zone.bAllowPvP ? Hot : FLinearColor(0.3f, 0.75f, 0.3f);
 	Box(Tag, X + 4.f * U, Y + Size + 44.f * U, 6.f * U, 14.f * U);
 	Put(Zone.bAllowPvP ? TEXT("CONTESTED - WEAPONS FREE") : TEXT("SAFE GROUND"), Tag, X + 16.f * U, Y + Size + 42.f * U, 14.f, 0.f, 1);
@@ -500,7 +500,7 @@ void ALOHUD::DrawCompass(const ALOPlayerController* PC, const ALOPlayerState* PS
 		}
 		if (Step % 3 == 0)
 		{
-			Put(Names[Step / 3], Step == 0 ? Amber : Step % 6 == 0 ? Ink : Dim, X, Y, Step % 6 == 0 ? 23.f : 17.f, 0.5f, 1);
+			Put(Names[Step / 3], Step == 0 ? Amber : Step % 6 == 0 ? HudInk : Dim, X, Y, Step % 6 == 0 ? 23.f : 17.f, 0.5f, 1);
 		}
 		else
 		{
@@ -644,7 +644,7 @@ void ALOHUD::DrawObjective(const ALOPlayerController* PC, const ALOCharacter* Ch
 	Plate(X, Y, W, 64.f * U, 0.75f);
 	Box(Cyan, X, Y, 4.f * U, 64.f * U);
 	Put(TEXT("OBJECTIVE"), Cyan, X + 14.f * U, Y + 4.f * U, 13.f, 0.f, 1);
-	Put(PC->GuideLabel.ToString().ToUpper(), Ink, X + 14.f * U, Y + 22.f * U, 19.f, 0.f, 1);
+	Put(PC->GuideLabel.ToString().ToUpper(), HudInk, X + 14.f * U, Y + 22.f * U, 19.f, 0.f, 1);
 	Put(FString::Printf(TEXT("%dM"), FMath::RoundToInt(FVector::Dist(Guide->GetActorLocation(), Character->GetActorLocation()) / 100.0)), Cyan, X + W - 10.f * U, Y + 4.f * U, 16.f, 1.f, 1);
 }
 
@@ -661,8 +661,8 @@ void ALOHUD::DrawCrew(const ALOPlayerState* PS, const ALOCharacter* Character)
 	Icon("Disc", X + 8.f * U, Y + 12.f * U, 48.f * U, RoleColor);
 	Icon(GetRoleIcon(PS), X + 18.f * U, Y + 22.f * U, 28.f * U, FLinearColor(0.02f, 0.02f, 0.015f));
 	const float BX = X + 66.f * U, BW = W - 76.f * U;
-	Put(PS->GetPlayerName().ToUpper(), Ink, BX, Y + 6.f * U, 18.f, 0.f, 1);
-	Put(FString::FromInt(FMath::CeilToInt(Character->Health)), Ink, X + W - 10.f * U, Y + 6.f * U, 18.f, 1.f, 2);
+	Put(PS->GetPlayerName().ToUpper(), HudInk, BX, Y + 6.f * U, 18.f, 0.f, 1);
+	Put(FString::FromInt(FMath::CeilToInt(Character->Health)), HudInk, X + W - 10.f * U, Y + 6.f * U, 18.f, 1.f, 2);
 	const float Share = FMath::Clamp(Character->Health / Character->GetMaxHealth(), 0.f, 1.f);
 	const int32 Segments = 10;
 	const float SegW = (BW - (Segments - 1) * 2.f * U) / Segments;
@@ -728,9 +728,9 @@ void ALOHUD::DrawWeapons(const ALOPlayerState* PS, const ALOCharacter* Character
 		{
 			Box(Amber, X, Bottom - CardH, CardW, 3.f * U);
 		}
-		Icon(IconName, X + CardW * 0.5f - 18.f * U, Bottom - CardH + 10.f * U, 36.f * U, bInHand ? Ink : FLinearColor(1.f, 1.f, 1.f, 0.6f));
+		Icon(IconName, X + CardW * 0.5f - 18.f * U, Bottom - CardH + 10.f * U, 36.f * U, bInHand ? HudInk : FLinearColor(1.f, 1.f, 1.f, 0.6f));
 		KeyCap(Key, X + 5.f * U, Bottom - CardH + 5.f * U, 12.f);
-		Put(Name, bInHand ? Ink : Dim, X + CardW * 0.5f, Bottom - 26.f * U, 12.f, 0.5f, 1);
+		Put(Name, bInHand ? HudInk : Dim, X + CardW * 0.5f, Bottom - 26.f * U, 12.f, 0.5f, 1);
 		X -= 6.f * U;
 	};
 	auto Count = [PS](const TCHAR* Id) { return PS->Inventory.Count(Id); };
@@ -765,7 +765,7 @@ void ALOHUD::DrawWeapons(const ALOPlayerState* PS, const ALOCharacter* Character
 		{
 			const FString Spare = Weapon.AmmoId.IsNone() ? FString(TEXT("--")) : FString::FromInt(Count(*Weapon.AmmoId.ToString()));
 			const float SpareW = Put(TEXT("/ ") + Spare, Dim, Right, Y + 22.f * U, 24.f, 1.f, 1);
-			Put(FString::FromInt(Character->Loaded), Character->Loaded * 4 <= Weapon.Magazine ? Hot : Ink, Right - SpareW - 8.f * U, Y, 52.f, 1.f, 2);
+			Put(FString::FromInt(Character->Loaded), Character->Loaded * 4 <= Weapon.Magazine ? Hot : HudInk, Right - SpareW - 8.f * U, Y, 52.f, 1.f, 2);
 			Icon("Ammo", Right - SpareW - 110.f * U, Y + 14.f * U, 34.f * U, FLinearColor(1.f, 1.f, 1.f, 0.5f));
 		}
 	}
@@ -856,7 +856,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 		const float BarW = 320.f * U;
 		Plate(Mid - BarW * 0.5f - 4.f * U, Y - 4.f * U, BarW + 8.f * U, 17.f * U, 0.8f);
 		Box(Color, Mid - BarW * 0.5f, Y, BarW * FMath::Clamp(Share, 0.f, 1.f), 9.f * U);
-		Put(Text.ToUpper(), Ink, Mid, Y + 16.f * U, 16.f, 0.5f, 1);
+		Put(Text.ToUpper(), HudInk, Mid, Y + 16.f * U, 16.f, 0.5f, 1);
 	};
 	if (PS->SocialInvites.Num() > 0)
 	{
@@ -866,7 +866,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 	{
 		Box(FLinearColor(0.f, 0.f, 0.f, 0.4f), 0.f, H * 0.2f - 10.f * U, W, 110.f * U);
 		Put(TEXT("HOLDING CELL"), Amber, Mid, H * 0.2f, 48.f, 0.5f, 2);
-		Put(FString::Printf(TEXT("RELEASED IN %d:%02d"), PS->CellSeconds / 60, PS->CellSeconds % 60), Ink, Mid, H * 0.2f + 62.f * U, 22.f, 0.5f, 1);
+		Put(FString::Printf(TEXT("RELEASED IN %d:%02d"), PS->CellSeconds / 60, PS->CellSeconds % 60), HudInk, Mid, H * 0.2f + 62.f * U, 22.f, 0.5f, 1);
 	}
 	if (PS->MaskReadyTime > 0.0 && GetWorld()->GetGameState())
 	{
@@ -877,7 +877,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 	{
 		// Speedo: big slanted number over a dark wedge.
 		Slant(FLinearColor(0.f, 0.f, 0.f, 0.5f), Mid - 120.f * U, H - 168.f * U, 240.f * U, 104.f * U, 14.f * U);
-		Put(FString::FromInt(FMath::RoundToInt(FMath::Abs(Character->Vehicle->GetSpeed()) * 0.036f)), Ink, Mid, H - 166.f * U, 62.f, 0.5f, 2);
+		Put(FString::FromInt(FMath::RoundToInt(FMath::Abs(Character->Vehicle->GetSpeed()) * 0.036f)), HudInk, Mid, H - 166.f * U, 62.f, 0.5f, 2);
 		Put(FString::Printf(TEXT("KM/H   //   HULL %d"), FMath::CeilToInt(Character->Vehicle->Health)), Amber, Mid, H - 94.f * U, 15.f, 0.5f, 1);
 		float KX = Mid - 110.f * U;
 		KX += KeyCap(TEXT("E"), KX, H - 58.f * U, 13.f) + 6.f * U;
@@ -891,7 +891,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 	}
 	if (Character->bSurrendered)
 	{
-		Icon("Surrender", Mid - 18.f * U, H * 0.56f - 44.f * U, 36.f * U, Ink);
+		Icon("Surrender", Mid - 18.f * U, H * 0.56f - 44.f * U, 36.f * U, HudInk);
 		Put(TEXT("HANDS UP   [G] TO LOWER THEM"), FLinearColor(1.f, 0.8f, 0.3f), Mid, H * 0.56f, 20.f, 0.5f, 1);
 	}
 	if (PS->PlayerRole != ELOPlayerRole::Settler && !Character->IsDown() && !Character->bSurrendered && !(Character->Vehicle && Character->VehicleSeat == 0))
@@ -933,7 +933,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 		{
 			Plate(PX + 26.f * U, PY, RowW, 32.f * U, 0.85f);
 			Box(Amber, PX + 26.f * U, PY, 4.f * U, 32.f * U);
-			Put(Title, Ink, PX + 38.f * U, PY + 3.f * U, 21.f, 0.f, 1);
+			Put(Title, HudInk, PX + 38.f * U, PY + 3.f * U, 21.f, 0.f, 1);
 			PY += 36.f * U;
 		}
 		KeyCap(Key, PX, PY + 5.f * U, 13.f);
@@ -943,7 +943,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 		Box(Edge, PX + 26.f * U, PY + 28.f * U, RowW, 2.f * U);
 		Box(Edge, PX + 26.f * U, PY, 2.f * U, 30.f * U);
 		Box(Edge, PX + 24.f * U + RowW, PY, 2.f * U, 30.f * U);
-		Put(Text, bCan ? Ink : Dim, PX + 26.f * U + RowW * 0.5f, PY + 4.f * U, 17.f, 0.5f, 1);
+		Put(Text, bCan ? HudInk : Dim, PX + 26.f * U + RowW * 0.5f, PY + 4.f * U, 17.f, 0.5f, 1);
 		const float PYReason = PY + 6.f * U;
 		if (!bCan)
 		{

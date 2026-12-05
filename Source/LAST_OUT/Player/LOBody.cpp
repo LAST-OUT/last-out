@@ -604,7 +604,8 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 				// Her top is a shell cut from the body; in a skin-like colour it reads as bare skin, so those become slate.
 				// Warm tans and khakis are skin hues: they get much darker. Pale tops are kept to a mid tone.
 				FLinearColor S = Outfit.Shirt;
-				if (S.R >= S.G && S.G >= S.B && S.B > S.R * 0.3f)
+				// Greys and whites are not skin hues and are kept.
+				if (S.R >= S.G && S.G >= S.B && S.B > S.R * 0.3f && S.R - S.B > S.R * 0.12f)
 				{
 					static const FLinearColor Garments[] = { FLinearColor(0.025f, 0.045f, 0.12f), FLinearColor(0.055f, 0.065f, 0.025f),
 						FLinearColor(0.12f, 0.018f, 0.02f), FLinearColor(0.035f, 0.035f, 0.04f) };
@@ -925,16 +926,19 @@ FLinearColor FLOStyle::EyeColorOf(int32 Index)
 
 FLinearColor FLOStyle::TopColorOf(int32 Index)
 {
-	// Olive, forest, khaki, charcoal, navy, maroon, sand, black.
+	// Olive, forest, khaki, charcoal, navy, maroon, sand, black; then teal, white, orange, mid grey (added later, so
+	// saved picks keep their colour).
 	static const FLinearColor Colors[] = { FLinearColor(0.05f, 0.09f, 0.03f), FLinearColor(0.025f, 0.06f, 0.03f), FLinearColor(0.16f, 0.13f, 0.07f), FLinearColor(0.035f, 0.036f, 0.038f),
-		FLinearColor(0.015f, 0.025f, 0.07f), FLinearColor(0.12f, 0.02f, 0.025f), FLinearColor(0.3f, 0.24f, 0.15f), FLinearColor(0.012f, 0.012f, 0.014f) };
+		FLinearColor(0.015f, 0.025f, 0.07f), FLinearColor(0.12f, 0.02f, 0.025f), FLinearColor(0.3f, 0.24f, 0.15f), FLinearColor(0.012f, 0.012f, 0.014f),
+		FLinearColor(0.012f, 0.16f, 0.2f), FLinearColor(0.5f, 0.5f, 0.48f), FLinearColor(0.5f, 0.1f, 0.015f), FLinearColor(0.1f, 0.1f, 0.105f) };
 	return Colors[FMath::Clamp(Index - 1, 0, Tops - 1)];
 }
 
 FLinearColor FLOStyle::BottomColorOf(int32 Index)
 {
-	// Field brown, olive drab, tan, denim, black.
-	static const FLinearColor Colors[] = { FLinearColor(0.075f, 0.065f, 0.04f), FLinearColor(0.055f, 0.06f, 0.035f), FLinearColor(0.2f, 0.16f, 0.09f), FLinearColor(0.03f, 0.05f, 0.09f), FLinearColor(0.02f, 0.02f, 0.024f) };
+	// Field brown, olive drab, tan, denim, black; then charcoal, orange, mid grey.
+	static const FLinearColor Colors[] = { FLinearColor(0.075f, 0.065f, 0.04f), FLinearColor(0.055f, 0.06f, 0.035f), FLinearColor(0.2f, 0.16f, 0.09f), FLinearColor(0.03f, 0.05f, 0.09f), FLinearColor(0.02f, 0.02f, 0.024f),
+		FLinearColor(0.035f, 0.036f, 0.04f), FLinearColor(0.5f, 0.1f, 0.015f), FLinearColor(0.1f, 0.1f, 0.105f) };
 	return Colors[FMath::Clamp(Index - 1, 0, Bottoms - 1)];
 }
 

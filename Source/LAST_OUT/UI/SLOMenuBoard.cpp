@@ -44,10 +44,10 @@ namespace
 
 	const FLinearColor Cork(0.23f, 0.145f, 0.07f);
 	const FLinearColor Photo(0.86f, 0.83f, 0.76f);
-	const FLinearColor Ink(0.06f, 0.06f, 0.08f);
+	const FLinearColor BoardInk(0.06f, 0.06f, 0.08f);
 	const FLinearColor Marker(0.62f, 0.05f, 0.04f);
 
-	TSharedRef<SWidget> Fill(FLinearColor Color)
+	TSharedRef<SWidget> BoardFill(FLinearColor Color)
 	{
 		return SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Color);
 	}
@@ -89,7 +89,7 @@ void SLOMenu::BuildBoard(TSharedRef<SVerticalBox> Root)
 				SNew(SBox).WidthOverride(Width - 20.f).HeightOverride(Art)
 				[
 					SNew(SOverlay)
-					+ SOverlay::Slot()[Fill(Shot)]
+					+ SOverlay::Slot()[BoardFill(Shot)]
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[SNew(SBox).WidthOverride(Art * 0.62f).HeightOverride(Art * 0.62f)[SNew(SImage).Image(LOStyle::Icon(Text.Icon)).ColorAndOpacity(Figure)]]
 					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(6)
 					[
@@ -98,11 +98,11 @@ void SLOMenu::BuildBoard(TSharedRef<SVerticalBox> Root)
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2, 6, 2, 0)[SNew(STextBlock).Text(Text.Caption).Font(LOStyle::Heading(17)).ColorAndOpacity(Marker)]
-			+ SVerticalBox::Slot().AutoHeight().Padding(2, 2, 2, 0)[SNew(STextBlock).Text(Text.Task).Font(LOStyle::Body(10)).ColorAndOpacity(Ink).AutoWrapText(true)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(2, 2, 2, 0)[SNew(STextBlock).Text(Text.Task).Font(LOStyle::Body(10)).ColorAndOpacity(BoardInk).AutoWrapText(true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2, 4, 2, 0)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(Count).Font(LOStyle::Heading(13)).ColorAndOpacity(Ink)]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(Count).Font(LOStyle::Heading(13)).ColorAndOpacity(BoardInk)]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(16.f).HeightOverride(16.f)[SNew(SImage).Image(LOStyle::Icon("Star")).ColorAndOpacity(bClaimed ? LOStyle::Accent : FLinearColor(0.3f, 0.28f, 0.25f))]]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2, 2, 2, 0)
@@ -140,10 +140,10 @@ void SLOMenu::BuildBoard(TSharedRef<SVerticalBox> Root)
 			+ SOverlay::Slot().Padding(0, 8, 0, 0)
 			[
 				SNew(SOverlay)
-				+ SOverlay::Slot()[Fill(Photo)]
+				+ SOverlay::Slot()[BoardFill(Photo)]
 				+ SOverlay::Slot().Padding(10, 12, 10, 10)[Body]
 			]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[SNew(SBox).WidthOverride(54.f).HeightOverride(16.f)[Fill(FLinearColor(0.9f, 0.86f, 0.62f, 0.75f))]]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[SNew(SBox).WidthOverride(54.f).HeightOverride(16.f)[BoardFill(FLinearColor(0.9f, 0.86f, 0.62f, 0.75f))]]
 		];
 	};
 
@@ -161,7 +161,7 @@ void SLOMenu::BuildBoard(TSharedRef<SVerticalBox> Root)
 		SNew(SBox).WidthOverride(1260.f)
 		[
 			SNew(SOverlay)
-			+ SOverlay::Slot()[Fill(Cork)]
+			+ SOverlay::Slot()[BoardFill(Cork)]
 			+ SOverlay::Slot()[SNew(SImage).Image(LOStyle::Brush("Grime")).ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.35f))]
 			+ SOverlay::Slot().Padding(18)
 			[

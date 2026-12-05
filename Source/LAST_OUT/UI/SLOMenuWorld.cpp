@@ -16,7 +16,7 @@
 
 #define LOCTEXT_NAMESPACE "LastOut"
 
-static const FLinearColor DimText(0.7f, 0.7f, 0.7f);
+static const FLinearColor WorldDimText(0.7f, 0.7f, 0.7f);
 
 void SLOMenu::BuildPlot(TSharedRef<SVerticalBox> Root)
 {
@@ -31,7 +31,7 @@ void SLOMenu::BuildPlot(TSharedRef<SVerticalBox> Root)
 		Controller->ServerPlot(uint8(Action), Arg, FGuid(), Target);
 	};
 	Root->AddSlot().AutoHeight()[MakeMenuText(FText::Format(LOCTEXT("PlotTitle", "{0}   TIER {1}"), FText::FromName(Plot->PlotId), Plot->Tier), 20)];
-	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 6)[MakeMenuText(Plot->Tier <= 1 ? LOCTEXT("PlotQuiet", "Quiet ground. Nobody can fight or raid here.") : LOCTEXT("PlotLoud", "Contested ground. Bases here can be raided with a decoder."), 11, DimText)];
+	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 6)[MakeMenuText(Plot->Tier <= 1 ? LOCTEXT("PlotQuiet", "Quiet ground. Nobody can fight or raid here.") : LOCTEXT("PlotLoud", "Contested ground. Bases here can be raided with a decoder."), 11, WorldDimText)];
 	// Infrastructure nearby: what living here gets you.
 	bool bAnyInfra = false;
 	for (const ELOInfraKind Kind : { ELOInfraKind::Armoury, ELOInfraKind::Quartermaster, ELOInfraKind::FieldLab })
@@ -44,7 +44,7 @@ void SLOMenu::BuildPlot(TSharedRef<SVerticalBox> Root)
 	}
 	if (!bAnyInfra)
 	{
-		Root->AddSlot().AutoHeight().Padding(0, 1)[MakeMenuText(LOCTEXT("PlotNoInfra", "No infrastructure nearby."), 11, DimText)];
+		Root->AddSlot().AutoHeight().Padding(0, 1)[MakeMenuText(LOCTEXT("PlotNoInfra", "No infrastructure nearby."), 11, WorldDimText)];
 	}
 	Root->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNullWidget::NullWidget];
 	if (Plot->OwnerName.IsEmpty())
@@ -72,7 +72,7 @@ void SLOMenu::BuildPlot(TSharedRef<SVerticalBox> Root)
 				}
 				else
 				{
-					Line->AddSlot().AutoWidth().VAlign(VAlign_Center)[MakeMenuText(LOCTEXT("UpMax", "full"), 11, DimText)];
+					Line->AddSlot().AutoWidth().VAlign(VAlign_Center)[MakeMenuText(LOCTEXT("UpMax", "full"), 11, WorldDimText)];
 				}
 			}
 			BuildSecurity(Root, Plot);
@@ -296,7 +296,7 @@ void SLOMenu::BuildTransfer(TSharedRef<SVerticalBox> Root, const FText& Title, c
 {
 	const ALOPlayerState* PS = Controller->GetPlayerState<ALOPlayerState>();
 	Root->AddSlot().AutoHeight()[MakeMenuText(Title, 20)];
-	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(Help, 10, DimText)];
+	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(Help, 10, WorldDimText)];
 	Root->AddSlot().AutoHeight()
 	[
 		SNew(SHorizontalBox)
@@ -337,7 +337,7 @@ void SLOMenu::BuildWorkshop(TSharedRef<SVerticalBox> Root)
 	const ALOPlayerState* PS = Controller->GetPlayerState<ALOPlayerState>();
 	const int32 Level = PS->ViewedPlot ? PS->ViewedPlot->WorkshopLevel : 0;
 	Root->AddSlot().AutoHeight()[MakeMenuText(FText::Format(LOCTEXT("WorkTitle", "WORKSHOP LEVEL {0}"), Level), 20)];
-	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(LOCTEXT("WorkHelp", "Uses materials from the base storage and puts the result back there. It keeps going while you are away."), 10, DimText)];
+	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(LOCTEXT("WorkHelp", "Uses materials from the base storage and puts the result back there. It keeps going while you are away."), 10, WorldDimText)];
 	auto ItemName = [](FName Id)
 	{
 		const FLOItemRow* Row = ULOGameSettings::FindItem(Id);
@@ -358,7 +358,7 @@ void SLOMenu::BuildWorkshop(TSharedRef<SVerticalBox> Root)
 		Line->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(230.f)
 			[MakeButton(bCan ? FText::FromString(FString::Printf(TEXT("%s x%d"), *ItemName(Recipe.OutputId), Recipe.OutputQuantity)) : FText::Format(bOpen ? LOCTEXT("WorkNeed", "{0} (level {1})") : LOCTEXT("WorkLocked", "{0} (locked)"), FText::FromString(ItemName(Recipe.OutputId)), Recipe.WorkshopLevel),
 				[this, Id]() { Controller->ServerPlot(uint8(ELOPlotAction::Craft), Id, FGuid(), FString()); })]];
-		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)[MakeMenuText(FText::FromString(FString::Printf(TEXT("%s   %ds"), *FString::Join(Needs, TEXT(", ")), FMath::RoundToInt(Recipe.Seconds))), 11, DimText)];
+		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)[MakeMenuText(FText::FromString(FString::Printf(TEXT("%s   %ds"), *FString::Join(Needs, TEXT(", ")), FMath::RoundToInt(Recipe.Seconds))), 11, WorldDimText)];
 	}
 	for (const FString& Job : PS->PlotJobs)
 	{
@@ -382,7 +382,7 @@ void SLOMenu::BuildVehicles(TSharedRef<SVerticalBox> Root)
 	}
 	const ALOPlot* Garage = !bAtPool && PS->ViewedPlot && PS->ViewedPlot->GarageLevel > 0 ? PS->ViewedPlot.Get() : nullptr;
 	Root->AddSlot().AutoHeight()[MakeMenuText(Garage ? LOCTEXT("GarTitle", "GARAGE") : LOCTEXT("VehTitle", "VEHICLES"), 20)];
-	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(FText::Format(LOCTEXT("VehHelp", "One on the road at a time. Scrip: {0}"), FText::AsNumber(PS->Currency)), 10, DimText)];
+	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(FText::Format(LOCTEXT("VehHelp", "One on the road at a time. Scrip: {0}"), FText::AsNumber(PS->Currency)), 10, WorldDimText)];
 	if (Garage)
 	{
 		BuildKeyBox(Root, Garage);
@@ -400,7 +400,7 @@ void SLOMenu::BuildVehicles(TSharedRef<SVerticalBox> Root)
 		Root->AddSlot().AutoHeight().Padding(0, 3)[Line];
 		Line->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(250.f)[MakeButton(FText::Format(Row.Price <= 0 ? LOCTEXT("VehRent", "Rent {0}: free") : bFiled ? LOCTEXT("VehKeyBox", "Take out {0} (key box)") : bOwned ? LOCTEXT("VehCall", "Bring out {0}") : Row.Unlock.IsNone() || PS->Unlocks.Contains(Row.Unlock) ? LOCTEXT("VehBuy", "Buy {0}: {1}") : LOCTEXT("VehLocked", "{0} (unlock first)"), Row.DisplayName, FText::AsNumber(Row.Price)),
 			[this, Id, bOwned]() { Controller->ServerVehicle(Id, !bOwned); })]];
-		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)[MakeMenuText(FText::Format(LOCTEXT("VehStats", "{0} km/h, {1} seats, trunk {2}x{3}"), FText::AsNumber(FMath::RoundToInt(Row.MaxSpeed * 0.036f)), Row.Seats, Row.TrunkSize.X, Row.TrunkSize.Y), 11, DimText)];
+		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)[MakeMenuText(FText::Format(LOCTEXT("VehStats", "{0} km/h, {1} seats, trunk {2}x{3}"), FText::AsNumber(FMath::RoundToInt(Row.MaxSpeed * 0.036f)), Row.Seats, Row.TrunkSize.X, Row.TrunkSize.Y), 11, WorldDimText)];
 	}
 	Root->AddSlot().AutoHeight().Padding(0, 12, 0, 0)[MakeButton(LOCTEXT("Close", "Close"), [this]() { Controller->SetPage(ELOMenuPage::None); })];
 }

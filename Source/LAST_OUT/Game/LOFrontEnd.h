@@ -28,6 +28,10 @@ public:
 	float Turn = 0.f;
 	/** ELOGesture shown on the preview. */
 	uint8 Sign = 0;
+	/** The title page's person sits on the cell bunk; the character page's stands in the studio. */
+	bool bSeated = false;
+	/** The intake outfit (white top, orange shorts) instead of the chosen clothes. */
+	bool bIntake = false;
 
 private:
 	float Turned = 0.f;
@@ -46,8 +50,18 @@ public:
 	void StartOpening();
 	/** Index into ULOGameSettings::Servers. */
 	void JoinServer(int32 Index);
+	/** The bright grey studio (character page) or the dark cell (every other page). */
+	void ShowScene(bool bStudio);
+	/** The standing person in the studio, which the character page turns. */
+	ALOMenuPerson* GetStudioPerson() const { return StudioPerson.Get(); }
 
 private:
+	/** Builds the two menu sets out of the map's way: a holding cell and a photo studio, each with its camera. */
+	void BuildSets();
+	UPROPERTY() TObjectPtr<AActor> CellCamera;
+	UPROPERTY() TObjectPtr<AActor> StudioCamera;
+	TWeakObjectPtr<ALOMenuPerson> StudioPerson;
+
 	/** Asks the server's State for a Black Perch copy (party first), retrying while one starts. */
 	void JoinViaState(int32 Index, int32 Attempt);
 	void TravelToServer(const FString& Address);

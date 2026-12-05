@@ -16,7 +16,8 @@
 
 namespace LOStyle
 {
-	const FLinearColor Accent(0.80f, 0.56f, 0.06f);
+	// Lime, as in the owner's reference menus (tabs, headings, the big go button).
+	const FLinearColor Accent(0.552f, 0.838f, 0.034f); // sRGB 196, 236, 52
 	const FLinearColor AccentText(0.02f, 0.02f, 0.012f);
 	const FLinearColor Olive(0.085f, 0.1f, 0.04f);
 	const FLinearColor OliveDark(0.03f, 0.036f, 0.016f);
@@ -142,6 +143,87 @@ namespace LOStyle
 		return Style;
 	}
 
+	const FButtonStyle& FlatStyle()
+	{
+		static const FButtonStyle Style = []()
+		{
+			auto Fill = [](float Light)
+			{
+				FSlateBrush Made = *FCoreStyle::Get().GetBrush("WhiteBrush");
+				Made.TintColor = FLinearColor(Light, Light, Light);
+				return Made;
+			};
+			return FButtonStyle(FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("Button")).SetNormal(Fill(1.f)).SetHovered(Fill(1.35f)).SetPressed(Fill(0.8f)).SetDisabled(Fill(0.5f))
+				.SetNormalPadding(0.f).SetPressedPadding(0.f);
+		}();
+		return Style;
+	}
+
+	TSharedRef<SWidget> MenuWord(const FText& Label, TFunction<void()> Action, int32 Size)
+	{
+		TSharedRef<SButton> Button = SNew(SButton).IsFocusable(false).ButtonStyle(&FlatStyle()).ButtonColorAndOpacity(FLinearColor::Transparent).ContentPadding(FMargin(0.f, 2.f))
+			.OnClicked_Lambda([Action = MoveTemp(Action)]() { Action(); return FReply::Handled(); });
+		TWeakPtr<SButton> Weak = Button;
+		Button->SetContent(SNew(STextBlock).Text(Label.ToUpper()).Font(Heading(Size)).ShadowOffset(FVector2D(2, 2)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.45f))
+			.ColorAndOpacity_Lambda([Weak]() { const TSharedPtr<SButton> B = Weak.Pin(); return FSlateColor(B.IsValid() && B->IsHovered() ? Accent : FLinearColor(0.95f, 0.95f, 0.93f)); }));
+		return Button;
+	}
+
+	TSharedRef<SWidget> PickTile(TSharedRef<SWidget> Content, bool bOn, float Size, TFunction<void()> Action)
+	{
+		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+		return SNew(SBox).WidthOverride(Size).HeightOverride(Size)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SButton).IsFocusable(false).ButtonStyle(&FlatStyle()).ContentPadding(0.f).ButtonColorAndOpacity(FLinearColor(0.1f, 0.105f, 0.11f, 0.88f))
+					.OnClicked_Lambda([Action = MoveTemp(Action)]() { if (Action) { Action(); } return FReply::Handled(); })
+					[Content]
+				]
+				// Chosen: a lime frame and a tick in the corner.
+				+ SOverlay::Slot()[SNew(SBox).Visibility(bOn ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+					[
+						SNew(SOverlay)
+						+ SOverlay::Slot().VAlign(VAlign_Top)[SNew(SBox).HeightOverride(3.f)[SNew(SImage).Image(White).ColorAndOpacity(Accent)]]
+						+ SOverlay::Slot().VAlign(VAlign_Bottom)[SNew(SBox).HeightOverride(3.f)[SNew(SImage).Image(White).ColorAndOpacity(Accent)]]
+						+ SOverlay::Slot().HAlign(HAlign_Left)[SNew(SBox).WidthOverride(3.f)[SNew(SImage).Image(White).ColorAndOpacity(Accent)]]
+						+ SOverlay::Slot().HAlign(HAlign_Right)[SNew(SBox).WidthOverride(3.f)[SNew(SImage).Image(White).ColorAndOpacity(Accent)]]
+						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(6.f)
+						[
+							SNew(SBox).WidthOverride(18.f).HeightOverride(18.f)
+							[
+								SNew(SOverlay)
+								+ SOverlay::Slot()[SNew(SImage).Image(Brush("Disc")).ColorAndOpacity(Accent)]
+								+ SOverlay::Slot().Padding(4.f)[SNew(SImage).Image(Icon("Tick")).ColorAndOpacity(AccentText)]
+							]
+						]
+					]]
+			];
+	}
+
+	TSharedRef<SWidget> Section(const FText& Value, int32 Size)
+	{
+		return SNew(STextBlock).Text(Value.ToUpper()).Font(Heading(Size)).ColorAndOpacity(Accent).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.25f));
+	}
+
+	TSharedRef<SWidget> KeyHint(const FText& Key, const FText& Label, TFunction<void()> Action)
+	{
+		TSharedRef<SWidget> Inside = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+			[
+				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.3f, 0.31f, 0.32f)).Padding(FMargin(6.f, 1.f))
+				[SNew(STextBlock).Text(Key.ToUpper()).Font(Body(9)).ColorAndOpacity(FLinearColor(0.9f, 0.9f, 0.9f))]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(Label.ToUpper()).Font(Heading(15)).ColorAndOpacity(FLinearColor(0.9f, 0.9f, 0.9f))];
+		if (!Action)
+		{
+			return Inside;
+		}
+		return SNew(SButton).IsFocusable(false).ButtonStyle(&FlatStyle()).ButtonColorAndOpacity(FLinearColor::Transparent).ContentPadding(0.f)
+			.OnClicked_Lambda([Action = MoveTemp(Action)]() { Action(); return FReply::Handled(); })[Inside];
+	}
+
 	FLinearColor Rarity(int32 Tier)
 	{
 		static const FLinearColor Colors[] = { FLinearColor(0.2f, 0.21f, 0.19f), FLinearColor(0.1f, 0.42f, 0.1f), FLinearColor(0.05f, 0.24f, 0.75f), FLinearColor(0.36f, 0.08f, 0.62f), FLinearColor(0.95f, 0.45f, 0.04f) };
@@ -200,7 +282,7 @@ namespace LOStyle
 		}
 		Inside->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(Label.ToUpper()).Font(Heading(Size)).ColorAndOpacity(Ink)];
 		return SNew(SButton).IsFocusable(false).ButtonStyle(&ButtonStyle()).ContentPadding(FMargin(22.f, 7.f)).RenderTransform(FSlateRenderTransform(FShear2D(-0.22f, 0.f)))
-			.ButtonColorAndOpacity(bOn ? Accent : FLinearColor(0.05f, 0.056f, 0.04f))
+			.ButtonColorAndOpacity(bOn ? Accent : FLinearColor(0.045f, 0.047f, 0.05f))
 			.OnClicked_Lambda([Action = MoveTemp(Action)]() { Action(); return FReply::Handled(); })
 			[Inside];
 	}

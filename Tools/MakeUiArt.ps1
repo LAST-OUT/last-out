@@ -189,6 +189,7 @@ Icon 'Map' { param($g) Poly $g $W @(8, 30, 44, 18, 84, 30, 120, 18, 120, 98, 84,
 Icon 'Pin' { param($g) $g.FillEllipse($W, 30, 8, 68, 68); Poly $g $W @(36, 58, 92, 58, 64, 122); Holes $g { param($c) $g.FillEllipse($c, 50, 28, 28, 28) } }
 Icon 'Backpack' { param($g) RRect $g $W 26 24 76 94 18; $pen = PenOf (C 255 255 255 255) 8; $g.DrawArc($pen, 46, 6, 36, 34, 180, 180); Holes $g { param($c) $g.FillRectangle($c, 36, 66, 56, 4) }; RRect $g $W 40 78 48 30 6 }
 Icon 'Cog' { param($g) Cog $g 64 64 54 10 }
+Icon 'Tick' { param($g) $pen = PenOf (C 255 255 255 255) 20; $g.DrawLines($pen, [System.Drawing.Point[]]@((New-Object System.Drawing.Point 18, 66), (New-Object System.Drawing.Point 50, 98), (New-Object System.Drawing.Point 110, 32))) }
 Icon 'Party' { param($g) $g.FillEllipse($W, 70, 18, 34, 34); $g.FillPie($W, 56, 56, 62, 70, 180, 180); Holes $g { param($c) $g.FillEllipse($c, 16, 20, 48, 48); $g.FillPie($c, 2, 58, 76, 80, 180, 180) }; $g.FillEllipse($W, 22, 26, 36, 36); $g.FillPie($W, 8, 66, 64, 70, 180, 180) }
 Icon 'Clan' { param($g) Poly $g $W @(64, 6, 114, 22, 110, 74, 64, 122, 18, 74, 14, 22); Holes $g { param($c) Poly $g $c @(34, 50, 64, 70, 94, 50, 94, 64, 64, 84, 34, 64) } }
 Icon 'Deploy' { param($g) Poly $g $W @(14, 16, 50, 16, 98, 64, 50, 112, 14, 112, 62, 64); Poly $g $W @(62, 16, 80, 16, 128, 64, 80, 112, 62, 112, 110, 64) }
