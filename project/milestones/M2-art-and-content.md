@@ -30,3 +30,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   fortress, east island districts, bridges; layout and ground textures only (Tools/lo_islands.py).
 - 2026-12-05: Raven's Gate buildings are walk-in (floors, stairs, roofs, doors, loot spots); Command Key
   yard sheds and crates, and a four-room bunker whose doorways wait for green, purple and gold key doors.
+- 2026-12-05: island POI loot by the key ladder (Tools/lo_isle_loot.py): key doors on the bunker rooms, the
+  data center (purple) and a new BLUEFOR gold vault; checkpoint, helipad, police, clinic and yard loot spots.

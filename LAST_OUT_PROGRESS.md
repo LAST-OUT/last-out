@@ -2,6 +2,21 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 night (LOOT_VALUBLES): loot and key rooms at the Raven's Gate island POIs
+
+- New add-once pass `Tools/lo_isle_loot.py` (`LO_IsleLoot1`, folder `Gameplay/IsleLoot`), run right after
+  `lo_islands` in `build_content.py`. Existing loot spot ids only; no loot tables or values changed.
+- Key ladder: bunker rooms get `LOKeyDoor`s (STORE and ARMOURY green, STRONGROOM purple, VAULT gold) locking their
+  two spots; Data Center server hall behind a purple key door; new BLUEFOR VAULT room on the tower's south face
+  (gold door, gold rack and fuse safe, the red-item room); checkpoint gun rack plus a purple-key strong safe;
+  north-east helipad drop with a gold-key fuse safe.
+- More spots: police gun rack (green key) and clinic cold store on another floor; construction site parts store
+  and freight cage; container yard freight cage and fuel depot; gas station fuel depot. 12 spots, 6 key doors.
+- GAME_SYSTEMS' `lo_loot_spots` pass ran in the same build (2075 shelf and counter spots).
+- Checked: shots of every new door and spot except the police and clinic upper floors (clear ground in front,
+  none side by side); downtown walk 51/51. Not checked: the multiplayer suite, the police and clinic spots, and
+  opening each key door in play (new ground is still walled off).
+
 ## 2026-12-05 later (BOSS): Raven's Gate buildings you can walk into, fortress yard and bunker
 
 - New `Tools/lo_isle_kit.py` (13 walk-in meshes, `SM_LO_Isle*`): offices (3/5 floors), flats (2-4), war ruins (3/4,
