@@ -45,7 +45,12 @@ Last updated: 2026-12-04 (local time)
   `LO_KeyRooms2`, runs once): ARMOURY behind a blue door (`SM_LO_KeyDoorBlue`; gun rack and locker spots, ammo cans, cage)
   and STORE 4 behind a green door (two racks, crate). Corvid Mk2 moved to district 1 and 50% on the armoury rack (the tier
   list has no source checks left). Map and data rebuilt, rooms checked in running-game shots, unit tests 18/18.
-- Next: render item pictures for the new items; more key rooms downtown.
+- Item pictures: `Tools/lo_items.py` models every new valuable and cargo case (94 `SM_LOI_<ItemId>` meshes, same palette,
+  only for pictures); the shot tour falls back to them (`ItemArt` in `LOShotTour.cpp`), the Expedition Pack uses the pack.
+  `-LOItemShots` made 151 pictures, new guns and the padded vest included. Unit tests 19/19.
+- Not done: `Content/Slate` (all item pictures, icons, logo) is git-ignored, so pictures stay on this machine; dark models
+  come out pale because the shot exposure keys on each model's brightest part.
+- Next: more key rooms downtown.
 
 ## 2026-12-05 late: realistic female tuned to the owner's close-up
 

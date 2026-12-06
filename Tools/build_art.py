@@ -19,6 +19,7 @@ import lo_station
 import lo_exits
 import lo_smuggler
 import lo_infra
+import lo_items
 import lo_gear
 import lo_head
 import lo_materials
@@ -48,4 +49,5 @@ lo_exits.models(mats)
 lo_smuggler.models(mats)
 lo_infra.models(mats)
 lo_infra.house_props(mats)
+lo_items.models(mats)
 lo_materials.log("ART DONE")

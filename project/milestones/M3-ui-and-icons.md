@@ -25,3 +25,5 @@ One consistent icon set across inventory, map, roles, actions and status effects
   Built, data tables and 18 gun meshes rebuilt, unit tests 18/18 pass. Key-room placement in a map still to do.
 - 2026-12-05: Armoury (blue key) and Store 4 (green key) rooms placed off the north Underworks tunnel; Corvid Mk2 easier to
   find. Map and data rebuilt, checked in running-game pictures, unit tests 18/18.
+- 2026-12-05: item pictures for the 83 valuables, 11 cargo cases, new guns, padded vest and expedition pack (small picture
+  models in `Tools/lo_items.py`). Unit tests 19/19. Pictures are local only: `Content/Slate` is git-ignored.
