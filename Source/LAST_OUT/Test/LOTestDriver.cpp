@@ -592,6 +592,11 @@ void ULOTestDriver::BuildShift(bool bMate)
 	}
 
 	Step(TEXT("container seen"), nullptr, [this]() { return CountContainers() > 0; }, 150.0);
+	GoTo(TEXT("container as a Settler"), Container);
+	After(TEXT("S a Settler cannot take dropped goods"), 1.5, [this]() { Tap(EKeys::E); }, [this]()
+	{
+		return PS()->PlayerRole == ELOPlayerRole::Settler && PS()->Inventory.CountContested() == 0 && CountContainers() > 0;
+	});
 	Step(TEXT("other officer on duty"), nullptr, OtherOnDuty, 60.0);
 	GoTo(TEXT("duty terminal"), Terminal);
 	StartDuty(TEXT("S on duty without personal gear"));
@@ -1104,7 +1109,16 @@ void ULOTestDriver::BuildPerch()
 	Step(TEXT("P conversation closed"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 	GoTo(TEXT("locker"), Locker);
 	Step(TEXT("P E opens the locker"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Locker; });
-	Step(TEXT("P item stored"), [this]() { PC()->ServerLockerMove(PS()->Inventory.Items[0].InstanceId, true); }, [this, Carried]() { return PS()->Locker.Items.Num() == 1 && Carried() == LOTest::Secured - 1; });
+	After(TEXT("P a failed save changes nothing"), 1.5, [this]()
+	{
+		PC()->ServerTestFailSaves(true);
+		PC()->ServerLockerMove(PS()->Inventory.Items[0].InstanceId, true);
+	}, [this, Carried]() { return PS()->Locker.Items.IsEmpty() && Carried() == LOTest::Secured; });
+	Step(TEXT("P item stored once saves work again"), [this]()
+	{
+		PC()->ServerTestFailSaves(false);
+		PC()->ServerLockerMove(PS()->Inventory.Items[0].InstanceId, true);
+	}, [this, Carried]() { return PS()->Locker.Items.Num() == 1 && Carried() == LOTest::Secured - 1; });
 
 	Step(TEXT("P locker closed"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 	GoTo(TEXT("travel terminal"), Board);

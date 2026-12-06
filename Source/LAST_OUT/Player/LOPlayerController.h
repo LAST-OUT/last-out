@@ -129,6 +129,8 @@ public:
 	UFUNCTION(Server, Reliable) void ServerTestTeleport(FVector Location);
 	UFUNCTION(Server, Reliable) void ServerTestKill();
 	UFUNCTION(Server, Reliable) void ServerTestHurt();
+	/** Test hook: make every profile save on this server fail (LO.FailSaves), or work again. */
+	UFUNCTION(Server, Reliable) void ServerTestFailSaves(bool bFail);
 	UFUNCTION(Server, Reliable) void ServerTestGive(FName ItemId, int32 Quantity, int32 Money);
 	/** Tests: a vehicle of this kind, owned by this player, standing here. */
 	UFUNCTION(Server, Reliable) void ServerTestVehicle(FName Kind, FVector Location, float Yaw);

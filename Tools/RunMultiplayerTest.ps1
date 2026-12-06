@@ -6,6 +6,11 @@ param(
     # Run only these scenarios (for example -Only Perch,Settle). Every server still starts.
     [string[]]$Only = @()
 )
+# "-File ... -Only A,B" arrives as one string, so split on commas.
+$Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$all = 'Raider', 'Bluefor', 'Perch', 'Shift', 'ShiftMate', 'Cop', 'Suspect', 'Driller', 'Guard', 'Runner', 'Checkpoint', 'Coaster', 'Sneak', 'Settle', 'Burglar', 'Gear', 'Driver', 'Walker', 'Disconnect', 'CrashRejoin', 'Heist', 'Routes'
+$unknown = @($Only | Where-Object { $all -notcontains $_ })
+if ($unknown) { "Unknown scenario: $($unknown -join ', '). Known: $($all -join ', ')"; exit 1 }
 function Want([string[]]$Names) { -not $Only -or @($Names | Where-Object { $Only -contains $_ }).Count -gt 0 }
 $ErrorActionPreference = 'Stop'
 $project = Join-Path (Split-Path $PSScriptRoot -Parent) 'LAST_OUT.uproject'
@@ -103,7 +108,7 @@ finally {
     foreach ($p in $started) { if (-not $p.HasExited) { $p.Kill() } }
 }
 
-foreach ($scenario in 'Raider', 'Bluefor', 'Perch', 'Shift', 'ShiftMate', 'Cop', 'Suspect', 'Driller', 'Guard', 'Runner', 'Checkpoint', 'Coaster', 'Sneak', 'Settle', 'Burglar', 'Gear', 'Driver', 'Walker', 'Disconnect', 'CrashRejoin', 'Heist', 'Routes') {
+foreach ($scenario in $all) {
     if (-not (Want $scenario)) { continue }
     "=== $scenario"
     $log = Join-Path $logs "$scenario.log"

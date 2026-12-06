@@ -40,7 +40,7 @@ namespace
 	UStaticMesh* ItemArt(FName Id, const FLOItemRow& Row)
 	{
 		static const TMap<FName, FString> Extra = {
-			{ "HaulPack", TEXT("SM_LO_Pack") }, { "LongroadPack", TEXT("SM_LO_Pack") }, { "FieldPack", TEXT("SM_LO_Pack") },
+			{ "HaulPack", TEXT("SM_LO_Pack") }, { "LongroadPack", TEXT("SM_LO_Pack") }, { "FieldPack", TEXT("SM_LO_Pack") }, { "ExpeditionPack", TEXT("SM_LO_Pack") },
 			{ "PapersHauler", TEXT("SM_LO_Hauler") }, { "PapersKestrel", TEXT("SM_LO_Kestrel") }, { "PapersBulwark", TEXT("SM_LO_Bulwark") },
 			{ "Roadblock", TEXT("SM_LO_Roadblock") }, { "SpikeStrip", TEXT("SM_LO_SpikeStrip") }, { "Drill", TEXT("SM_LO_VaultDrill") },
 			{ "EmberSpirit", TEXT("/Game/OldWest/VOL4/Meshes/SM_Containers_Glass_NN_01a") },
@@ -50,7 +50,8 @@ namespace
 		FString Name = Row.WornMesh.IsNone() ? FString() : Row.WornMesh.ToString();
 		if (const FString* Found = Extra.Find(Id)) { Name = *Found; }
 		if (Name.IsEmpty() && Id.ToString().StartsWith(TEXT("Plan"))) { Name = TEXT("SM_LO_") + Id.ToString(); }
-		if (Name.IsEmpty()) { return nullptr; }
+		// Loot valuables and cargo: a small model made only for the picture (Tools/lo_items.py).
+		if (Name.IsEmpty()) { Name = TEXT("SM_LOI_") + Id.ToString(); }
 		const FString Path = Name.StartsWith(TEXT("/")) ? FString::Printf(TEXT("%s.%s"), *Name, *FPaths::GetBaseFilename(Name)) : FString::Printf(TEXT("/Game/LastOut/Meshes/%s.%s"), *Name, *Name);
 		return LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}

@@ -2,6 +2,34 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 later (BOSS): Raven's Gate buildings you can walk into, fortress yard and bunker
+
+- New `Tools/lo_isle_kit.py` (13 walk-in meshes, `SM_LO_Isle*`): offices (3/5 floors), flats (2-4), war ruins (3/4,
+  blast holes, half roof), house, two shacks, shed, barracks, warehouse. Every building has a front door (`ALODoor`),
+  switchback stairs to every floor, a roof stair hut, windows with clear glass and warm ceiling lamps.
+- Every island building now uses these meshes, with a loot spot (`BP_SupplyTarget`, labels `Isle<Objective><n>`) in
+  many of them: offices ShopSafe/TechShelf, flats and slums FlatStash, police ArmouryLocker, clinic PharmacyShelf,
+  warehouses FreightCage, gas kiosk ShopTill, ruins MilitaryPost, data center four OfficeServer racks.
+- Command Key yard: sheds (BunkerCache or MilitaryPost loot), about 160 crate, pallet and barrel stacks. Under it a
+  bunker: two stair huts, a lit corridor and four rooms, STORE and ARMOURY (green), STRONGROOM (purple), VAULT (gold),
+  two loot spots each (`Bunker<Tier><n>_<Room>`). Doorways are open, glow strips show the key colour each will need.
+- Checked: interior, roof, bunker and yard shots sent to the owner. Not checked: walking the stairs in play (new
+  ground is still walled off), downtown and multiplayer tests since this change. Key doors (`locked_by`) are next.
+
+## 2026-12-05 late (BOSS): Raven's Gate grows to three islands (layout and ground, from the owner's sketch)
+
+- New add-once pass `Tools/lo_islands.py` (`LO_Islands1`), hooked last in `build_content.py`. About 1.85 x 1.08 km
+  (2 km2): west island FOB Bravo (safe zone: barracks, armory, trader, mission terminal, vehicle depot, tents,
+  helipad, ring road, trees), middle island Command Key (walled octagon, four watchtowers, BLUEFOR tower, south
+  piers), east island around the old slice: Research District (war-hit, data center, checkpoint, craters, helipad),
+  Admin District (inner city offices, police, clinic), slum rings, Logistics District (warehouses, containers, gas
+  station, construction site). North Bridge and South Causeway with spurs to the fortress gates.
+- Old backdrop ground, skyline and trees inside the area removed; sea rebuilt (old coast keeps its surf, new
+  `MI_LO_SeaDeep` elsewhere). Invisible walls on every coast, open at the bridges.
+- Checked: overhead and street shots sent to the owner; downtown walk 51/51 on the new map.
+- Not done: the old slice keeps its edge walls, so the new ground is not reachable on foot yet. No exits, loot,
+  spawns or zone volumes beyond the FOB. The HUD compass has north on +X, so the sketch reads turned 90 degrees.
+
 ## 2026-12-05 night (BOSS): female tank, shorts and pixie hair after the owner's close-up
 
 - Tank: cropped at the bottom of the ribs (`CROP` in `Tools/blender/lo_bl_female.py`), bare midriff, level hem, fabric
@@ -26,6 +54,10 @@ Last updated: 2026-12-04 (local time)
 - Checked against the ROB RUN reference: mask-up delay, heat, alarms and cameras, police pulling the drill,
   surrender and run-over jail are all in. Still open: filling Raven's Gate from other servers.
 - Starter-kit loss on death was already tested (Shift steps "dies with the kit", "recovers the dropped kit").
+- New tests: safe-zone damage rule (unit, 9 cases) and a Settler refused at a ground container (Shift). Both pass; unit 19/19.
+- `RunMultiplayerTest.ps1 -Only A,B` run with `-File` passed with no clients at all; it now splits commas and refuses unknown names.
+- Save failure and retry: Perch turns `LO.FailSaves` on through a new test hook; the locker move is refused and nothing
+  changes, then succeeds once saves work. Perch 57/57 (logs one expected "Save failed" server error).
 
 ## 2026-12-05 night (UI_INVENTORY): loot, weapon, cargo and key data after the owner's screenshots
 
@@ -43,7 +75,12 @@ Last updated: 2026-12-04 (local time)
   `LO_KeyRooms2`, runs once): ARMOURY behind a blue door (`SM_LO_KeyDoorBlue`; gun rack and locker spots, ammo cans, cage)
   and STORE 4 behind a green door (two racks, crate). Corvid Mk2 moved to district 1 and 50% on the armoury rack (the tier
   list has no source checks left). Map and data rebuilt, rooms checked in running-game shots, unit tests 18/18.
-- Next: render item pictures for the new items; more key rooms downtown.
+- Item pictures: `Tools/lo_items.py` models every new valuable and cargo case (94 `SM_LOI_<ItemId>` meshes, same palette,
+  only for pictures); the shot tour falls back to them (`ItemArt` in `LOShotTour.cpp`), the Expedition Pack uses the pack.
+  `-LOItemShots` made 151 pictures, new guns and the padded vest included. Unit tests 19/19.
+- Not done: `Content/Slate` (all item pictures, icons, logo) is git-ignored, so pictures stay on this machine; dark models
+  come out pale because the shot exposure keys on each model's brightest part.
+- Next: more key rooms downtown.
 
 ## 2026-12-05 late: realistic female tuned to the owner's close-up
 
@@ -841,12 +878,11 @@ Other observations:
 
 - Fuller Raven's Gate by hand; the ambient sounds have not been heard by anyone
 - `PlayLocal.ps1` on the new map
-- Masked selling by hand, and the safe-zone damage rule (no test shoots a calm masked player)
+- Masked selling by hand (the safe-zone damage rule now has a unit test)
 - BLUEFOR against Raider by hand, combat feel
 - Inventory moving, backpack, settings screen, key rebinding
-- Silent connection loss (server timeout) and remote machines
-- Save failure and retry over the network (`LO.FailSaves 1` exists for this)
-- Settler refused at a ground container, secured gear dropping on Raider death, grid overflow
+- Remote machines (silent connection loss on one machine is covered by CrashRejoin)
+- Secured gear dropping on Raider death
 - Packaged build, performance
 
 ## Known issues and test-only parts
