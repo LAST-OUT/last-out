@@ -95,6 +95,13 @@ Last updated: 2026-12-04 (local time)
   `-LOItemShots` made 151 pictures, new guns and the padded vest included. Unit tests 19/19.
 - Not done: `Content/Slate` (all item pictures, icons, logo) is git-ignored, so pictures stay on this machine; dark models
   come out pale because the shot exposure keys on each model's brightest part.
+- Kit pictures (owner: "ammo, plates etc icons"): 33 more picture models for the kit that still had flat icons: light,
+  heavy and shell ammo boxes, plate set, field dressing, rations, wire, fuel can, parts, power cell, issue kit, signal
+  module, optics, trade goods, stones, cash, gold, gems, decoder, hack tablet, breaching charge, four keys (tag in the door
+  colour), four fuses (tier band), medical, weapon and armoury cases, and Ember Spirit (its empty store bottle dropped from
+  `ItemArt`, OK'd by GAME_SYSTEMS). Every item in DT_Items now has a picture (184).
+- LOGISTICS cards show the item's picture at the right under the name (a car shows its papers, a recipe what it makes;
+  locked lines dimmed), and the selected card shows it large above its stats. Checked in running-game shots; unit tests 19/19.
 - Next: more key rooms downtown.
 
 ## 2026-12-05 late: realistic female tuned to the owner's close-up

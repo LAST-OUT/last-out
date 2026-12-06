@@ -43,7 +43,6 @@ namespace
 			{ "HaulPack", TEXT("SM_LO_Pack") }, { "LongroadPack", TEXT("SM_LO_Pack") }, { "FieldPack", TEXT("SM_LO_Pack") }, { "ExpeditionPack", TEXT("SM_LO_Pack") },
 			{ "PapersHauler", TEXT("SM_LO_Hauler") }, { "PapersKestrel", TEXT("SM_LO_Kestrel") }, { "PapersBulwark", TEXT("SM_LO_Bulwark") },
 			{ "Roadblock", TEXT("SM_LO_Roadblock") }, { "SpikeStrip", TEXT("SM_LO_SpikeStrip") }, { "Drill", TEXT("SM_LO_VaultDrill") },
-			{ "EmberSpirit", TEXT("/Game/OldWest/VOL4/Meshes/SM_Containers_Glass_NN_01a") },
 			// House Plan crates show what they build.
 			{ "PlanWorkbench", TEXT("SM_LO_Workbench") }, { "PlanWallLocker", TEXT("SM_LO_Locker") }, { "PlanWeaponSafe", TEXT("SM_LO_Safe") },
 			{ "PlanCargoRack", TEXT("SM_LO_StorageRack") }, { "PlanToolWall", TEXT("/Game/garage_tools/Meshes/SM_wrench_A") } };

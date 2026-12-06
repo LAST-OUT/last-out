@@ -727,7 +727,276 @@ def _command_safe(m):
     m.cyl(6, 22.6, 20, 3.2, 1.2, "GoldMetal", axis="y", seg=20)
 
 
+# Kit: ammo, plates, medical, keys, fuses, tools and trade stock (fronts face +Y, the picture camera's side)
+
+def _ammo_box(box, round_r, round_h, tip, case_mat="GoldMetal", rows=3, cols=4):
+    """An open card box of standing rounds, with a few loose ones in front."""
+    def build(m):
+        step = round_r * 2.5
+        w, d = cols * step + 1.6, rows * step + 1.6
+        h = round_h * 0.55
+        m.box(0, 0, h / 2, w, d, h, box, bevel=0.3)
+        m.box(0, 0, h * 0.5, w + 0.2, d * 0.35, h * 0.4, "CleanWhite", bevel=0)
+        m.box(0, -d / 2 - 0.2, h + h * 0.6, w, 0.4, h * 1.2, box, roll=-18, bevel=0.2)  # flap folded back
+        for i in range(cols):
+            for j in range(rows):
+                x, y = -w / 2 + 0.8 + step * (i + 0.5), -d / 2 + 0.8 + step * (j + 0.5)
+                m.cyl(x, y, round_h * 0.4 + 0.3, round_r, round_h * 0.8, case_mat, seg=14)
+                m.cyl(x, y, round_h * 0.9 + 0.3, round_r * 0.92, round_h * 0.2, tip, seg=14, top=round_r * 0.35)
+        for k, (x, a) in enumerate(((-step, 20), (step * 0.8, -35))):
+            y = d / 2 + round_r * 2.4
+            m.cyl(x, y, round_r, round_r, round_h * 0.8, case_mat, axis="x", seg=14, yaw=a)
+        return m
+    return build
+
+
+def _shells(m):
+    w, d = 22, 13
+    m.box(0, 0, 4, w, d, 8, "ClothRed", bevel=0.4)
+    m.box(0, 0, 4, w + 0.2, d * 0.3, 3, "CleanWhite", bevel=0)
+    for i in range(4):
+        for j in range(2):
+            x, y = -7.5 + i * 5, -3 + j * 6
+            m.cyl(x, y, 10, 2.2, 6, "CarRed", seg=16)
+            m.cyl(x, y, 7.6, 2.3, 1.6, "GoldMetal", seg=16)
+    for x, a in ((-6, 15), (6, -25)):
+        m.cyl(x, d / 2 + 3.5, 2.3, 2.2, 8, "CarRed", axis="x", seg=16, yaw=a)
+        m.cyl(x - 3.6 * math.cos(math.radians(a)), d / 2 + 3.5 - 3.6 * math.sin(math.radians(a)), 2.3, 2.3, 1.6, "GoldMetal",
+              axis="x", seg=16, yaw=a)
+
+
+def _plate_set(m):
+    # Two curved armour plates, one lying, one leaning on it, with a strap.
+    for k, (y, z, roll) in enumerate(((0, 1.2, 0), (5, 12, -62))):
+        for i in range(5):
+            x = -10 + i * 5
+            m.box(x, y, z - abs(i - 2) * 0.7 * (1 if k == 0 else 0), 5.2, 30, 2.2, "Armour", yaw=0, roll=roll,
+                  pitch=(i - 2) * 6, bevel=0.6)
+    m.box(0, 0, 2.6, 27, 4, 0.6, "Char", bevel=0.1)
+    m.box(0, 11, 12.5, 18, 0.4, 5, "ClothOchre", roll=-62, bevel=0)
+
+
+def _field_dressing(m):
+    m.box(0, 0, 5, 26, 14, 10, "CleanWhite", bevel=2.5)
+    m.box(0, 0, 10.2, 26.4, 2, 0.6, "Char", bevel=0.2)
+    m.box(0, 7.1, 5.5, 7, 0.3, 2.2, "ClothRed", bevel=0).box(0, 7.1, 5.5, 2.2, 0.3, 7, "ClothRed", bevel=0)
+    m.cyl(18, 3, 3, 3, 6, "ClothWhite", seg=18)
+    m.cyl(18, 3, 3, 1.2, 6.2, "Char", seg=12)
+
+
+def _ration_tins(m):
+    for x, y, z in ((-5, 0, 0), (5, 1, 0), (0, 0.5, 8.2)):
+        m.cyl(x, y, z + 4, 4.6, 8, "Steel", seg=22)
+        m.cyl(x, y, z + 4, 4.65, 5, "Green", seg=22)
+        m.box(x, y + 4.6, z + 4, 4, 0.2, 2.2, "CleanWhite", bevel=0)
+
+
+def _copper_spool(m):
+    # Reel along X so the camera sees the copper windings, not the flange.
+    m.cyl(0, 0, 11, 8.5, 16, "Rust", axis="x", seg=28)
+    for i in range(7):
+        m.ring(-6.6 + i * 2.2, 0, 11, 8.4, 0.75, "Rust", axis="x")
+    for x in (-8.6, 8.6):
+        m.cyl(x, 0, 11, 11, 1.2, "WarmWood", axis="x", seg=28)
+    m.cyl(0, 0, 11, 2, 19, "Char", axis="x", seg=12)
+    m.cyl(2, 9, 0.6, 0.5, 14, "Rust", axis="x", seg=8, yaw=-20)
+
+
+def _jerrycan(m):
+    m.box(0, 0, 17, 32, 15, 34, "CarRed", bevel=2.0)
+    m.box(0, 7.6, 17, 24, 0.6, 24, "CarRed", bevel=0.8)
+    m.box(0, 7.9, 17, 18, 0.3, 2, "TailRed", yaw=0, roll=0, pitch=40, bevel=0).box(0, 7.9, 17, 18, 0.3, 2, "TailRed", pitch=-40, bevel=0)
+    for x in (-8, 0, 8):
+        m.box(x, 0, 36, 3, 4, 4, "CarRed", bevel=0.6)
+    m.box(0, 0, 38.5, 20, 4, 2, "CarRed", bevel=0.6)
+    m.cyl(12, 0, 36.5, 2.6, 4, "Steel", seg=14, pitch=-25)
+
+
+def _gear(m, x, y, z, r, t, mat, teeth=10, axis="y"):
+    m.cyl(x, y, z, r, t, mat, axis=axis, seg=24)
+    m.cyl(x, y, z, r * 0.3, t + 0.3, "Char", axis=axis, seg=12)
+    for i in range(teeth):
+        a = math.radians(i * 360 / teeth)
+        if axis == "y":
+            m.box(x + (r + 0.6) * math.cos(a), y, z + (r + 0.6) * math.sin(a), 1.6, t, 1.4, mat, pitch=-math.degrees(a), bevel=0.2)
+        else:
+            m.box(x + (r + 0.6) * math.cos(a), y + (r + 0.6) * math.sin(a), z, 1.6, 1.4, t, mat, yaw=math.degrees(a), bevel=0.2)
+
+
+def _machine_parts(m):
+    m.box(0, 0, 2, 34, 24, 4, "FreightOchre", bevel=0.6)
+    _gear(m, -6, 2, 12, 7, 2.4, "Steel", teeth=12)
+    _gear(m, 8, -2, 5.2, 4.5, 1.8, "GoldMetal", teeth=9, axis="z")
+    for i, (x, y) in enumerate(((10, 7), (13, 4), (-12, -7))):
+        m.cyl(x, y, 5.5, 0.9, 5, "Steel", seg=10, pitch=80, yaw=i * 50)
+        m.cyl(x, y, 6, 1.6, 1.4, "Steel", seg=6)
+
+
+def _power_cell(m):
+    m.cyl(0, 0, 12, 7, 24, "Char", seg=24)
+    m.cyl(0, 0, 12, 7.1, 3, "GlowBlue", seg=24)
+    for z in (4, 20):
+        m.cyl(0, 0, z, 7.3, 1.2, "Steel", seg=24)
+    m.cyl(0, 0, 25, 3, 2.4, "Steel", seg=16)
+    m.box(0, 7.2, 16, 5, 0.3, 3, "FreightOchre", bevel=0)
+
+
+def _issue_kit(m):
+    m.box(0, 0, 9, 34, 20, 18, "ClothBlue", bevel=4)
+    m.box(0, 0, 18.4, 34.4, 3, 1, "Char", bevel=0.3)
+    m.box(0, 10.2, 9, 18, 0.6, 10, "ClothBlue", bevel=1)
+    m.cyl(0, 10.7, 10, 3, 0.4, "GoldMetal", axis="y", seg=6)
+    for x in (-10, 10):
+        m.box(x, 0, 19.5, 2.4, 2, 3, "Char", bevel=0.4)
+
+
+def _signal_module(m):
+    m.box(0, 0, 5, 22, 14, 10, "Green", bevel=1)
+    m.box(0, 7.1, 5, 18, 0.3, 7, "Char", bevel=0)
+    for i in range(4):
+        m.box(-6 + i * 4, 7.3, 6.5, 2.2, 0.3, 1.2, "GlowGreen" if i == 0 else "Steel", bevel=0)
+    m.cyl(6, 7.6, 3, 1.4, 1.2, "Steel", axis="y", seg=14)
+    antenna(m, -8, -3, 10, 16, "Char")
+
+
+def _spotting_scope(m):
+    lens(m, -10, 16, 3.6, 22, "Green")
+    m.cyl(-13, 0, 16, 2.4, 6, "Char", axis="x", seg=14)
+    for a in (0, 120, 240):
+        r = math.radians(a)
+        m.cyl(5 * math.cos(r), 5 * math.sin(r), 6.5, 0.7, 15, "Char", seg=8, yaw=a, pitch=20)
+    m.box(0, 0, 13.5, 4, 4, 3, "Char", bevel=0.5)
+
+
+def _trade_goods(m):
+    m.ball(0, 0, 10, 15, "ClothOchre", ry=11, rz=10)
+    m.ring(0, 0, 10, 13.5, 0.7, "Sand", axis="x")
+    m.ring(-6, 0, 10, 12, 0.7, "Sand", axis="x")
+    m.cyl(0, 0, 21, 2.5, 4, "ClothOchre", seg=10, top=4)
+
+
+def _stone_pouch(m):
+    m.ball(-5, -3, 3.6, 4.6, "ClothWine", ry=4, rz=3.6)
+    m.cyl(-5, -3, 7.4, 1.3, 2, "ClothWine", seg=10, top=2)
+    for i, (x, y, r, mat) in enumerate(((2, 1, 2.4, "CarRed"), (6.5, -1.5, 2.1, "CarBlue"), (1, 5.5, 2.0, "Green"), (6, 4.5, 1.8, "ShopGlass"))):
+        m.cyl(x, y, 1.4, r, 1.8, mat, seg=8, top=r * 0.35)
+        m.cyl(x, y, 2.75, r * 0.8, 0.9, mat, seg=8)
+
+
+def _cash_brick(m):
+    # Two by two by three bundles of notes, each with a paper band.
+    for x in (-7.7, 7.7):
+        for y in (-3.6, 3.6):
+            for k in range(3):
+                m.box(x, y, 1.5 + k * 3.1, 15, 7, 3, "NoteGreen", bevel=0.2)
+            m.box(x, y, 4.6, 3, 7.2, 9.4, "CleanWhite", bevel=0)
+
+
+def _gold_stack(m):
+    for x, y, z in ((-7.5, -4, 0), (7.5, -4, 0), (-7.5, 4, 0), (7.5, 4, 0), (0, -4, 3.4), (0, 4, 3.4)):
+        m.box(x, y, z + 1.7, 14, 7, 3.4, "GoldMetal", bevel=1.0)
+        m.box(x, y, z + 3.45, 11, 5, 0.1, "GoldMetal", bevel=0)
+
+
+def _cut_gems(m):
+    m.box(0, 0, 0.6, 24, 18, 1.2, "Felt", bevel=0.3)
+    for x, y, r, mat in ((-6, -2, 4.2, "CarRed"), (5, -3, 3.6, "CarBlue"), (0, 5, 3.2, "Green"), (8, 5, 2.4, "ShopGlass")):
+        m.cyl(x, y, 2.4, r, 2.4, mat, seg=8, top=r * 0.55)
+        m.cyl(x, y, 0.9 + 0.3, r, 0.8, mat, seg=8, top=r * 0.6, pitch=180)
+
+
+def _decoder(m):
+    m.box(0, 0, 2.5, 13, 20, 5, "Char", bevel=1)
+    m.box(0, 3.5, 5.05, 9, 7, 0.1, "GlowGreen", bevel=0)
+    for i in range(3):
+        for j in range(3):
+            m.box(-3 + i * 3, -2.5 - j * 2.6, 5.2, 2.2, 1.8, 0.5, "Steel", bevel=0.2)
+    for x, mat in ((-3, "CarRed"), (3, "Char")):
+        m.cyl(x, 12, 2, 0.4, 8, mat, axis="y", seg=8)
+        m.box(x, 16.5, 2, 1.6, 2.4, 1.2, "Steel", bevel=0.2)
+
+
+def _hack_tablet(m):
+    m.box(0, 0, 1.2, 26, 18, 2.4, "Rubber", bevel=1.2)
+    m.box(0, 0, 2.45, 22, 14, 0.1, "Glass", bevel=0)
+    m.box(-3, 2, 2.55, 12, 0.5, 0.05, "GlowGreen", bevel=0).box(-4, -1, 2.55, 10, 0.5, 0.05, "GlowGreen", bevel=0)
+    for x in (-12.5, 12.5):
+        for y in (-8.5, 8.5):
+            m.box(x, y, 1.2, 3.2, 3.2, 2.8, "FreightOchre", bevel=0.8)
+    m.cyl(10, 11, 1.2, 0.5, 6, "Char", axis="y", seg=8)
+
+
+def _breach_charge(m):
+    m.box(0, 0, 1.5, 30, 10, 3, "Green", bevel=0.6)
+    m.prism([(-15, 0), (15, 0), (0, 5)], 0, 0, 3, 8, "Green")
+    m.box(0, 5.3, 1.5, 22, 0.4, 1.4, "FreightOchre", bevel=0)
+    m.box(-10, 0, 5.5, 6, 5, 4, "Char", bevel=0.6)
+    m.box(-10, 2.6, 6.5, 2, 0.3, 1, "GlowEmber", bevel=0)
+    m.cyl(-4, 0, 7, 0.4, 9, "CarRed", axis="x", seg=8)
+
+
+def _key(tag):
+    def build(m):
+        m.ring(-6, 0, 0.6, 4, 1.1, "GoldMetal" if tag == "GlowGold" else "Steel")
+        m.box(3, 0, 0.6, 14, 2.2, 1.2, "Steel", bevel=0.3)
+        for x, h in ((5, 3), (7.5, 2), (10, 3.5)):
+            m.box(x, -1.1 - h / 2, 0.6, 1.8, h, 1.2, "Steel", bevel=0.2)
+        m.ring(-12, 0, 0.6, 2, 0.4, "Steel")
+        m.box(-18, 0, 0.6, 7, 4.6, 0.8, tag, yaw=-15, bevel=0.6)
+        m.cyl(-15.5, 0.6, 1.1, 0.7, 0.4, "Char", seg=10)
+        return m
+    return build
+
+
+def _medical_cargo(m):
+    case(m, "CleanWhite", "Steel", w=44, d=16, h=30)
+    m.box(0, 8.2, 15, 12, 0.3, 4, "ClothRed", bevel=0).box(0, 8.2, 15, 4, 0.3, 12, "ClothRed", bevel=0)
+
+
+def _weapon_case(m):
+    m.box(0, 0, 4, 70, 26, 8, "Char", bevel=1.5)
+    m.box(0, 0, 8.2, 70.4, 26.4, 0.6, "Rubber", bevel=0.2)
+    for x in (-24, 0, 24):
+        m.box(x, 13.4, 5, 4, 1, 3, "Steel", bevel=0.3)
+    m.box(0, 13.8, 2, 16, 2, 1.6, "Char", bevel=0.4)
+    stencil(m, -20, 4, 14, 3, "FreightOchre", 13.2)
+
+
+def _ember_spirit(m):
+    bottle(m, "TailRed", "TailRed", "GoldMetal", h=28, r=4.4, square=True)
+    m.box(0, 4.55, 9.8, 6.4, 0.3, 7, "FreightOchre", bevel=0)  # label on the camera side
+    m.box(0, 4.75, 9.8, 4, 0.2, 1.2, "Char", bevel=0)
+
+
+def _armoury_crate(m):
+    _footlocker(m)
+    stencil(m, 14, 12, 12, 8, "FreightOchre", 16.1)
+
+
+def _fuse(band):
+    def build(m):
+        m.cyl(0, 0, 0, 3.2, 16, "CleanWhite", axis="x", seg=20)
+        m.cyl(0, 0, 0, 3.3, 3, band, axis="x", seg=20)
+        for x in (-8.5, 8.5):
+            m.cyl(x, 0, 0, 3.5, 2, "Steel", axis="x", seg=20)
+            m.box(x + (2 if x > 0 else -2), 0, 0, 2.6, 0.6, 5, "Steel", bevel=0.1)
+        m.box(0, 0, -3.6, 26, 9, 1, "Char", bevel=0.3)
+        return m
+    return build
+
+
 ITEMS = {
+    "AmmoLight": _ammo_box("FreightOchre", 0.9, 3.2, "GoldMetal"),
+    "AmmoHeavy": _ammo_box("Green", 1.1, 6.0, "Rust", rows=2, cols=4),
+    "AmmoShell": _shells, "PlateSet": _plate_set, "MedKit": _field_dressing, "Rations": _ration_tins,
+    "Wire": _copper_spool, "FuelCan": _jerrycan, "PartsCrate": _machine_parts, "PowerCell": _power_cell,
+    "BlueforKit": _issue_kit, "SignalModule": _signal_module, "FieldOptics": _spotting_scope, "TradeGoods": _trade_goods,
+    "Jewellery": _stone_pouch, "CashBrick": _cash_brick, "GoldBar": _gold_stack, "CutGems": _cut_gems,
+    "Decoder": _decoder, "HackTablet": _hack_tablet, "BreachCharge": _breach_charge,
+    "KeyGreen": _key("GlowGreen"), "KeyBlue": _key("GlowBlue"), "KeyPurple": _key("GlowPurple"), "KeyGold": _key("GlowGold"),
+    "MedicalCargo": _medical_cargo, "WeaponCase": _weapon_case, "ArmouryCrate": _armoury_crate,
+    "EmberSpirit": _ember_spirit,
+    "FuseT1": _fuse("Green"), "FuseT2": _fuse("CarBlue"), "FuseT3": _fuse("ClothOchre"), "FuseRed": _fuse("CarRed"),
     "ScrapBag": _scrap_bag, "DeadRadio": _dead_radio, "CrackedTablet": _cracked_tablet, "Kettle": _kettle,
     "ScrapBrass": _scrap_brass, "CigCarton": _cig_carton, "CoffeeTin": _coffee_tin, "BatteryPack": _battery_pack,
     "Magazines": _magazines, "Paperback": _paperback, "CardDeck": _card_deck, "Painkillers": _painkillers,
