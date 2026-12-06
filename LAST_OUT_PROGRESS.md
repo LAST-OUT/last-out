@@ -21,6 +21,20 @@ Last updated: 2026-12-04 (local time)
 - Results: multiplayer 579/579 in 22 scenarios, downtown 51/51, unit 19/19. Not checked: frame time without the spots
   (no baseline), and every one of the 2075 spots by eye.
 
+## 2026-12-05 late night (LOOT_VALUBLES): shared loot pools, so loot is random and spots of a kind drop alike
+
+- Owner: loot should be random so people don't farm one place, and a gun shop should drop what a military
+  checkpoint does. New `Tools/lo_loot_pools.py`: shared pools (military, medical, tech, supplies, scrap, vault);
+  every spot type draws from its pools (gun racks, posts, armouries, bunker caches all share "military").
+- Weighted by item tier against the spot's access level (`loot_tiers.ACCESS`): nothing above access + 1, red only
+  at access 4. Value-neutral: up to 40% of each spot's random value moves into the pool, old chances never drop
+  out of their rarity band. All 31 pooled spots keep the same expected value; MilitaryPost now has 63 possible
+  items instead of 30. Hooked in `build_content.spots()`; `table()` now honours `-LORebuildData` too.
+- Checked: `loot_tiers.py` source checks 0 before and after, same rarity counts; DT_Objectives rebuilt (36 rows,
+  no duplicates, entry counts match); downtown walk 51/51.
+- Not done: pick-based rolls, random restock, "picked clean" restocks and repeat-loot penalty need game code
+  (asked GAME_SYSTEMS); the multiplayer suite was not run.
+
 ## 2026-12-05 night (LOOT_VALUBLES): loot and key rooms at the Raven's Gate island POIs
 
 - New add-once pass `Tools/lo_isle_loot.py` (`LO_IsleLoot1`, folder `Gameplay/IsleLoot`), run right after

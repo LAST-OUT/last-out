@@ -15,6 +15,7 @@ import unreal
 sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Tools"))
 import lo_arms
 import lo_loot
+import lo_loot_pools
 import lo_bay
 import lo_city
 import lo_downtown
@@ -68,6 +69,8 @@ def table(name, struct_name, rows):
         if not unreal.DataTableFunctionLibrary.fill_data_table_from_json_string(asset, json.dumps(rows)):
             raise RuntimeError("bad rows for " + name)
         EAL.save_loaded_asset(asset)
+    elif "-lorebuilddata" in unreal.SystemLibrary.get_command_line().lower():
+        merge_rows(name, rows)  # -LORebuildData refreshes these rows too
 
 
 def item(name, text, w, h, value, color, rows=0, sell=True, tier=0):
@@ -78,8 +81,8 @@ def item(name, text, w, h, value, color, rows=0, sell=True, tier=0):
 
 
 def spots(rows):
-    """Loot spots with the themed extras from lo_loot.LISTS added."""
-    return lo_loot.extend(rows, loot)
+    """Loot spots with the themed extras from lo_loot.LISTS added, then part of each moved to its shared pool."""
+    return lo_loot_pools.apply(lo_loot.extend(rows, loot), loot)
 
 
 def loot(item_id, low, high, chance=1.0):
