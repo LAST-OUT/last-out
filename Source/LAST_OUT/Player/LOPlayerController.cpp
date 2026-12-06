@@ -425,6 +425,10 @@ void ALOPlayerController::AddMessage(const FText& Message)
 	{
 		UE_LOG(LogLastOut, Log, TEXT("MSG %s"), *Message.ToString());
 		Messages.Emplace(FPlatformTime::Seconds(), Message);
+		if (Page == ELOMenuPage::Extracted)
+		{
+			ReturnStatus = Message;
+		}
 		while (Messages.Num() > 5)
 		{
 			Messages.RemoveAt(0);
@@ -461,6 +465,7 @@ void ALOPlayerController::ClientRaidAlert_Implementation(const FLORaidAlert& Ale
 void ALOPlayerController::ClientExtracted_Implementation(int32 SecuredCount)
 {
 	LastSecured = SecuredCount;
+	ReturnStatus = FText::GetEmpty();
 	AddMessage(FText::Format(LOCTEXT("Extracted", "Extracted. {0} items secured."), FText::AsNumber(SecuredCount)));
 	SetPage(ELOMenuPage::Extracted);
 }

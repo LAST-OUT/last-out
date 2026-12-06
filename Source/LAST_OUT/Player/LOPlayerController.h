@@ -156,6 +156,8 @@ public:
 
 	// Last results, also read by the test driver.
 	int32 LastSecured = 0;
+	/** Latest notice while the Extracted page is open (it covers the HUD notices), e.g. while a fresh copy opens. */
+	FText ReturnStatus;
 	FGuid LastSaleId;
 	bool bLastSaleOk = false;
 	int64 LastPayout = 0;

@@ -98,6 +98,11 @@ void ALOInteractableActor::SetDressing(const TCHAR* Name, const FTransform& At)
 	Dressing->SetRelativeTransform(At);
 }
 
+FText ALOInteractableActor::GetInteractTitle() const
+{
+	return Sign ? Sign->Text : FText::GetEmpty();
+}
+
 void ALOInteractableActor::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
@@ -140,6 +145,12 @@ void ALOSupplyTarget::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 void ALOSupplyTarget::BeginPlay()
 {
 	Super::BeginPlay();
+	if (bNearbyOnly)
+	{
+		bAlwaysRelevant = false;
+		SetNetCullDistanceSquared(FMath::Square(8000.f));
+		StatusLight->SetVisibility(false);
+	}
 	OnRep_State();
 }
 
@@ -150,15 +161,21 @@ void ALOSupplyTarget::OnRep_State()
 	StatusLight->SetIntensity(bDepleted ? 0.f : StatusBrightness);
 }
 
+FText ALOSupplyTarget::GetInteractTitle() const
+{
+	// Its own name, even where the floating sign is blank (indoors) or generic.
+	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
+	return Row ? Row->DisplayName : FText::FromName(ObjectiveId);
+}
+
 FText ALOSupplyTarget::GetInteractPrompt(const ALOCharacter* User) const
 {
-	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
-	const FText Name = Row ? Row->DisplayName : FText::FromName(ObjectiveId);
+	// The prompt header names the spot (GetInteractTitle); the option row says only what to do, as in the reference.
 	if (bDepleted)
 	{
-		return FText::Format(LOCTEXT("SupplyEmpty", "{0}: emptied"), Name);
+		return LOCTEXT("SupplyEmpty", "Emptied");
 	}
-	return FText::Format(bNeedsDrill ? LOCTEXT("SupplyDrill", "Place drill on {0}") : !RequiredKey.IsNone() ? LOCTEXT("SupplyKey", "Unlock {0}") : LOCTEXT("SupplyRaid", "Raid {0}"), Name);
+	return bNeedsDrill ? LOCTEXT("SupplyDrill", "Place drill") : !RequiredKey.IsNone() ? LOCTEXT("SupplyKey", "Use key") : LOCTEXT("SupplyRaid", "Raid");
 }
 
 bool ALOSupplyTarget::CanInteract(const ALOCharacter* User, FText& OutReason) const

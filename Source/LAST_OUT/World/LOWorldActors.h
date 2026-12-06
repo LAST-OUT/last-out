@@ -44,6 +44,8 @@ public:
 	virtual FText GetInteractPrompt(const ALOCharacter* User) const override { return FText::GetEmpty(); }
 	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override { return false; }
 	virtual void OnInteractCompleted(ALOCharacter* User) override {}
+	/** Header of the interaction prompt: the object's name. Defaults to the floating sign. */
+	virtual FText GetInteractTitle() const;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<UStaticMeshComponent> Mesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<UTextRenderComponent> Sign;
@@ -76,6 +78,7 @@ public:
 	virtual void BeginPlay() override;
 
 	virtual FText GetInteractPrompt(const ALOCharacter* User) const override;
+	virtual FText GetInteractTitle() const override;
 	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override;
 	virtual float GetInteractSeconds() const override;
 	virtual float GetInteractSecondsFor(const ALOCharacter* User) const override;
@@ -86,6 +89,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") FName ObjectiveId;
 	/** Candelas. Lower it indoors. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") float StatusBrightness = 12.f;
+	/** One of the many building fill spots (Tools/lo_loot_spots.py): sent only to players nearby and no status light, so
+	 *  thousands of them cost little. Landmark spots stay always relevant (the tests and alerts find them from afar). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") bool bNearbyOnly = false;
 	/** Key item used up to open this (green Storeroom Key, purple Strongroom Key, gold Vault Key). None = no key. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") FName RequiredKey;
 	/** A safe: refuses unless the raider carries a Yard Drill (not used up). */

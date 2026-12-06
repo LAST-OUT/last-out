@@ -32,3 +32,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   yard sheds and crates, and a four-room bunker whose doorways wait for green, purple and gold key doors.
 - 2026-12-05: island POI loot by the key ladder (Tools/lo_isle_loot.py): key doors on the bunker rooms, the
   data center (purple) and a new BLUEFOR gold vault; checkpoint, helipad, police, clinic and yard loot spots.
+- 2026-12-05: shelves, counters and containers to loot in every walk-in island building (Tools/lo_loot_spots.py,
+  2075 spots, sent only to nearby players); loot prompts show the spot's name over the action.

@@ -2,6 +2,25 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 night (GAME_SYSTEMS): shelves and containers to loot in every island building, two playtest fixes
+
+- Owner: every POI and loot room gets the interaction menu, so players walk into a store front and loot its shelves
+  and containers. New add-once pass `Tools/lo_loot_spots.py` (tag `LO_LootSpots3`, folder `Gameplay/LootSpots`), run
+  after `lo_isle_loot` in `build_content.py`: 2075 spots in 877 walk-in buildings, on every usable floor along the side
+  and back walls (never the door wall or the stairs, 260 cm apart, nothing near another interactable, buildings with a
+  key room skipped). Offices and half the flats get a ground-floor store front (till, liquor, pharmacy or electronics
+  shelves); upper floors desks, dressers and stashes; ruins and shacks stashes and crates; barracks a gun rack and
+  lockers; warehouses racks, cages and crates. Existing open loot tables only.
+- They are cheap: new `ALOSupplyTarget::bNearbyOnly` sends a spot only to players within 80 m and turns its light off.
+- Prompt as in the reference: a header with the spot's name ("LIQUOR SHELF") over a short action row ("Raid",
+  "Place drill", "Use key", "Emptied"). New `GetInteractTitle()`; the HUD line changed with UI_INVENTORY's OK.
+- Playtest fixes: the cash pile showed 100 times the amount ("$323,900.00" for $3,239), now "$3,239". Return as
+  Settler now says "Finding a fresh copy. Your goods are secured." and the YOU MADE IT OUT page shows notices while it waits.
+- Routes loot steps also count a ground bag beside the player (a full bag drops the rest); the step failed before.
+- `-LOLootShots=N` shot run: 16 spots checked (crates first floated 50 cm, fixed); frame times about 19 ms.
+- Results: multiplayer 579/579 in 22 scenarios, downtown 51/51, unit 19/19. Not checked: frame time without the spots
+  (no baseline), and every one of the 2075 spots by eye.
+
 ## 2026-12-05 night (LOOT_VALUBLES): loot and key rooms at the Raven's Gate island POIs
 
 - New add-once pass `Tools/lo_isle_loot.py` (`LO_IsleLoot1`, folder `Gameplay/IsleLoot`), run right after

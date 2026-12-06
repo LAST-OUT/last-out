@@ -921,7 +921,7 @@ void ALOHUD::DrawPrompts(const ALOPlayerController* PC, const ALOPlayerState* PS
 		FString Title;
 		if (const ALOInteractableActor* Thing = Cast<ALOInteractableActor>(PC->Candidate.Get()))
 		{
-			Title = Thing->Sign ? Thing->Sign->Text.ToString().ToUpper() : FString();
+			Title = Thing->GetInteractTitle().ToString().ToUpper();
 			Title.ReplaceInline(TEXT("\n"), TEXT("  "));
 		}
 		const float PX = Mid + 40.f * U;

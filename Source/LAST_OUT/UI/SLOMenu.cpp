@@ -555,6 +555,13 @@ void SLOMenu::BuildExtracted(TSharedRef<SVerticalBox> Root)
 	Root->AddSlot().AutoHeight().Padding(0, 8, 0, 14)[MakeMenuText(FText::Format(LOCTEXT("OutBody", "{0} items secured. Return to a fresh Ashford Reach, then mask up at the market to sell them."), Controller->LastSecured), 13)];
 	Root->AddSlot().AutoHeight()[MakeGrid(Controller->GetPlayerState<ALOPlayerState>()->Inventory)];
 	Root->AddSlot().AutoHeight().Padding(0, 14, 0, 0)[MakeButton(LOCTEXT("Return", "Return as Settler"), [this]() { Controller->ServerReturnAsSettler(); })];
+	// What happens after Return: the HUD notices are hidden behind this page while a fresh copy opens.
+	Root->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
+	[
+		SNew(STextBlock).Font(LOStyle::Body(12)).ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f)).AutoWrapText(true)
+		.Text_Lambda([this]() { return Controller.IsValid() ? Controller->ReturnStatus : FText::GetEmpty(); })
+		.Visibility_Lambda([this]() { return Controller.IsValid() && !Controller->ReturnStatus.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
+	];
 }
 
 #undef LOCTEXT_NAMESPACE

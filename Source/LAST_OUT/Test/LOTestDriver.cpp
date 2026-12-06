@@ -793,7 +793,8 @@ void ULOTestDriver::BuildRoutes()
 		return GreenDoor()->bDepleted && PS()->Inventory.Count(TEXT("KeyGreen")) == 0 && LOBoard::Feat(PS()->Feats, LOBoard::KeyRooms) == LOTest::Currency + 1;
 	}, 20.0);
 	GoTo(TEXT("storeroom shelves"), Named(TEXT("UW_StoreRack")));
-	Step(TEXT("K storeroom shelves yield loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	// Loot spots now roll extra valuables, so a full bag drops the rest in a ground bag beside the player; that counts too.
+	Step(TEXT("K storeroom shelves yield loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::StepValue = CountContainers(600.0); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || CountContainers(600.0) > LOTest::StepValue; }, 25.0);
 	WalkTo(TEXT("back in the tunnel"), FVector(5500, -1200, -600));
 	WalkTo(TEXT("bunker middle"), FVector(5500, 0, -600));
 	WalkTo(TEXT("north tunnel end"), FVector(5500, 3850, -600));
@@ -809,7 +810,7 @@ void ULOTestDriver::BuildRoutes()
 	Step(TEXT("G zone is the Spire"), nullptr, [this]() { return PS()->ZoneId == TEXT("Spire"); });
 	Step(TEXT("G still contested up here"), nullptr, [this]() { return PS()->bIncidentActive && PS()->Inventory.CountContested() > 0; });
 	GoTo(TEXT("signal room"), Named(TEXT("Signal")));
-	Step(TEXT("G signal room yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	Step(TEXT("G signal room yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::StepValue = CountContainers(600.0); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || CountContainers(600.0) > LOTest::StepValue; }, 25.0);
 
 	Step(TEXT("moved to the east ramp"), [this]() { PC()->ServerTestTeleport(FVector(9100, -3850, 110)); }, [this]() { return Me()->GetActorLocation().X > 9000.0; });
 	WalkTo(TEXT("east ramp top"), FVector(8850, -3850, 0));
@@ -821,7 +822,7 @@ void ULOTestDriver::BuildRoutes()
 	WalkTo(TEXT("round the Post 4 wall"), FVector(7850, -560, 0));
 	WalkTo(TEXT("Post 4"), FVector(7650, -850, 0));
 	GoTo(TEXT("Post 4 supplies"), Named(TEXT("Post")));
-	Step(TEXT("G Post 4 yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	Step(TEXT("G Post 4 yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::StepValue = CountContainers(600.0); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || CountContainers(600.0) > LOTest::StepValue; }, 25.0);
 
 	Step(TEXT("moved to the power station"), [this]() { PC()->ServerTestTeleport(FVector(-1850, 2700, 110)); }, [this]() { return Me()->GetActorLocation().X < -1700.0; });
 	WalkTo(TEXT("Grid Store gap"), FVector(-1900, 2975, 0));
@@ -837,7 +838,7 @@ void ULOTestDriver::BuildRoutes()
 	WalkTo(TEXT("water edge"), FVector(-10000, 0, -95));
 	WalkTo(TEXT("back on the promenade"), FVector(-8650, 0, 14));
 	GoTo(TEXT("Grid Store supplies"), Named(TEXT("Grid")));
-	Step(TEXT("G Grid Store yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	Step(TEXT("G Grid Store yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::StepValue = CountContainers(600.0); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || CountContainers(600.0) > LOTest::StepValue; }, 25.0);
 }
 
 /** The Harbour Exchange: glass case, shut vault, drilled door, gold, and back out on foot. */

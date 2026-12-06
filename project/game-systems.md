@@ -2,8 +2,8 @@
 
 Kept by the GAME_SYSTEMS session (owner's instruction 2026-12-05: "get all game systems ready"). A system is **ready**
 when it works, an automated test covers it, and nothing in "Known issues" blocks it. Test names below are the step
-text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.ps1`, 335 steps; unit tests:
-`LOTests.cpp`, 18; State: `Tools/RunStateTest.ps1`; downtown doors: `Tools/RunDowntownTest.ps1`).
+text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.ps1`, 579 steps; unit tests:
+`LOTests.cpp`, 19; State: `Tools/RunStateTest.ps1`; downtown doors: `Tools/RunDowntownTest.ps1`).
 
 ## Status
 
@@ -11,6 +11,7 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 |---|---|---|---|
 | Roles: Settler, Raider (mask), BLUEFOR | `LOCharacter`, `LOPlayerState`, `ALOGameMode::CanDamage` | M1 steps; unit `LastOut.Rules.SafeZoneDamage` | - |
 | Robberies, contested loot, extraction | `LOGameMode`, `World/*` | M2-M5, G, H, X; unit "Full grid refuses"; S "a Settler cannot take dropped goods" | - |
+| Building loot spots (shelves, containers in every island building) | `Tools/lo_loot_spots.py`, `ALOSupplyTarget::bNearbyOnly` | `-LOLootShots` shots; Routes loot steps | 2075 spots; looting one in play is covered by the landmark steps only |
 | Death, respawn, kit loss | `LOCharacter`, `LOGameMode` | M4, S ("S dies with the kit and the loot", "S recovers loot and the dropped kit"), W | - |
 | BLUEFOR shifts, evidence, salary | `LOGameMode` | S steps | - |
 | Arrest, cuffs, seizure | `LOCharacter`, `LOGameModeMoney` | A steps | - |
@@ -49,3 +50,5 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 - 2026-12-05: safe-zone damage unit test (9 cases) and the Settler-at-a-ground-container step added, both pass. Re-run on UI_INVENTORY's
   new key rooms: all 22 scenarios, downtown 51/51, unit 19/19. `RunMultiplayerTest.ps1 -Only A,B` used to pass with no clients; fixed.
 - 2026-12-05: save failure and retry tested in P (new `ServerTestFailSaves` hook); timeouts and clans were already covered. Perch 57/57.
+- 2026-12-05: cash pile amount and Return as Settler notice fixed; building loot spots in every island building
+  (2075); Routes counts loot dropped beside a full bag. Multiplayer 579/579, downtown 51/51, unit 19/19.

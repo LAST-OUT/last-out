@@ -1599,6 +1599,7 @@ void ALOGameMode::ReturnAsSettler(ALOPlayerController* PC)
 	{
 		return;
 	}
+	PC->ClientNotify(LOCTEXT("Returning", "Finding a fresh copy. Your goods are secured."));
 	if (LOState::IsRemote())
 	{
 		// Another copy of this place, never the one just extracted from.

@@ -94,7 +94,7 @@ bool ALOCashPile::IsSeller(const ALOCharacter* User) const
 FText ALOCashPile::GetInteractPrompt(const ALOCharacter* User) const
 {
 	const ALOPlayerState* PS = User ? User->GetPlayerState<ALOPlayerState>() : nullptr;
-	const FText Money = FText::AsCurrencyBase(Amount * 100, TEXT("USD"), nullptr, 0);
+	const FText Money = FText::Format(LOCTEXT("CashSum", "${0}"), FText::AsNumber(Amount));
 	if (IsSeller(User))
 	{
 		return FText::Format(LOCTEXT("TakeCash", "Take your cash ({0})"), Money);
@@ -146,7 +146,7 @@ void ALOCashPile::OnInteractCompleted(ALOCharacter* User)
 		}
 	}
 	const bool bMine = IsSeller(User);
-	const FText Money = FText::AsCurrencyBase(Amount * 100, TEXT("USD"), nullptr, 0);
+	const FText Money = FText::Format(LOCTEXT("CashSum", "${0}"), FText::AsNumber(Amount));
 	if (!bMine && PS->PlayerRole == ELOPlayerRole::Bluefor)
 	{
 		// Evidence: the money is gone.

@@ -399,6 +399,32 @@ void ULOShotTour::Tick(float DeltaTime)
 				break;
 			}
 		}
+		// -LOLootShots=N: N of the building loot spots (Tools/lo_loot_spots.py), spread over the map, each from the room
+		// in front of it, to check the spacing (no two side by side) and what they cost to draw.
+		int32 LootShots = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-LOLootShots="), LootShots) && LootShots > 0)
+		{
+			Spots.Reset();
+			TArray<ALOSupplyTarget*> Fill;
+			for (TActorIterator<ALOSupplyTarget> It(GetWorld()); It; ++It)
+			{
+				if (It->bNearbyOnly)
+				{
+					Fill.Add(*It);
+				}
+			}
+			Fill.Sort([](const ALOSupplyTarget& A, const ALOSupplyTarget& B) { return A.GetName() < B.GetName(); });
+			UE_LOG(LogLastOut, Display, TEXT("LOOTSHOTS %d building loot spots"), Fill.Num());
+			for (int32 K = 0; K < LootShots && Fill.Num() > 0; ++K)
+			{
+				const ALOSupplyTarget* Spot = Fill[K * Fill.Num() / LootShots];
+				const FTransform T(Spot->GetActorRotation(), Spot->GetActorLocation());
+				const FVector Eye = T.TransformPosition(FVector(380, 120, 110));
+				const FRotator R = (Spot->GetActorLocation() - Eye).Rotation();
+				UE_LOG(LogLastOut, Display, TEXT("LOOTSHOT %d %s %s"), K, *Spot->GetActorNameOrLabel(), *Spot->ObjectiveId.ToString());
+				Spots.Add(FString::Printf(TEXT("%f,%f,%f,%f,%f"), Eye.X, Eye.Y, Eye.Z, R.Yaw, R.Pitch));
+			}
+		}
 		Camera = GetWorld()->SpawnActor<ACameraActor>();
 		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
 		Camera->GetCameraComponent()->FieldOfView = 80.f;
