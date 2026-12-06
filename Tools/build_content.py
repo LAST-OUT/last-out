@@ -24,6 +24,7 @@ import lo_exits
 import lo_smuggler
 import lo_infra
 import lo_islands
+import lo_isle_loot
 import lo_sellspots
 import lo_exchange
 import lo_gate_districts
@@ -853,4 +854,5 @@ add_city(materials, blueprints, OUTSKIRTS, lo_smuggler.add_smuggler)
 add_city(materials, blueprints, MAP, lo_sellspots.add_sell_spots)
 add_city(materials, blueprints, OUTSKIRTS, lo_infra.add_infra)
 add_city(materials, blueprints, MAP, lo_islands.add_islands)
+add_city(materials, blueprints, MAP, lo_isle_loot.add_loot)
 log("DONE")
