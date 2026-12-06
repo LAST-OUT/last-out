@@ -26,6 +26,8 @@ Last updated: 2026-12-04 (local time)
 - Checked against the ROB RUN reference: mask-up delay, heat, alarms and cameras, police pulling the drill,
   surrender and run-over jail are all in. Still open: filling Raven's Gate from other servers.
 - Starter-kit loss on death was already tested (Shift steps "dies with the kit", "recovers the dropped kit").
+- New tests: safe-zone damage rule (unit, 9 cases) and a Settler refused at a ground container (Shift). Both pass; unit 19/19.
+- `RunMultiplayerTest.ps1 -Only A,B` run with `-File` passed with no clients at all; it now splits commas and refuses unknown names.
 
 ## 2026-12-05 night (UI_INVENTORY): loot, weapon, cargo and key data after the owner's screenshots
 
@@ -841,12 +843,12 @@ Other observations:
 
 - Fuller Raven's Gate by hand; the ambient sounds have not been heard by anyone
 - `PlayLocal.ps1` on the new map
-- Masked selling by hand, and the safe-zone damage rule (no test shoots a calm masked player)
+- Masked selling by hand (the safe-zone damage rule now has a unit test)
 - BLUEFOR against Raider by hand, combat feel
 - Inventory moving, backpack, settings screen, key rebinding
 - Silent connection loss (server timeout) and remote machines
 - Save failure and retry over the network (`LO.FailSaves 1` exists for this)
-- Settler refused at a ground container, secured gear dropping on Raider death, grid overflow
+- Secured gear dropping on Raider death
 - Packaged build, performance
 
 ## Known issues and test-only parts

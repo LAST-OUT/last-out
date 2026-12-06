@@ -5,6 +5,10 @@
 #include "Profile/LOProfile.h"
 #include "Profile/LOSocial.h"
 #include "World/LOBase.h"
+#include "Game/LOGameMode.h"
+#include "Player/LOPlayerState.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -764,4 +768,44 @@ bool FLOPlanTest::RunTest(const FString&)
 	TestEqual(TEXT("Walls top out at 3"), LOBase::FenceMax(7), 3);
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLOSafeZoneDamageTest, "LastOut.Rules.SafeZoneDamage", LOTestFlags)
+bool FLOSafeZoneDamageTest::RunTest(const FString&)
+{
+	// Who may hurt whom (ALOGameMode::CanDamage), in the Living Core market and in the open Logistics Belt.
+	TestFalse(TEXT("Living Core is a safe zone"), ULOGameSettings::FindZone(TEXT("LivingCore")).bAllowPvP);
+	TestTrue(TEXT("Logistics Belt allows PvP"), ULOGameSettings::FindZone(TEXT("LogisticsBelt")).bAllowPvP);
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+	Context.SetCurrentWorld(World);
+	auto Make = [World](ELOPlayerRole Role, bool bMask, bool bHot, FName Zone)
+	{
+		ALOPlayerState* PS = World->SpawnActor<ALOPlayerState>();
+		PS->PlayerRole = Role;
+		PS->bMaskOn = bMask;
+		PS->bIncidentActive = bHot;
+		PS->ZoneId = Zone;
+		return PS;
+	};
+	const FName Core(TEXT("LivingCore")), Belt(TEXT("LogisticsBelt"));
+	ALOPlayerState* Shooter = Make(ELOPlayerRole::Raider, true, true, Core);
+	ALOPlayerState* Officer = Make(ELOPlayerRole::Bluefor, false, false, Core);
+	ALOPlayerState* Seller = Make(ELOPlayerRole::Raider, true, false, Core);
+	ALOPlayerState* HotRaider = Make(ELOPlayerRole::Raider, true, true, Core);
+	ALOPlayerState* Settler = Make(ELOPlayerRole::Settler, false, false, Core);
+	ALOPlayerState* OutSeller = Make(ELOPlayerRole::Raider, true, false, Belt);
+	TestFalse(TEXT("Calm masked seller in the market: a Raider cannot hurt them"), ALOGameMode::CanDamage(Shooter, Seller));
+	TestFalse(TEXT("Calm masked seller in the market: BLUEFOR cannot hurt them"), ALOGameMode::CanDamage(Officer, Seller));
+	TestTrue(TEXT("Hot Raider in the market: BLUEFOR can hurt them"), ALOGameMode::CanDamage(Officer, HotRaider));
+	TestTrue(TEXT("Hot Raider can shoot back at BLUEFOR in the market"), ALOGameMode::CanDamage(HotRaider, Officer));
+	TestFalse(TEXT("Calm masked player cannot start a fight with BLUEFOR in the market"), ALOGameMode::CanDamage(Seller, Officer));
+	TestFalse(TEXT("Protected Settler in the market cannot be hurt"), ALOGameMode::CanDamage(Shooter, Settler));
+	TestFalse(TEXT("A Settler never deals damage"), ALOGameMode::CanDamage(Settler, HotRaider));
+	TestTrue(TEXT("Outside the safe zone a calm masked player can be hurt"), ALOGameMode::CanDamage(Shooter, OutSeller));
+	Settler->CellSeconds = 30;
+	TestFalse(TEXT("Nobody hurts a player serving time"), ALOGameMode::CanDamage(Shooter, Settler));
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+	return true;
+}
+
 #endif

@@ -9,8 +9,8 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 
 | System | Code | Tested by | Gaps before "ready" |
 |---|---|---|---|
-| Roles: Settler, Raider (mask), BLUEFOR | `LOCharacter`, `LOPlayerState` | M1 steps | Safe-zone damage rule on a calm masked player has no test |
-| Robberies, contested loot, extraction | `LOGameMode`, `World/*` | M2-M5, G, H, X; unit "Full grid refuses" | Settler refused at a ground container: no test |
+| Roles: Settler, Raider (mask), BLUEFOR | `LOCharacter`, `LOPlayerState`, `ALOGameMode::CanDamage` | M1 steps; unit `LastOut.Rules.SafeZoneDamage` | - |
+| Robberies, contested loot, extraction | `LOGameMode`, `World/*` | M2-M5, G, H, X; unit "Full grid refuses"; S "a Settler cannot take dropped goods" | - |
 | Death, respawn, kit loss | `LOCharacter`, `LOGameMode` | M4, S ("S dies with the kit and the loot", "S recovers loot and the dropped kit"), W | - |
 | BLUEFOR shifts, evidence, salary | `LOGameMode` | S steps | - |
 | Arrest, cuffs, seizure | `LOCharacter`, `LOGameModeMoney` | A steps | - |
@@ -33,8 +33,7 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 ## Order of work
 
 1. Baseline: done 2026-12-05, all green (see log).
-2. Add the missing test steps above (safe-zone rule, Settler at a ground container,
-   save retry, timeout, clans).
+2. Add the missing test steps above (save retry, timeout, clans).
 3. Kit items: rations edible (done, needs a test step and the UI Use button).
 4. ROB RUN match (owner, 2026-12-05): check each crime mechanic against `LAST_OUT_ROBRUN_REFERENCE.md`. Already in: mask delay,
    heat, alarms and cameras, police pulling the vault drill, surrender, run-over jail. Still open: filling Raven's Gate from
@@ -47,3 +46,5 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 - 2026-12-05: starter-kit loss on death is already covered by the S scenario; Rations can now be eaten for 15 health.
 - 2026-12-05: baseline on the current tree: multiplayer 573/573 (22 scenarios), Perch 56/56 with the ration steps, State passed,
   downtown 51/51, unit tests 18/18.
+- 2026-12-05: safe-zone damage unit test (9 cases) and the Settler-at-a-ground-container step added, both pass. Re-run on UI_INVENTORY's
+  new key rooms: all 22 scenarios, downtown 51/51, unit 19/19. `RunMultiplayerTest.ps1 -Only A,B` used to pass with no clients; fixed.

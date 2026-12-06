@@ -592,6 +592,11 @@ void ULOTestDriver::BuildShift(bool bMate)
 	}
 
 	Step(TEXT("container seen"), nullptr, [this]() { return CountContainers() > 0; }, 150.0);
+	GoTo(TEXT("container as a Settler"), Container);
+	After(TEXT("S a Settler cannot take dropped goods"), 1.5, [this]() { Tap(EKeys::E); }, [this]()
+	{
+		return PS()->PlayerRole == ELOPlayerRole::Settler && PS()->Inventory.CountContested() == 0 && CountContainers() > 0;
+	});
 	Step(TEXT("other officer on duty"), nullptr, OtherOnDuty, 60.0);
 	GoTo(TEXT("duty terminal"), Terminal);
 	StartDuty(TEXT("S on duty without personal gear"));
