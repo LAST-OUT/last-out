@@ -2,6 +2,34 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 later (BOSS): Raven's Gate buildings you can walk into, fortress yard and bunker
+
+- New `Tools/lo_isle_kit.py` (13 walk-in meshes, `SM_LO_Isle*`): offices (3/5 floors), flats (2-4), war ruins (3/4,
+  blast holes, half roof), house, two shacks, shed, barracks, warehouse. Every building has a front door (`ALODoor`),
+  switchback stairs to every floor, a roof stair hut, windows with clear glass and warm ceiling lamps.
+- Every island building now uses these meshes, with a loot spot (`BP_SupplyTarget`, labels `Isle<Objective><n>`) in
+  many of them: offices ShopSafe/TechShelf, flats and slums FlatStash, police ArmouryLocker, clinic PharmacyShelf,
+  warehouses FreightCage, gas kiosk ShopTill, ruins MilitaryPost, data center four OfficeServer racks.
+- Command Key yard: sheds (BunkerCache or MilitaryPost loot), about 160 crate, pallet and barrel stacks. Under it a
+  bunker: two stair huts, a lit corridor and four rooms, STORE and ARMOURY (green), STRONGROOM (purple), VAULT (gold),
+  two loot spots each (`Bunker<Tier><n>_<Room>`). Doorways are open, glow strips show the key colour each will need.
+- Checked: interior, roof, bunker and yard shots sent to the owner. Not checked: walking the stairs in play (new
+  ground is still walled off), downtown and multiplayer tests since this change. Key doors (`locked_by`) are next.
+
+## 2026-12-05 late (BOSS): Raven's Gate grows to three islands (layout and ground, from the owner's sketch)
+
+- New add-once pass `Tools/lo_islands.py` (`LO_Islands1`), hooked last in `build_content.py`. About 1.85 x 1.08 km
+  (2 km2): west island FOB Bravo (safe zone: barracks, armory, trader, mission terminal, vehicle depot, tents,
+  helipad, ring road, trees), middle island Command Key (walled octagon, four watchtowers, BLUEFOR tower, south
+  piers), east island around the old slice: Research District (war-hit, data center, checkpoint, craters, helipad),
+  Admin District (inner city offices, police, clinic), slum rings, Logistics District (warehouses, containers, gas
+  station, construction site). North Bridge and South Causeway with spurs to the fortress gates.
+- Old backdrop ground, skyline and trees inside the area removed; sea rebuilt (old coast keeps its surf, new
+  `MI_LO_SeaDeep` elsewhere). Invisible walls on every coast, open at the bridges.
+- Checked: overhead and street shots sent to the owner; downtown walk 51/51 on the new map.
+- Not done: the old slice keeps its edge walls, so the new ground is not reachable on foot yet. No exits, loot,
+  spawns or zone volumes beyond the FOB. The HUD compass has north on +X, so the sketch reads turned 90 degrees.
+
 ## 2026-12-05 night (BOSS): female tank, shorts and pixie hair after the owner's close-up
 
 - Tank: cropped at the bottom of the ribs (`CROP` in `Tools/blender/lo_bl_female.py`), bare midriff, level hem, fabric
