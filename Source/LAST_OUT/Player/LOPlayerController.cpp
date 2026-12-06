@@ -12,6 +12,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "Interaction/LOInteraction.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Player/LOCharacter.h"
@@ -662,6 +663,17 @@ void ALOPlayerController::ServerTestHurt_Implementation()
 	if (ALOCharacter* MyCharacter = GetPawn<ALOCharacter>(); MyCharacter && AreTestHooksOn())
 	{
 		MyCharacter->Heal(-40.f);
+	}
+}
+
+void ALOPlayerController::ServerTestFailSaves_Implementation(bool bFail)
+{
+	if (AreTestHooksOn())
+	{
+		if (IConsoleVariable* FailSaves = IConsoleManager::Get().FindConsoleVariable(TEXT("LO.FailSaves")))
+		{
+			FailSaves->Set(bFail ? 1 : 0, ECVF_SetByCode);
+		}
 	}
 }
 

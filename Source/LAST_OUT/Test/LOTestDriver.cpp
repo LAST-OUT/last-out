@@ -1109,7 +1109,16 @@ void ULOTestDriver::BuildPerch()
 	Step(TEXT("P conversation closed"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 	GoTo(TEXT("locker"), Locker);
 	Step(TEXT("P E opens the locker"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Locker; });
-	Step(TEXT("P item stored"), [this]() { PC()->ServerLockerMove(PS()->Inventory.Items[0].InstanceId, true); }, [this, Carried]() { return PS()->Locker.Items.Num() == 1 && Carried() == LOTest::Secured - 1; });
+	After(TEXT("P a failed save changes nothing"), 1.5, [this]()
+	{
+		PC()->ServerTestFailSaves(true);
+		PC()->ServerLockerMove(PS()->Inventory.Items[0].InstanceId, true);
+	}, [this, Carried]() { return PS()->Locker.Items.IsEmpty() && Carried() == LOTest::Secured; });
+	Step(TEXT("P item stored once saves work again"), [this]()
+	{
+		PC()->ServerTestFailSaves(false);
+		PC()->ServerLockerMove(PS()->Inventory.Items[0].InstanceId, true);
+	}, [this, Carried]() { return PS()->Locker.Items.Num() == 1 && Carried() == LOTest::Secured - 1; });
 
 	Step(TEXT("P locker closed"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 	GoTo(TEXT("travel terminal"), Board);

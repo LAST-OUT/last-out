@@ -19,9 +19,9 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 | Casino: roulette, blackjack | `LOGameModeMoney` | P | - |
 | Barter door, keys, vault drill | `World/*` | P, K, H, V | - |
 | Travel, instances, Return as Settler | `LOGameMode`, `Net/*` | M6, P, S | Test matchmaking only: two players can land on different copies |
-| State service, saves | `Net/LOStateService`, `LOStateClient` | State test | Save failure and retry over the network: no test (`LO.FailSaves 1` exists) |
-| Disconnect, crash, timeout | `LOGameMode` | M5 rejoin, crash | Silent connection loss (server timeout) not tested |
-| Parties, clans | `Profile/LOSocial` | G steps | Clans: no test step |
+| State service, saves | `Net/LOStateService`, `LOStateClient` | State test; P "a failed save changes nothing", "item stored once saves work again" | - |
+| Disconnect, crash, timeout | `LOGameMode` | M5 rejoin; CrashRejoin (client process killed, server times it out) | - |
+| Parties, clans | `Profile/LOSocial` | G steps; unit `LastOut.Social` (clan create, tag, invite, promote, leave, inherit, plot access) | - |
 | Outskirts: plots, workshop, storage, House Plan, fences, depots | `LOGameModeWorld`, `LOBase`, `LOInfra` | O, R, T steps | - |
 | Vehicles, trunk, run-overs, roadblocks | `LOVehicle`, `LORoadblock` | V, K, C steps | - |
 | Security: cameras, panels, alarms | `LOSecurity` | S camera steps | - |
@@ -33,7 +33,7 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 ## Order of work
 
 1. Baseline: done 2026-12-05, all green (see log).
-2. Add the missing test steps above (save retry, timeout, clans).
+2. Test gaps: closed 2026-12-05.
 3. Kit items: rations edible (done, needs a test step and the UI Use button).
 4. ROB RUN match (owner, 2026-12-05): check each crime mechanic against `LAST_OUT_ROBRUN_REFERENCE.md`. Already in: mask delay,
    heat, alarms and cameras, police pulling the vault drill, surrender, run-over jail. Still open: filling Raven's Gate from
@@ -48,3 +48,4 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
   downtown 51/51, unit tests 18/18.
 - 2026-12-05: safe-zone damage unit test (9 cases) and the Settler-at-a-ground-container step added, both pass. Re-run on UI_INVENTORY's
   new key rooms: all 22 scenarios, downtown 51/51, unit 19/19. `RunMultiplayerTest.ps1 -Only A,B` used to pass with no clients; fixed.
+- 2026-12-05: save failure and retry tested in P (new `ServerTestFailSaves` hook); timeouts and clans were already covered. Perch 57/57.

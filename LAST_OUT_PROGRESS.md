@@ -28,6 +28,8 @@ Last updated: 2026-12-04 (local time)
 - Starter-kit loss on death was already tested (Shift steps "dies with the kit", "recovers the dropped kit").
 - New tests: safe-zone damage rule (unit, 9 cases) and a Settler refused at a ground container (Shift). Both pass; unit 19/19.
 - `RunMultiplayerTest.ps1 -Only A,B` run with `-File` passed with no clients at all; it now splits commas and refuses unknown names.
+- Save failure and retry: Perch turns `LO.FailSaves` on through a new test hook; the locker move is refused and nothing
+  changes, then succeeds once saves work. Perch 57/57 (logs one expected "Save failed" server error).
 
 ## 2026-12-05 night (UI_INVENTORY): loot, weapon, cargo and key data after the owner's screenshots
 
@@ -851,8 +853,7 @@ Other observations:
 - Masked selling by hand (the safe-zone damage rule now has a unit test)
 - BLUEFOR against Raider by hand, combat feel
 - Inventory moving, backpack, settings screen, key rebinding
-- Silent connection loss (server timeout) and remote machines
-- Save failure and retry over the network (`LO.FailSaves 1` exists for this)
+- Remote machines (silent connection loss on one machine is covered by CrashRejoin)
 - Secured gear dropping on Raider death
 - Packaged build, performance
 
