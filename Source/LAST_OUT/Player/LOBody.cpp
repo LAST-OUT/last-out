@@ -680,7 +680,8 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 	}
 	const bool bHair = Outfit.Headwear.IsNone();
 	static const TCHAR* const MaleHair[] = { TEXT("SM_LO_HairShort"), TEXT("SM_LO_HairCurlsM"), TEXT("SM_LO_HairShort"), TEXT("") };
-	static const TCHAR* const FemaleHair[] = { TEXT("SM_LO_HairTail"), TEXT("SM_LO_HairBob"), TEXT("SM_LO_HairCurlsF"), TEXT("SM_LO_HairTail") };
+	// The owner's close-up: a short side-swept pixie is her usual look.
+	static const TCHAR* const FemaleHair[] = { TEXT("SM_LO_HairPixie"), TEXT("SM_LO_HairBob"), TEXT("SM_LO_HairPixie"), TEXT("SM_LO_HairTail") };
 	const uint32 Pick = (Seed / 15) % 4;
 	const FName HairMesh = Style.Hair > 0 ? FLOStyle::HairMesh(Style.Hair) : FName(Outfit.bFemale ? FemaleHair[Pick] : MaleHair[Pick]);
 	// The realistic male head has its own hair; the simple hair pieces would sit on it like a helmet. The realistic
@@ -708,6 +709,8 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 		UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Worn[0]->GetMaterial(0));
 		Dynamic = Dynamic ? Dynamic : Worn[0]->CreateDynamicMaterialInstance(0);
 		Dynamic->SetVectorParameterValue(TEXT("Color"), Hair);
+		// The surface's second tone defaulted to near-black: on fair hair it showed as dark flecks.
+		Dynamic->SetVectorParameterValue(TEXT("Second"), Hair * 0.7f);
 	}
 	Wear(6, bRealistic ? FName() : Outfit.bFemale ? FName(TEXT("SM_LO_CollarF")) : FName(TEXT("SM_LO_CollarM")), TEXT("spine_05"), Outfit);
 	if (Worn[6] && Worn[6]->GetStaticMesh())
@@ -947,7 +950,7 @@ FLinearColor FLOStyle::BottomColorOf(int32 Index)
 
 FName FLOStyle::HairMesh(int32 Index)
 {
-	static const TCHAR* const Names[] = { TEXT("SM_LO_HairShort"), TEXT("SM_LO_HairCurlsM"), TEXT("SM_LO_HairBob"), TEXT("SM_LO_HairTail"), TEXT("SM_LO_HairCurlsF"), TEXT("") };
+	static const TCHAR* const Names[] = { TEXT("SM_LO_HairShort"), TEXT("SM_LO_HairCurlsM"), TEXT("SM_LO_HairBob"), TEXT("SM_LO_HairTail"), TEXT("SM_LO_HairCurlsF"), TEXT(""), TEXT("SM_LO_HairPixie") };
 	const TCHAR* Name = Names[FMath::Clamp(Index - 1, 0, Hairs - 1)];
 	return *Name ? FName(Name) : NAME_None;
 }

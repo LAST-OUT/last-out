@@ -2,6 +2,20 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 night (BOSS): female tank, shorts and pixie hair after the owner's close-up
+
+- Tank: cropped at the bottom of the ribs (`CROP` in `Tools/blender/lo_bl_female.py`), bare midriff, level hem, fabric
+  repeats 3x tighter across (`RIB`) for a vertical rib.
+- Shorts: legs flare up to 2.5 cm off the thigh at the hem, a raised waistband that follows the sloped top edge, and a
+  grey drawstring (two creased cords and a knot on the front, own `Cord` slot and `MI_LOF_Cord` in `Tools/lo_female.py`).
+- Hair: new `SM_LO_HairPixie` (`pixie` style in `Tools/lo_head.py`): short at the sides and nape, fuller on top, a
+  side-swept fringe down to one brow. `FLOStyle::Hairs` is now 7 (index 7 = Pixie); she wears it in 2 of 4 default picks.
+- Fixed: hair pieces showed dark flecks on fair hair (the surface's second tone stayed near-black; LOBody now sets it).
+- Fixed in the script: Blender's `materials.clear()` reset every face to slot 0 (indices are kept now).
+- Checked: shots in Black Perch (portrait cast), front-end auto test passes. The bag is left as is (owner).
+- Not done: the portrait cast shows her in a seed outfit (green top), not the intake white and orange; the rib reads
+  faintly at play distance.
+
 ## 2026-12-05 night (GAME_SYSTEMS): baseline test run, rations usable
 
 - New tracker `project/game-systems.md`: every game system, its tests and what is left before it is ready.

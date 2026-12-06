@@ -42,7 +42,7 @@ struct FLOStyle
 {
 	int32 Face = 0, Hair = 0, HairColor = 0, Eyes = 0, Beard = 0, Top = 0, Bottom = 0;
 
-	static constexpr int32 Faces = 3, Hairs = 6, HairColors = 6, EyeColors = 4, Beards = 4, Tops = 12, Bottoms = 8;
+	static constexpr int32 Faces = 3, Hairs = 7, HairColors = 6, EyeColors = 4, Beards = 4, Tops = 12, Bottoms = 8;
 	/** Picks used when nothing was chosen (teal top, charcoal trousers), and the intake whites with orange shorts. */
 	static constexpr int32 DefaultTop = 9, DefaultBottom = 6, IntakeTop = 10, IntakeBottom = 7;
 	LAST_OUT_API static FLOStyle Unpack(int32 Packed);

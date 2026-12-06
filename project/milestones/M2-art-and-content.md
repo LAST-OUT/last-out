@@ -24,3 +24,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
 - 2026-12-05: realistic female tuned to the owner's close-up: skin matched to the male scan (measured), white tank
   and orange shorts read true, finer fabric. Garment and hair meshes still to do.
 - 2026-12-05: female detail pass: body and garments subdivided, straight hems, skin pores, denser hair pieces.
+- 2026-12-05: female garments and hair after the close-up: cropped ribbed tank, loose shorts with waistband and
+  drawstring, new side-swept pixie hair (Hairs = 7). Fixed dark flecks on fair hair. Front-end auto test passes.
