@@ -344,6 +344,9 @@ def materials():
         mats[part] = instance("MI_LOF_" + part.replace("Female_Angled_", "Hair").replace("_Transparency", ""), card, t)
     mats["Shirt"] = instance("MI_LOF_Shirt", cloth, {"Color": linen[0], "Normal": linen[1], "Rough": linen[2], "Camo": camo}, {"Tile": 16.0, "Contrast": 0.8})
     mats["Pants"] = instance("MI_LOF_Pants", cloth, {"Color": wool[0], "Normal": wool[1], "Rough": wool[2], "Camo": camo}, {"Tile": 12.0, "Contrast": 0.8})
+    # the shorts' drawstring: plain grey cord (the slot only exists with the drawstring on)
+    mats["Cord"] = instance("MI_LOF_Cord", cloth, {"Color": wool[0], "Normal": wool[1], "Rough": wool[2], "Camo": camo}, {"Tile": 30.0, "Contrast": 0.8},
+                            {"Tint": (0.45, 0.45, 0.45, 1)})
     mats["Boots"] = instance("MI_LOF_Boots", cloth, {"Color": leather[0], "Normal": leather[1], "Rough": leather[2], "Camo": camo}, {"Tile": 5.0, "Contrast": 1.1, "Gain": 1.6},
                              {"Tint": (0.05, 0.04, 0.03, 1)})
     for old in ("M_LOF_Skin1", "M_LOF_Skin2", "M_LOF_Skin3", "M_LOF_Card1", "M_LOF_Plain1", "M_LOF_Cloth1"):

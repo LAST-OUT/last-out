@@ -1085,6 +1085,21 @@ void ULOTestDriver::BuildPerch()
 	Step(TEXT("P E talks to Rook"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Rook; });
 	Step(TEXT("P Rook gives the first kit"), [this]() { PC()->ServerClaimKit(); }, [this, Carried]() { LOTest::Secured = Carried(); return PS()->bStarterKitClaimed && Carried() > 0; });
 	After(TEXT("P no second kit"), 1.5, [this]() { PC()->ServerClaimKit(); }, [Carried]() { return Carried() == LOTest::Secured; });
+	auto EatRation = [this]()
+	{
+		const FLOItemInstance* Ration = PS()->Inventory.Items.FindByPredicate([](const FLOItemInstance& I) { return I.ItemId == TEXT("Rations"); });
+		if (Ration)
+		{
+			PC()->ServerUseItem(Ration->InstanceId);
+		}
+	};
+	After(TEXT("P a ration is refused at full health"), 1.5, EatRation, [this]() { return PS()->Inventory.Count(TEXT("Rations")) == 2; });
+	Step(TEXT("P hurt"), [this]() { PC()->ServerTestHurt(); }, [this]() { LOTest::StepValue = Me()->Health; return Me()->Health < Me()->GetMaxHealth(); });
+	Step(TEXT("P eating a ration heals a little"), EatRation, [this, Carried]()
+	{
+		LOTest::Secured = Carried();
+		return PS()->Inventory.Count(TEXT("Rations")) == 1 && FMath::IsNearlyEqual(Me()->Health, float(LOTest::StepValue) + 15.f, 0.5f);
+	});
 
 	Step(TEXT("P conversation closed"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 	GoTo(TEXT("locker"), Locker);

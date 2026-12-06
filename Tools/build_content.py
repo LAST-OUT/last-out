@@ -14,6 +14,7 @@ import unreal
 
 sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Tools"))
 import lo_arms
+import lo_loot
 import lo_bay
 import lo_city
 import lo_downtown
@@ -66,10 +67,16 @@ def table(name, struct_name, rows):
         EAL.save_loaded_asset(asset)
 
 
-def item(name, text, w, h, value, color, rows=0, sell=True):
+def item(name, text, w, h, value, color, rows=0, sell=True, tier=0):
+    """A plain item. Tier (0 grey ... 4 red) is its rarity and card colour; see project/loot-tiers.md."""
     return {"Name": name, "DisplayName": text, "GridSize": {"X": w, "Y": h}, "BaseValue": value,
-            "BackpackRows": rows, "bSellable": sell,
+            "BackpackRows": rows, "bSellable": sell, "Tier": tier,
             "Color": {"R": color[0], "G": color[1], "B": color[2], "A": 1.0}, "Icon": ""}
+
+
+def spots(rows):
+    """Loot spots with the themed extras from lo_loot.LISTS added."""
+    return lo_loot.extend(rows, loot)
 
 
 def loot(item_id, low, high, chance=1.0):
@@ -83,18 +90,18 @@ def build_tables():
         item("Wire", "Copper Spool", 2, 1, 60, (0.3, 0.13, 0.05)),
         item("FuelCan", "Fuel Can", 1, 2, 80, (0.3, 0.03, 0.03)),
         item("PartsCrate", "Machine Parts", 2, 2, 140, (0.12, 0.15, 0.18)),
-        item("PowerCell", "Grid Power Cell", 2, 2, 320, (0.03, 0.2, 0.25)),
+        item("PowerCell", "Grid Power Cell", 2, 2, 320, (0.03, 0.2, 0.25), tier=1),
         item("FieldPack", "Field Pack", 2, 2, 90, (0.12, 0.12, 0.05), rows=3),
         item("BlueforKit", "BLUEFOR Issue Kit", 2, 1, 0, (0.03, 0.1, 0.35), sell=False),
     ])
-    table("DT_Objectives", "LOObjectiveRow", [
+    table("DT_Objectives", "LOObjectiveRow", spots([
         {"Name": "FreightCage", "DisplayName": "Freight Cage 7", "RaidSeconds": 6.0, "RestockSeconds": 180.0,
          "Loot": [loot("PartsCrate", 1, 1), loot("Wire", 1, 3), loot("FieldPack", 1, 1, 0.3), loot("Rations", 1, 4, 0.7)]},
         {"Name": "FuelDepot", "DisplayName": "Fuel Depot", "RaidSeconds": 7.0, "RestockSeconds": 180.0,
          "Loot": [loot("FuelCan", 1, 1), loot("FuelCan", 1, 1), loot("MedKit", 1, 2, 0.5)]},
         {"Name": "ColdStore", "DisplayName": "Cold Store", "RaidSeconds": 8.0, "RestockSeconds": 240.0,
          "Loot": [loot("MedKit", 1, 3), loot("Rations", 2, 5), loot("PowerCell", 1, 1, 0.25)]},
-    ])
+    ]))
     # Masks are allowed in the Core because the market there only buys from masked players.
     core = {"Name": "LivingCore", "DisplayName": "The Living Core", "bAllowPvP": False, "bAllowMaskUp": True,
             "bDamageProtectedSettlers": False, "bRaiderDropsSecured": True, "bBlueforDropsSecured": False,
@@ -107,13 +114,13 @@ def build_tables():
     merge_rows("DT_Zones", [dict(reach, Name="Underworks", DisplayName="The Underworks"), dict(reach, Name="Spire", DisplayName="The Spire")])
     merge_rows("DT_Zones", [dict(perch, Name="Lowfield", DisplayName="Lowfield"), dict(belt, Name="Brickyards", DisplayName="The Brickyards"), dict(belt, Name="Ridge", DisplayName="The Ridge")])
     merge_rows("DT_Items", [
-        item("SignalModule", "Signal Module", 2, 1, 260, (0.05, 0.12, 0.3)),
-        item("FieldOptics", "Field Optics", 1, 1, 220, (0.05, 0.16, 0.08)),
-        item("PlateSet", "Plate Set", 2, 2, 300, (0.1, 0.12, 0.07)),
-        item("Drill", "Yard Drill", 2, 1, 350, (0.3, 0.16, 0.02)),
+        item("SignalModule", "Signal Module", 2, 1, 260, (0.05, 0.12, 0.3), tier=1),
+        item("FieldOptics", "Field Optics", 1, 1, 220, (0.05, 0.16, 0.08), tier=2),
+        item("PlateSet", "Plate Set", 2, 2, 300, (0.1, 0.12, 0.07), tier=1),
+        item("Drill", "Yard Drill", 2, 1, 350, (0.3, 0.16, 0.02), tier=2),
         item("TradeGoods", "Trade Goods", 2, 2, 260, (0.25, 0.2, 0.1)),
     ])
-    merge_rows("DT_Objectives", [
+    merge_rows("DT_Objectives", spots([
         {"Name": "GridStore", "DisplayName": "Grid Store", "RaidSeconds": 14.0, "RestockSeconds": 420.0,
          "Loot": [loot("PowerCell", 1, 1), loot("PowerCell", 1, 1, 0.6), loot("Wire", 1, 2), loot("KeyGreen", 1, 1, 0.25)]},
         {"Name": "SignalRoom", "DisplayName": "Spire Signal Room", "RaidSeconds": 10.0, "RestockSeconds": 300.0,
@@ -122,7 +129,7 @@ def build_tables():
          "Loot": [loot("MedKit", 1, 3), loot("PlateSet", 1, 1, 0.4), loot("Rations", 2, 5), loot("FieldPack", 1, 1, 0.3), loot("AmmoLight", 15, 40, 0.6), loot("Wasp2", 1, 1, 0.12), loot("Helm2", 1, 1, 0.15), loot("MedicalCargo", 1, 1, 0.35)]},
         {"Name": "MilitaryPost", "DisplayName": "Post 4", "RaidSeconds": 9.0, "RestockSeconds": 360.0,
          "Loot": [loot("FieldOptics", 1, 1), loot("PlateSet", 1, 1, 0.35), loot("MedKit", 1, 2, 0.5), loot("AmmoHeavy", 15, 40, 0.6), loot("Corvid1", 1, 1, 0.12), loot("Armor3", 1, 1, 0.08), loot("WeaponCase", 1, 1, 0.3), loot("ArmouryCrate", 1, 1, 0.08), loot("KeyPurple", 1, 1, 0.1)]},
-    ])
+    ]))
 
     # BLUEFOR checkpoint kit, issued on duty (see LORoadblock.h).
     merge_rows("DT_Items", [
@@ -130,11 +137,11 @@ def build_tables():
         item("SpikeStrip", "Spike Strip", 2, 1, 0, (0.05, 0.12, 0.4), sell=False),
     ])
     merge_rows("DT_Items", [
-        item("Jewellery", "Cut Stones", 1, 1, 170, (0.3, 0.05, 0.25)),
+        item("Jewellery", "Cut Stones", 1, 1, 170, (0.3, 0.05, 0.25), tier=1),
         item("CashBrick", "Bundled Notes", 1, 1, 210, (0.08, 0.2, 0.08)),
-        item("GoldBar", "Exchange Gold", 2, 1, 520, (0.45, 0.28, 0.03)),
+        item("GoldBar", "Exchange Gold", 2, 1, 520, (0.45, 0.28, 0.03), tier=3),
     ])
-    merge_rows("DT_Objectives", [
+    merge_rows("DT_Objectives", spots([
         {"Name": "ExchangeCase", "DisplayName": "Exchange Jewellers", "RaidSeconds": 4.0, "RestockSeconds": 420.0,
          "Loot": [loot("Jewellery", 1, 2)]},
         {"Name": "ExchangeVault", "DisplayName": "Exchange Vault", "RaidSeconds": 45.0, "RestockSeconds": 300.0, "Loot": []},
@@ -144,10 +151,12 @@ def build_tables():
          "Loot": [loot("CashBrick", 1, 3), loot("CashBrick", 1, 2, 0.5)]},
         {"Name": "ExchangeBoxes", "DisplayName": "Deposit Boxes", "RaidSeconds": 10.0, "RestockSeconds": 900.0,
          "Loot": [loot("Jewellery", 1, 3), loot("CashBrick", 1, 1, 0.5), loot("SignalModule", 1, 1, 0.15), loot("KeyGold", 1, 1, 0.08), loot("FuseRed", 1, 1, 0.04)]},
-    ])
-    merge_rows("DT_Objectives", lo_downtown.objectives(loot))
-    merge_rows("DT_Objectives", lo_underworks.objectives(loot))
+    ]))
+    merge_rows("DT_Objectives", spots(lo_downtown.objectives(loot)))
+    merge_rows("DT_Objectives", spots(lo_underworks.objectives(loot)))
+    merge_rows("DT_Objectives", spots(lo_loot.objectives(loot)))
     merge_rows("DT_Items", lo_arms.items())
+    merge_rows("DT_Items", lo_loot.items())
     table("DT_Unlocks", "LOUnlockRow", lo_arms.unlocks())
     merge_rows("DT_Unlocks", lo_arms.unlocks())
 
@@ -834,6 +843,7 @@ add_city(materials, blueprints, PERCH, lo_downtown.add_perch_money)
 add_city(materials, blueprints, PERCH, lo_downtown.add_perch_casino)
 add_city(materials, blueprints, PERCH, lo_downtown.add_perch_barter)
 add_city(materials, blueprints, MAP, lo_underworks.add_key_rooms)
+add_city(materials, blueprints, MAP, lo_underworks.add_north_rooms)
 add_city(materials, blueprints, PERCH, lo_downtown.add_perch_blackjack)
 add_city(materials, blueprints, MAP, lo_station.add_station)
 add_city(materials, blueprints, MAP, lo_exits.add_exits)

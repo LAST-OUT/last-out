@@ -59,6 +59,11 @@ SKIN = {"head", "neck_01", "neck_02"}
 OFFSET = {"Shirt": 0.01, "Pants": 0.008, "Boots": 0.013}
 TANK_AND_SHORTS = True  # the look in the owner's screenshots; False gives the long sleeves and trousers
 SHORTS_HEM = 0.38  # height of the shorts' hem, as a share of her height from the floor
+CROP = 0.675  # the tank's hem (bottom of the ribs), as a share of her height: bare midriff below it
+RIB = 3.0  # the tank's fabric repeats this much tighter across than down: a vertical rib
+SHORTS_FLARE = 0.025  # loose shorts: how far (m) the legs stand off the thigh at the hem
+SHORTS_BAND = (0.03, 0.003)  # waistband: depth below the top and how far it stands out (m)
+DRAWSTRING = True  # two grey cords hanging from the front of the waistband
 SHIRT_RELAX = 40  # smoothing passes on the shirt shell (0 = skin-tight)
 PANTS_RELAX = 12  # smoothing passes on the shorts (0 = skin-tight)
 GARMENT_DETAIL = True  # subdivide the garments once and give them a fabric edge (False: the plain shells)
@@ -360,6 +365,8 @@ def kind(v, z):
             return "Skin"
     if best.startswith(("pelvis", "thigh", "calf")):
         return "Pants"
+    if TANK_AND_SHORTS and z < floor + CROP * height:
+        return "Skin"  # cropped top: the midriff between the tank and the shorts is bare
     return "Shirt"
 
 
@@ -369,6 +376,101 @@ vz = [(body.matrix_world @ v.co).z for v in body.data.vertices]
 pants_top = max(z for z, k in zip(vz, vkind) if k == "Pants")
 skin_mats = {i for i, m in enumerate(body.data.materials) if m and ("Nails" in m.name or "Eyelash" in m.name or "Head" in m.name)}
 scale = body.matrix_world.to_scale().x
+
+
+def loose_shorts(bm, dup):
+    """Owner's close-up: loose shorts that stand off the thigh toward the hem, a raised waistband and a grey
+    drawstring at the front. Works in world metres; returns the drawstring's faces."""
+    mw = dup.matrix_world
+    mwi = mw.inverted()
+    world = {v: mw @ v.co for v in bm.verts}
+    cx = sum(p.x for p in world.values()) / max(1, len(world))
+    ztop = max(p.z for p in world.values())
+    zhem = min(p.z for p in world.values())
+    # The crotch: lowest point of the shorts near the middle; below it the legs are apart.
+    mid = [p.z for p in world.values() if abs(p.x - cx) < 0.015]
+    crotch = min(mid) if mid else zhem + 0.1
+    # Centre of each leg per 1 cm slice, so every leg vertex can move straight out from its own leg.
+    sums = {}
+    for v, p in world.items():
+        if p.z < crotch + 0.04:
+            key = (p.x > cx, int(p.z * 100))
+            s = sums.setdefault(key, [0.0, 0.0, 0])
+            s[0] += p.x
+            s[1] += p.y
+            s[2] += 1
+    for v, p in world.items():
+        if p.z >= crotch + 0.04:
+            continue
+        s = sums[(p.x > cx, int(p.z * 100))]
+        d = Vector((p.x - s[0] / s[2], p.y - s[1] / s[2], 0.0))
+        if d.length < 1e-5:
+            continue
+        d.normalize()
+        t = min(1.0, max(0.0, (crotch + 0.04 - p.z) / max(0.01, crotch + 0.04 - zhem)))
+        amt = SHORTS_FLARE * t ** 1.5
+        if (d.x > 0) != (p.x > cx):
+            amt *= 0.35  # the inner thigh stands off less, so the legs do not run into each other
+        p = p + d * amt
+        world[v] = p
+        v.co = mwi @ p
+    bm.normal_update()
+    # The waistband: the top edge sits higher at the back than at the front, so measure it round the body (24 bearings
+    # about the hips' centre) and raise the band just under it all the way round.
+    band, out = SHORTS_BAND
+    hips = [p for p in world.values() if p.z > crotch + 0.1]
+    cy = sum(p.y for p in hips) / max(1, len(hips))
+
+    def bearing(p):
+        return int((math.atan2(p.y - cy, p.x - cx) + math.pi) / (2 * math.pi) * 24) % 24
+    rim = {}
+    for p in hips:
+        b = bearing(p)
+        rim[b] = max(rim.get(b, -9.0), p.z)
+    for v, p in world.items():
+        if p.z > crotch + 0.1 and p.z > rim[bearing(p)] - band:
+            v.co += v.normal * (out / scale)
+    if not DRAWSTRING:
+        return set()
+    # Two cords tied at the front centre of the waistband (front is -Y: her nose is the lowest Y on the head), hanging
+    # down and slightly apart.
+    front = [p for p in hips if abs(p.x - cx) < 0.03 and p.y < cy]
+    ztop = max(p.z for p in front)
+    yfront = min(p.y for p in front if p.z > ztop - 0.02) - out - 0.004
+    dl = bm.verts.layers.deform.verify()
+    pelvis = next(g.index for g in dup.vertex_groups if g.name.startswith("pelvis"))
+    faces = set()
+    for side in (-1, 1):
+        length = 0.11 + 0.015 * (side > 0)
+        tilt = Matrix.Rotation(math.radians(7 * side), 4, "Y") @ Matrix.Rotation(math.radians(-8), 4, "X")  # the lower ends swing forward (-Y) off the legs
+        # centred far enough forward that the tilted top still starts at the knot, not inside the band
+        at = Vector((cx + 0.008 * side, yfront - math.sin(math.radians(8)) * length * 0.5, ztop - 0.02 - length * 0.5))
+        made = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.0035, radius2=0.003,
+                                     depth=length, matrix=Matrix.Translation(at) @ tilt)
+        verts = made["verts"]
+        bmesh.ops.transform(bm, matrix=mwi, verts=verts)
+        for v in verts:
+            v[dl].clear()
+            v[dl][pelvis] = 1.0
+            faces.update(v.link_faces)
+    # the knot: a short thick ring where the cords meet the band
+    made = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=0.007, radius2=0.007,
+                                 depth=0.008, matrix=Matrix.Translation(Vector((cx, yfront + 0.002, ztop - 0.02)))
+                                 @ Matrix.Rotation(math.radians(90), 4, "X"))
+    bmesh.ops.transform(bm, matrix=mwi, verts=made["verts"])
+    for v in made["verts"]:
+        v[dl].clear()
+        v[dl][pelvis] = 1.0
+        faces.update(v.link_faces)
+    # Creased cap rims: the garment's smoothing subdivision would otherwise round the short cords into points.
+    crease = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge")
+    for f in faces:
+        if len(f.verts) > 4:
+            for e in f.edges:
+                e[crease] = 1.0
+    bm.normal_update()
+    log("shorts: crotch {:.3f} top {:.3f} hem {:.3f}, cord faces {}".format(crotch, ztop, zhem, len(faces)))
+    return faces
 
 
 def shell(name):
@@ -385,7 +487,7 @@ def shell(name):
         if f.material_index in skin_mats:
             continue
         # faces on a seam go to the garment so cuffs and waistbands overlap the next piece
-        if name in ks or (name == "Shirt" and all(k == "Pants" and vz[v.index] > pants_top - 0.06 for k, v in zip(ks, f.verts))):
+        if name in ks or (name == "Shirt" and not TANK_AND_SHORTS and all(k == "Pants" and vz[v.index] > pants_top - 0.06 for k, v in zip(ks, f.verts))):
             keep.append(f)
     drop = [f for f in bm.faces if f not in set(keep)]
     bmesh.ops.delete(bm, geom=drop, context="FACES")
@@ -447,7 +549,7 @@ def shell(name):
     if TANK_AND_SHORTS and name in ("Shirt", "Pants"):
         # Straight hems: the weight border zig-zags, so cut the shorts' legs and the top's lower edge by a level plane.
         mwh = dup.matrix_world
-        hem = floor + SHORTS_HEM * height if name == "Pants" else pants_top - 0.05
+        hem = floor + SHORTS_HEM * height if name == "Pants" else floor + CROP * height
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=0.0001 / scale,
                                plane_co=mwh.inverted() @ Vector((0.0, 0.0, hem)),
                                plane_no=(mwh.inverted().to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized(), clear_inner=True)
@@ -461,17 +563,21 @@ def shell(name):
         bm.normal_update()
         for v in inner:
             v.co += v.normal * (OFFSET[name] * 0.9 / scale)  # enough that the thigh skin at the hem stays under
+    cord = set()
+    if name == "Pants" and TANK_AND_SHORTS:
+        cord = loose_shorts(bm, dup)
     # metre-scaled box projection for tiling fabric
     uv = bm.loops.layers.uv.verify()
     mw = dup.matrix_world
+    rib = RIB if TANK_AND_SHORTS and name == "Shirt" else 1.0
     for f in bm.faces:
         n = (mw.to_3x3() @ f.normal)
         ax = max(range(3), key=lambda i: abs(n[i]))
         for loop in f.loops:
             p = mw @ loop.vert.co
-            loop[uv].uv = (p.y, p.z) if ax == 0 else (p.x, p.z) if ax == 1 else (p.x, p.y)
+            loop[uv].uv = (p.y * rib, p.z) if ax == 0 else (p.x * rib, p.z) if ax == 1 else (p.x, p.y)
     for f in bm.faces:
-        f.material_index = 0
+        f.material_index = 1 if f in cord else 0
     bm.to_mesh(dup.data)
     bm.free()
     # The CC body carries custom normals (its anatomy is partly in them); the garment shades from its own shape.
@@ -498,9 +604,14 @@ def shell(name):
         bpy.ops.object.modifier_move_to_index(modifier=sol.name, index=0)
         bpy.ops.object.modifier_apply(modifier=sol.name)
     dup.select_set(False)
+    keep = [p.material_index for p in dup.data.polygons]  # materials.clear() resets every face to slot 0
     dup.data.materials.clear()
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     dup.data.materials.append(mat)
+    if name == "Pants" and TANK_AND_SHORTS and DRAWSTRING:
+        dup.data.materials.append(bpy.data.materials.get("Cord") or bpy.data.materials.new("Cord"))
+        for p, i in zip(dup.data.polygons, keep):
+            p.material_index = i
     log("shell {}: {} faces".format(name, len(dup.data.polygons)))
     return dup
 

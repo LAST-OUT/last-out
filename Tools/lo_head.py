@@ -192,6 +192,21 @@ def head(name, face, mats, top, shift):
     m.save(name, mats, False, smooth=80.0)
 
 
+def pixie_fringe(p, d):
+    """The pixie's side-swept fringe on the forehead (template cm): how far it stands off the skin, or None where
+    there is none. It comes from the part (-x) and hangs lowest on the far side, down to the brow."""
+    x, y = p[0], p[1]
+    if y < 3.0 or abs(x) > 6.8:
+        return None
+    reach = 5.6 + 3.0 * ramp(-3.0, 5.0, x)  # how far down from the crown the fringe ends here
+    if d > reach:
+        return None
+    t = ramp(reach - 3.0, reach, d)  # 0 at the root, 1 at the tip
+    comb = x * 1.1 + d * 1.5  # strands run diagonally down and across
+    ridge = 0.5 * math.sin(comb * 2.2) + 0.25 * math.sin(comb * 5.1 + x)
+    return 1.25 + 0.2 * ridge - 0.75 * t
+
+
 def grow(name, style, face, mats, top, shift):
     """Hair made from the scalp itself: lifted off the head and combed into ridges."""
     if not wanted(name):
@@ -210,13 +225,24 @@ def grow(name, style, face, mats, top, shift):
         inside = scalp(uv.x, uv.y)
         x, y, z = shape(p, face, size, top, shift, neck)
         d = CROWN - p[2]
-        if inside < -0.012 or d > 23.0:
+        fringe = pixie_fringe(p, d) if style == "pixie" else None
+        if (inside < -0.012 and fringe is None) or d > (20.0 if style == "pixie" else 23.0):
             gone.append(i)
         lift = ramp(-0.012, 0.05, inside)
         a = math.atan2(p[0], p[1] - 1.0)
         over = 1 - ramp(3, 11, d)  # 1 on top of the head
         tall = -0.25
-        if style == "short":
+        if style == "pixie":
+            # Owner's close-up: short and close at the sides and nape, fuller on top, combed from a side part.
+            # The two comb directions (round the sides, across the crown) blend, so no step shows where they meet.
+            w = ramp(3.5, 6.5, d)
+            ridge = sum((wt * (0.5 * math.sin(c * 2.0) + 0.25 * math.sin(c * 4.7 + d)))
+                        for wt, c in ((w, a * 13), (1 - w, (p[0] + 1.6) * 2.4)))
+            part = math.exp(-((p[0] + 2.0) / 0.7) ** 2) * over * ramp(-2, 4, p[1])
+            tall += lift * (1.35 + 1.75 * over - 0.35 * part + 0.18 * ridge) * (1 - 0.45 * ramp(11, 18, d))
+            if fringe is not None:
+                tall = max(tall, fringe)
+        elif style == "short":
             comb = p[0] * 2.6 + p[1] * 0.7
             ridge = 0.5 * math.sin(comb * 1.9) + 0.3 * math.sin(comb * 4.3 + p[1])
             tall += lift * (0.75 + over * (1.5 + 0.9 * ramp(2, 9, p[1])) + ridge * (0.22 + 0.25 * over)) * (1 - 0.55 * ramp(12, 20, d))
@@ -266,7 +292,7 @@ def collar(name, mats, top, shift, man):
 
 
 def build(mats, tops):
-    if not wanted("SM_LO_HeadM1") and not wanted("SM_LO_HairTail"):
+    if not wanted("SM_LO_HeadM1") and not wanted("SM_LO_HairTail") and not wanted("SM_LO_HairPixie"):
         return
     if not unreal.load_asset(SOURCE):
         log("heads kept: run with -EnablePlugins=MetaHumanCharacter to rebuild them")
@@ -277,6 +303,7 @@ def build(mats, tops):
         head("SM_LO_Head" + face, face, mats, top, shift)
     for key in "MF":
         collar("SM_LO_Collar" + key, mats, tops[key][0], tops[key][1], key == "M")
-    for name, style, face in (("HairShort", "short", "M1"), ("HairCurlsM", "curls", "M1"), ("HairCurlsF", "curls", "F1"), ("HairTail", "tail", "F1"), ("HairBob", "bob", "F1")):
+    for name, style, face in (("HairShort", "short", "M1"), ("HairCurlsM", "curls", "M1"), ("HairCurlsF", "curls", "F1"), ("HairTail", "tail", "F1"), ("HairBob", "bob", "F1"),
+                              ("HairPixie", "pixie", "F1")):
         top, shift = tops[face[0]]
         grow("SM_LO_" + name, style, face, mats, top, shift)

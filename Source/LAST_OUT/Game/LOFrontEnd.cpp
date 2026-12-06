@@ -305,7 +305,7 @@ private:
 		}
 		else if (Tab == 1)
 		{
-			const TArray<FText> Hairs = { LOCTEXT("HairShort", "Short"), LOCTEXT("HairCurls", "Curls"), LOCTEXT("HairBob", "Bob"), LOCTEXT("HairTail", "Tail"), LOCTEXT("HairLong", "Long"), LOCTEXT("HairBald", "None") };
+			const TArray<FText> Hairs = { LOCTEXT("HairShort", "Short"), LOCTEXT("HairCurls", "Curls"), LOCTEXT("HairBob", "Bob"), LOCTEXT("HairTail", "Tail"), LOCTEXT("HairLong", "Long curls"), LOCTEXT("HairBald", "None"), LOCTEXT("HairPixie", "Pixie") };
 			TArray<TSharedRef<SWidget>> Tiles;
 			for (int32 Index = 0; Index < Hairs.Num(); ++Index)
 			{

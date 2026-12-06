@@ -5,6 +5,9 @@ Three rooms open off the east side of the north-south tunnel (x 5335..5665, floo
   Strongroom  (purple key)  y  -2450..-1700
   Bullion room (gold key)   y  -3600..-2650   the red fuse safe is here
 Each door is an ALOKeyDoor; the room's targets have locked_by set to it. Added once (tag LO_KeyRooms1).
+Two more open off the east side of the north tunnel (same x, y 700..4000), added once (tag LO_KeyRooms2):
+  Armoury     (blue key)    y  1150..1850   gun rack and armoury locker
+  Storeroom 2 (green key)   y  2450..3050   a second storeroom
 All shapes are our own.
 """
 import math
@@ -13,6 +16,7 @@ import unreal
 from lo_model import Model, wanted
 
 TAG = "LO_KeyRooms1"
+TAG2 = "LO_KeyRooms2"
 FLOOR = -600
 CEIL = -250
 WALL_X = 5665          # the tunnel's east wall
@@ -25,6 +29,10 @@ ROOMS = [
     ("Storeroom", "KeyGreen", "KeyRoomGreen", "GlowGreen", (0.55, 1.0, 0.6), -1500, -900, "STORE 1"),
     ("Strongroom", "KeyPurple", "KeyRoomPurple", "GlowPurple", (0.78, 0.6, 1.0), -2450, -1700, "STORE 2"),
     ("Bullion", "KeyGold", "KeyRoomGold", "GlowGold", (1.0, 0.82, 0.5), -3600, -2650, "STORE 3"),
+]
+NORTH_ROOMS = [
+    ("Armoury", "KeyBlue", "KeyRoomBlue", "GlowBlue", (0.55, 0.75, 1.0), 1150, 1850, "ARMOURY"),
+    ("Storeroom2", "KeyGreen", "KeyRoomGreen", "GlowGreen", (0.55, 1.0, 0.6), 2450, 3050, "STORE 4"),
 ]
 
 
@@ -52,7 +60,8 @@ def objectives(loot):
 
 
 def models(mats):
-    for name, glow in (("SM_LO_KeyDoorGreen", "GlowGreen"), ("SM_LO_KeyDoorPurple", "GlowPurple"), ("SM_LO_KeyDoorGold", "GlowGold")):
+    for name, glow in (("SM_LO_KeyDoorGreen", "GlowGreen"), ("SM_LO_KeyDoorBlue", "GlowBlue"), ("SM_LO_KeyDoorPurple", "GlowPurple"),
+                       ("SM_LO_KeyDoorGold", "GlowGold")):
         if not wanted(name):
             continue
         m = Model()  # Steel security door, outside face on +X. 170 wide, 250 high, pivot in the middle
@@ -125,68 +134,83 @@ def models(mats):
         m.save("SM_LO_HousePlan", mats, False)
 
 
-def add_key_rooms(b):
-    if any(a.actor_has_tag(TAG) for a in b.actors.get_all_level_actors()):
-        return False
-    # The tunnel's east wall is one long box: replace it with one that has a doorway into each room.
+GAP_W, GAP_H = 180, 260
+
+
+def _cut_wall(b, wall_y, y_lo, y_hi, rooms):
+    """Replaces the tunnel's east wall box (centred on wall_y) with one that has a doorway into each room."""
     for a in list(b.actors.get_all_level_actors()):
         p = a.get_actor_location()
-        if str(a.get_folder_path()) == "Underworks/Walls" and abs(p.x - WALL_X) < 3 and abs(p.y + 2200) < 3:
+        if str(a.get_folder_path()) == "Underworks/Walls" and abs(p.x - WALL_X) < 3 and abs(p.y - wall_y) < 3:
             b.actors.destroy_actor(a)
-    gaps = sorted(((y0 + y1) / 2 for _, _, _, _, _, y0, y1, _ in ROOMS))
-    gap_w, gap_h = 180, 260
+    gaps = sorted(((y0 + y1) / 2 for _, _, _, _, _, y0, y1, _ in rooms))
     mid_z, full_h = -350, 500
-    edges = [-3700]
+    edges = [y_lo]
     for g in gaps:
-        edges += [g - gap_w / 2, g + gap_w / 2]
-    edges.append(-700)
+        edges += [g - GAP_W / 2, g + GAP_W / 2]
+    edges.append(y_hi)
     for i in range(0, len(edges), 2):
         y0, y1 = edges[i], edges[i + 1]
         b.box(WALL_X, (y0 + y1) / 2, mid_z, 30, y1 - y0, full_h, "Concrete", FOLDER)
     for g in gaps:
-        top = FLOOR + gap_h
-        b.box(WALL_X, g, (top + mid_z + full_h / 2) / 2, 30, gap_w, mid_z + full_h / 2 - top, "Concrete", FOLDER)
+        top = FLOOR + GAP_H
+        b.box(WALL_X, g, (top + mid_z + full_h / 2) / 2, 30, GAP_W, mid_z + full_h / 2 - top, "Concrete", FOLDER)
 
+
+def _room(b, name, key, objective, glow, colour, y0, y1, sign):
+    """Shell, lights, sign and key door of one room east of the tunnel. Returns the door."""
+    cy = (y0 + y1) / 2
+    f = FOLDER
+    # Shell: floor, ceiling, back wall, side walls
+    b.box((X0 + X1) / 2, cy, FLOOR - 15, X1 - X0 + 30, y1 - y0 + 30, 30, "Concrete", f)
+    b.box((X0 + X1) / 2, cy, CEIL + 15, X1 - X0 + 30, y1 - y0 + 30, 30, "Concrete", f)
+    b.box(X1 + 15, cy, (FLOOR + CEIL) / 2, 30, y1 - y0 + 60, CEIL - FLOOR + 60, "Concrete", f)
+    for y in (y0 - 15, y1 + 15):
+        b.box((X0 + X1) / 2, y, (FLOOR + CEIL) / 2, X1 - X0 + 30, 30, CEIL - FLOOR + 60, "Concrete", f)
+    # Steel lining, a glowing stripe and a caged lamp in the key's colour
+    b.box(X1 - 2, cy, FLOOR + 60, 4, y1 - y0, 120, "Steel", f, solid=False)
+    b.box(X1 - 3, cy, FLOOR + 128, 3, y1 - y0, 8, glow, f, solid=False)
+    b.box((X0 + X1) / 2, cy, CEIL - 6, 120, 30, 10, "GlowLamp", f, solid=False)
+    b.point((X0 + X1) / 2, cy, CEIL - 40, colour, 2200, 650, f)
+    # Tunnel side: frame stripe, sign and a lamp over the door
+    b.box(WALL_X - 18, cy, FLOOR + GAP_H + 14, 4, GAP_W + 30, 10, glow, f, solid=False)
+    b.text(sign, WALL_X - 22, cy, FLOOR + GAP_H + 52, 180, 34, (235, 235, 225), f)
+    b.point(WALL_X - 120, cy, FLOOR + GAP_H + 40, colour, 900, 400, f)
+    # The door: outside face to the tunnel (-X)
+    door = b.spawn(unreal.LOKeyDoor, WALL_X, cy, FLOOR + 126, 180, TARGETS, "KeyDoor_" + name)
+    door.set_editor_property("objective_id", objective)
+    door.set_editor_property("required_key", key)
+    door.set_editor_property("tags", [unreal.Name("KeyDoor_" + name)])
+    door.set_editor_property("art_mesh", unreal.EditorAssetLibrary.load_asset("/Game/LastOut/Meshes/SM_LO_KeyDoor" + key[3:]))
+    door.get_editor_property("sign").set_text("")
+    door.set_editor_property("status_brightness", 0.5)
+    return door
+
+
+def _target(b, label, objective, art, x, y, yaw, door, drill=False):
+    a = b.spawn(b.c["BP_SupplyTarget"], x, y, FLOOR + 50, yaw, TARGETS, label)
+    a.set_editor_property("objective_id", objective)
+    a.set_editor_property("tags", [unreal.Name(label)])
+    a.set_editor_property("art_mesh", unreal.EditorAssetLibrary.load_asset("/Game/LastOut/Meshes/" + art))
+    a.get_editor_property("sign").set_text("")
+    a.set_editor_property("status_brightness", 0.35)
+    a.set_editor_property("locked_by", door)
+    if drill:
+        a.set_editor_property("needs_drill", True)
+    return a
+
+
+def add_key_rooms(b):
+    if any(a.actor_has_tag(TAG) for a in b.actors.get_all_level_actors()):
+        return False
+    # The tunnel's east wall is one long box: replace it with one that has a doorway into each room.
+    _cut_wall(b, -2200, -3700, -700, ROOMS)
     lockers = []
     for name, key, objective, glow, colour, y0, y1, sign in ROOMS:
-        cy = (y0 + y1) / 2
-        f = FOLDER
-        # Shell: floor, ceiling, back wall, side walls
-        b.box((X0 + X1) / 2, cy, FLOOR - 15, X1 - X0 + 30, y1 - y0 + 30, 30, "Concrete", f)
-        b.box((X0 + X1) / 2, cy, CEIL + 15, X1 - X0 + 30, y1 - y0 + 30, 30, "Concrete", f)
-        b.box(X1 + 15, cy, (FLOOR + CEIL) / 2, 30, y1 - y0 + 60, CEIL - FLOOR + 60, "Concrete", f)
-        for y in (y0 - 15, y1 + 15):
-            b.box((X0 + X1) / 2, y, (FLOOR + CEIL) / 2, X1 - X0 + 30, 30, CEIL - FLOOR + 60, "Concrete", f)
-        # Steel lining, a glowing stripe and a caged lamp in the key's colour
-        b.box(X1 - 2, cy, FLOOR + 60, 4, y1 - y0, 120, "Steel", f, solid=False)
-        b.box(X1 - 3, cy, FLOOR + 128, 3, y1 - y0, 8, glow, f, solid=False)
-        b.box((X0 + X1) / 2, cy, CEIL - 6, 120, 30, 10, "GlowLamp", f, solid=False)
-        b.point((X0 + X1) / 2, cy, CEIL - 40, colour, 2200, 650, f)
-        # Tunnel side: frame stripe, sign and a lamp over the door
-        b.box(WALL_X - 18, cy, FLOOR + gap_h + 14, 4, gap_w + 30, 10, glow, f, solid=False)
-        b.text(sign, WALL_X - 22, cy, FLOOR + gap_h + 52, 180, 34, (235, 235, 225), f)
-        b.point(WALL_X - 120, cy, FLOOR + gap_h + 40, colour, 900, 400, f)
-        # The door: outside face to the tunnel (-X)
-        door = b.spawn(unreal.LOKeyDoor, WALL_X, cy, FLOOR + 126, 180, TARGETS, "KeyDoor_" + name)
-        door.set_editor_property("objective_id", objective)
-        door.set_editor_property("required_key", key)
-        door.set_editor_property("tags", [unreal.Name("KeyDoor_" + name)])
-        door.set_editor_property("art_mesh", unreal.EditorAssetLibrary.load_asset("/Game/LastOut/Meshes/SM_LO_KeyDoor" + key[3:]))
-        door.get_editor_property("sign").set_text("")
-        door.set_editor_property("status_brightness", 0.5)
-        lockers.append((name, door, cy, y0, y1))
+        lockers.append((name, _room(b, name, key, objective, glow, colour, y0, y1, sign), (y0 + y1) / 2, y0, y1))
 
     def target(label, objective, art, x, y, yaw, door, drill=False):
-        a = b.spawn(b.c["BP_SupplyTarget"], x, y, FLOOR + 50, yaw, TARGETS, label)
-        a.set_editor_property("objective_id", objective)
-        a.set_editor_property("tags", [unreal.Name(label)])
-        a.set_editor_property("art_mesh", unreal.EditorAssetLibrary.load_asset("/Game/LastOut/Meshes/" + art))
-        a.get_editor_property("sign").set_text("")
-        a.set_editor_property("status_brightness", 0.35)
-        a.set_editor_property("locked_by", door)
-        if drill:
-            a.set_editor_property("needs_drill", True)
-        return a
+        return _target(b, label, objective, art, x, y, yaw, door, drill)
 
     rooms = {name: (door, cy, y0, y1) for name, door, cy, y0, y1 in lockers}
     door, cy, y0, y1 = rooms["Storeroom"]
@@ -203,4 +227,25 @@ def add_key_rooms(b):
     target("UW_FuseSafe", "UWFuseSafe", "SM_LO_Safe", (X0 + X1) / 2 - 40, y0 + 70, 90, door, drill=True)
 
     b.box(0, 0, -3100, 10, 10, 10, "Concrete", "Backdrop", solid=False).tags = [TAG]
+    return True
+
+
+def add_north_rooms(b):
+    """The blue-key armoury and a second green-key storeroom, east of the north tunnel. Added once (TAG2)."""
+    if any(a.actor_has_tag(TAG2) for a in b.actors.get_all_level_actors()):
+        return False
+    _cut_wall(b, 2350, 700, 4000, NORTH_ROOMS)
+    rooms = {}
+    for name, key, objective, glow, colour, y0, y1, sign in NORTH_ROOMS:
+        rooms[name] = (_room(b, name, key, objective, glow, colour, y0, y1, sign), (y0 + y1) / 2, y0, y1)
+    door, cy, y0, y1 = rooms["Armoury"]
+    _target(b, "UW_ArmouryRack", "ArmouryRack", "SM_LO_GunRack", X1 - 60, cy - 120, 180, door)
+    _target(b, "UW_ArmouryLocker", "ArmouryLocker", "SM_LO_Locker", (X0 + X1) / 2 + 60, y1 - 60, -90, door)
+    b.prop("SM_LO_SupplyCage", X0 + 130, y0 + 90, FLOOR, 0, FOLDER)
+    b.prop("SM_LO_PlanAmmoCans", X1 - 80, cy + 220, FLOOR, 180, FOLDER)
+    door, cy, y0, y1 = rooms["Storeroom2"]
+    _target(b, "UW_StoreRack2", "UWStoreRack", "SM_LO_StorageRack", X1 - 70, cy - 150, 180, door)
+    _target(b, "UW_StoreLocker2", "UWStoreLocker", "SM_LO_StorageRack", X1 - 70, cy + 150, 180, door)
+    b.prop("SM_LO_Crate", X0 + 120, y1 - 70, FLOOR, -10, FOLDER)
+    b.box(0, 0, -3110, 10, 10, 10, "Concrete", "Backdrop", solid=False).tags = [TAG2]
     return True

@@ -2,6 +2,49 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-05 night (BOSS): female tank, shorts and pixie hair after the owner's close-up
+
+- Tank: cropped at the bottom of the ribs (`CROP` in `Tools/blender/lo_bl_female.py`), bare midriff, level hem, fabric
+  repeats 3x tighter across (`RIB`) for a vertical rib.
+- Shorts: legs flare up to 2.5 cm off the thigh at the hem, a raised waistband that follows the sloped top edge, and a
+  grey drawstring (two creased cords and a knot on the front, own `Cord` slot and `MI_LOF_Cord` in `Tools/lo_female.py`).
+- Hair: new `SM_LO_HairPixie` (`pixie` style in `Tools/lo_head.py`): short at the sides and nape, fuller on top, a
+  side-swept fringe down to one brow. `FLOStyle::Hairs` is now 7 (index 7 = Pixie); she wears it in 2 of 4 default picks.
+- Fixed: hair pieces showed dark flecks on fair hair (the surface's second tone stayed near-black; LOBody now sets it).
+- Fixed in the script: Blender's `materials.clear()` reset every face to slot 0 (indices are kept now).
+- Checked: shots in Black Perch (portrait cast), front-end auto test passes. The bag is left as is (owner).
+- Not done: the portrait cast shows her in a seed outfit (green top), not the intake white and orange; the rib reads
+  faintly at play distance.
+
+## 2026-12-05 night (GAME_SYSTEMS): baseline test run, rations usable
+
+- New tracker `project/game-systems.md`: every game system, its tests and what is left before it is ready.
+- Rations can be eaten for 15 health when hurt (still a workshop input: three make a Med Kit). Perch steps
+  "a ration is refused at full health" and "eating a ration heals a little" pass. Gear page Use button by UI_INVENTORY.
+- Baseline on the current tree: multiplayer 573/573 steps in 22 scenarios, Perch 56/56, State passed,
+  downtown 51/51, unit tests 18/18.
+- Checked against the ROB RUN reference: mask-up delay, heat, alarms and cameras, police pulling the drill,
+  surrender and run-over jail are all in. Still open: filling Raven's Gate from other servers.
+- Starter-kit loss on death was already tested (Shift steps "dies with the kit", "recovers the dropped kit").
+
+## 2026-12-05 night (UI_INVENTORY): loot, weapon, cargo and key data after the owner's screenshots
+
+- Owner's tiers: base guns common, Mk2 uncommon, Mk3 epic; Ridgeline sniper and the new Breakwater LMG legendary. Five more
+  families (Warden revolver, Hornet PDW, Bullhorn auto shotgun, Longhand DMR, Rampart battle rifle) with our own models
+  (Mk2 optic, Mk3 suppressor and bigger magazine) and LOGISTICS unlocks. Base Corvid and heavy rounds open in district 0.
+- `Tools/lo_loot.py` (new): 83 valuables in five tiers and eight themes, rolled per loot spot by its access level; 11 new cargo
+  cases (sell sealed at the van or crack on the workshop, safes take 60 min); blue Armoury Key plus the armoury cage loot spots;
+  Padded Vest (common) and Expedition Pack (legendary). Reference rounds 33-36 in `LAST_OUT_ROBRUN_REFERENCE.md`.
+- C++: item rows get `bCargo` (the van reads it) and `IconName` (the item card icon); blue key barter deal; LMG uses the rifle
+  sounds. Every plain item has a tier, so card colours match `project/loot-tiers.md` (no source checks open).
+- Built (editor target OK), data tables rebuilt (`build_content.py -LORebuildData`; only DT_Items, DT_Objectives and DT_Unlocks
+  changed, no map), 18 new gun meshes built (`build_art.py`), unit tests 18/18 pass. Not yet seen in play.
+- Placed: two more Underworks key rooms off the east wall of the north tunnel (`lo_underworks.add_north_rooms`, tag
+  `LO_KeyRooms2`, runs once): ARMOURY behind a blue door (`SM_LO_KeyDoorBlue`; gun rack and locker spots, ammo cans, cage)
+  and STORE 4 behind a green door (two racks, crate). Corvid Mk2 moved to district 1 and 50% on the armoury rack (the tier
+  list has no source checks left). Map and data rebuilt, rooms checked in running-game shots, unit tests 18/18.
+- Next: render item pictures for the new items; more key rooms downtown.
+
 ## 2026-12-05 late: realistic female tuned to the owner's close-up
 
 - Owner's close-up: white crop tank, orange drawstring shorts, short dark swept hair, matte tan skin.
@@ -797,7 +840,6 @@ Other observations:
 ## Unverified
 
 - Fuller Raven's Gate by hand; the ambient sounds have not been heard by anyone
-- Losing a starter kit on death (code changed, no test for that step)
 - `PlayLocal.ps1` on the new map
 - Masked selling by hand, and the safe-zone damage rule (no test shoots a calm masked player)
 - BLUEFOR against Raider by hand, combat feel
@@ -813,7 +855,7 @@ Other observations:
 - **Test store:** JSON files in `Saved/LastOut/Profiles`. Replace through `ILOProfileStore`.
 - **Test matchmaking:** fixed addresses (`-LOFreshInstance=`, `-LOTravel<Id>=`, `-LOSelf=`). After one player extracts, two players can be
   sent to different Raven's Gate servers.
-- Kit items (Field Dressing Kit, Ration Tins) cannot be used yet, and cannot be sold because they were never extracted.
+- Free kit items (Med Kit, Rations) sell for nothing on purpose; both can be used.
 - Plain PIE has no other servers, so travel and Return as Settler only show a message there.
 - `-game` and `-server` runs log Python and GameFeatureData errors from the editor-only AI toolset plugins. The tests pass with them present.
 
