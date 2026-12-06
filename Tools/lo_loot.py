@@ -169,7 +169,7 @@ def objectives(loot):
         {"Name": "KeyRoomBlue", "DisplayName": "Armoury Cage Door", "RaidSeconds": 3.5, "RestockSeconds": 1050.0, "Loot": []},
         {"Name": "ArmouryRack", "DisplayName": "Armoury Rack", "RaidSeconds": 9.0, "RestockSeconds": 1050.0,
          "Loot": [loot("AmmoHeavy", 30, 60), loot("AmmoShell", 12, 24, 0.6), loot("Latch2", 1, 1, 0.35), loot("Wasp2", 1, 1, 0.3),
-                  loot("Dockhammer2", 1, 1, 0.3), loot("Corvid2", 1, 1, 0.25), loot("Rampart2", 1, 1, 0.2), loot("Longhand2", 1, 1, 0.15), loot("Corvid3", 1, 1, 0.05),
+                  loot("Dockhammer2", 1, 1, 0.3), loot("Corvid2", 1, 1, 0.5), loot("Rampart2", 1, 1, 0.2), loot("Longhand2", 1, 1, 0.15), loot("Corvid3", 1, 1, 0.05),
                   loot("AmmoCrate", 1, 1, 0.3)]},
         {"Name": "ArmouryLocker", "DisplayName": "Armoury Locker", "RaidSeconds": 9.0, "RestockSeconds": 1050.0,
          "Loot": [loot("PlateSet", 1, 2), loot("Armor2", 1, 1, 0.35), loot("Helm2", 1, 1, 0.35), loot("NightScope", 1, 1, 0.3),

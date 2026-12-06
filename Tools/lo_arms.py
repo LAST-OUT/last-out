@@ -339,7 +339,7 @@ def unlocks():
     add("Dockhammer3", "Dockhammer Mk3", f, (2, 4), 4800, ["Dockhammer2"], "Dockhammer3", 1900, district=2)
     add("HeavyRounds", "Heavy rounds", f, (3, 2), 700, ["Wasp1"], "AmmoHeavy", 50, 30)
     add("Corvid1", "Corvid Rifle", f, (3, 3), 1800, ["HeavyRounds"], "Corvid1", 820)
-    add("Corvid2", "Corvid Rifle Mk2", f, (3, 4), 4500, ["Corvid1"], "Corvid2", 2000, district=2)
+    add("Corvid2", "Corvid Rifle Mk2", f, (3, 4), 4500, ["Corvid1"], "Corvid2", 2000, district=1)
     add("Corvid3", "Corvid Rifle Mk3", f, (3, 5), 9000, ["Corvid2"], "Corvid3", 4500, district=3, runs=15)
     add("Ridgeline1", "Ridgeline", f, (4, 4), 4000, ["Corvid1"], "Ridgeline1", 1650, district=2, runs=8)
     add("Ridgeline2", "Ridgeline Mk2", f, (4, 5), 7500, ["Ridgeline1"], "Ridgeline2", 3500, district=3)

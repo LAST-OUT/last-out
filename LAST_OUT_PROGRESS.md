@@ -25,8 +25,11 @@ Last updated: 2026-12-04 (local time)
   sounds. Every plain item has a tier, so card colours match `project/loot-tiers.md` (no source checks open).
 - Built (editor target OK), data tables rebuilt (`build_content.py -LORebuildData`; only DT_Items, DT_Objectives and DT_Unlocks
   changed, no map), 18 new gun meshes built (`build_art.py`), unit tests 18/18 pass. Not yet seen in play.
-- Next: place the armoury cage (blue key) and more key rooms in a map (east tunnel wall in the Underworks is full; needs a new
-  spot and an `SM_LO_KeyDoorBlue`), then render item pictures for the new items.
+- Placed: two more Underworks key rooms off the east wall of the north tunnel (`lo_underworks.add_north_rooms`, tag
+  `LO_KeyRooms2`, runs once): ARMOURY behind a blue door (`SM_LO_KeyDoorBlue`; gun rack and locker spots, ammo cans, cage)
+  and STORE 4 behind a green door (two racks, crate). Corvid Mk2 moved to district 1 and 50% on the armoury rack (the tier
+  list has no source checks left). Map and data rebuilt, rooms checked in running-game shots, unit tests 18/18.
+- Next: render item pictures for the new items; more key rooms downtown.
 
 ## 2026-12-05 late: realistic female tuned to the owner's close-up
 

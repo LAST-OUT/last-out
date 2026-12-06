@@ -16,7 +16,7 @@ the same scale; **(!)** marks an item whose source is two or more tiers away fro
 | Legendary | red | gold-key rooms, very rare rolls, district-3 endgame unlocks |
 
 Access levels: 0 open (shelves, tills, depots, stashes), 1 guarded or locked (back-room safes, stock cages, the
-bunker, Grid Store, signal and server rooms), 2 armed post or green-key room (Post 4, downtown strongroom,
+bunker, Grid Store, signal and server rooms), 2 armed post, green- or blue-key room (Post 4, downtown strongroom, armoury,
 Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key bullion room.
 
 ## Legendary (red): 22
@@ -87,7 +87,7 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Latch P9 Mk3 | `Latch3` | $700 | 2x1 | Epic | found: Strongroom Safe 15%, Strongroom Safe 10%; shop $850 after 2200 rep, district 2 |
 | Reserve Cognac | `Cognac` | $700 | 1x2 | Legendary | found: Back Room Safe 1% |
 | Cut Gemstones | `CutGems` | $650 | 1x1 | Epic | cracked CourierCase 30%; workbench L2 from 1 SignalModule + 1 FieldOptics (unlock, district 2) |
-| Strongroom Key | `KeyPurple` | $600 | 1x1 | Epic | found: Storeroom Locker 12%, Post 4 10%, Armoury Locker 10%, Back Room Safe 6%; cracked FieldSafe 10% |
+| Strongroom Key | `KeyPurple` | $600 | 1x1 | Legendary | found: Storeroom Locker 12%, Post 4 10%, Armoury Locker 10%, Back Room Safe 6%; cracked FieldSafe 10% |
 | Exchange Gold | `GoldBar` | $520 | 2x1 | Epic | found: Bullion Rack 100%, Bullion Rack 100%, Exchange Gold Rack 100%, Exchange Gold Rack 100% +5 more; cracked FieldSafe 30%; cracked from BullionCrate; cracked BullionCrate 50% |
 
 ## Rare (blue): 35
@@ -95,14 +95,14 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Item | Id | Value | Grid | Source | How you get it |
 |---|---|---|---|---|---|
 | Tool Wall Crate | `PlanToolWall` | $750 | 2x2 | Rare | shop $1400 after 2400 rep, district 1 |
-| Weapon Parts Case | `WeaponCase` | $620 | 3x2 | Rare | found: Post 4 30%, Armoury Locker 25% |
+| Weapon Parts Case | `WeaponCase` | $620 | 3x2 | Epic | found: Post 4 30%, Armoury Locker 25% |
 | Cargo Rack Crate | `PlanCargoRack` | $550 | 3x2 | Rare | shop $1000 after 1500 rep, district 1 |
 | Security Fuse T2 | `FuseT2` | $520 | 1x1 | Rare | shop $640 after 1500 rep, district 1 |
 | Electronics Crate | `ElectronicsCrate` | $520 | 2x2 | Rare | found: Stock Cage 20%, Spire Signal Room 15%, Server Room 15% |
 | Liquor Crate | `LiquorCrate` | $460 | 2x2 | Rare | found: Liquor Shelf 8% |
 | Wall Locker Crate | `PlanWallLocker` | $450 | 2x2 | Rare | shop $800 after 1200 rep, district 1 |
-| Night Monocular | `NightScope` | $450 | 1x1 | Rare | found: Armoury Locker 30%, Strongroom Safe 19%, Post 4 15%, Armoury Locker 15% +4 more |
-| Ammo Crate | `AmmoCrate` | $440 | 2x2 | Rare | found: Armoury Rack 30%, Post 4 20%, Bunker Cache 12% |
+| Night Monocular | `NightScope` | $450 | 1x1 | Epic | found: Armoury Locker 30%, Strongroom Safe 19%, Post 4 15%, Armoury Locker 15% +4 more |
+| Ammo Crate | `AmmoCrate` | $440 | 2x2 | Epic | found: Armoury Rack 30%, Post 4 20%, Bunker Cache 12% |
 | Ember Spirit | `EmberSpirit` | $420 | 1x2 | Rare | cracked LiquorCrate 20%; workbench L1 from 4 Rations + 1 FuelCan (unlock, district 1) |
 | Field Hack Tablet | `HackTablet` | $420 | 2x1 | Rare | shop $620 after 1800 rep, district 1 |
 | Yard Plate | `Armor2` | $420 | 2x2 | Rare | found: Armoury Locker 35%; cracked from ArmouryCrate; shop $520 after 1100 rep, district 1 |
@@ -135,7 +135,7 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Item | Id | Value | Grid | Source | How you get it |
 |---|---|---|---|---|---|
 | Rampart Battle Rifle Mk2 | `Rampart2` | $1800 | 4x2 | Rare | found: Armoury Rack 20%; shop $2500 after 5000 rep, district 1 |
-| Corvid Rifle Mk2 | `Corvid2` | $1600 | 4x2 | Rare | found: Armoury Rack 25%, Post 4 6%; cracked ArmouryCrate 30%; cracked AmmoCrate 8%; shop $2000 after 4500 rep, district 2 |
+| Corvid Rifle Mk2 | `Corvid2` | $1600 | 4x2 | Rare | found: Armoury Rack 50%, Post 4 6%; cracked ArmouryCrate 30%; cracked AmmoCrate 8%; shop $2000 after 4500 rep, district 1 |
 | Longhand DMR Mk2 | `Longhand2` | $1500 | 5x1 | Rare | found: Armoury Rack 15%; shop $2100 after 4200 rep, district 1 |
 | Bullhorn Auto Shotgun Mk2 | `Bullhorn2` | $800 | 4x1 | Rare | found: Storeroom Locker 15%; shop $1150 after 2300 rep, district 1 |
 | Hornet PDW Mk2 | `Hornet2` | $700 | 3x1 | Rare | found: Storeroom Shelves 15%; shop $980 after 1960 rep, district 1 |

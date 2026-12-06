@@ -82,7 +82,7 @@ ACCESS = {
     "FreightCage": 0, "FuelDepot": 0, "ColdStore": 0, "ShopTill": 0, "JewellerCase": 0, "PharmacyShelf": 0,
     "LiquorShelf": 0, "TechShelf": 0, "FlatStash": 0, "MarketCashbox": 0,
     "GridStore": 1, "SignalRoom": 1, "BunkerCache": 1, "ExchangeCase": 1, "ShopSafe": 1, "TechStock": 1, "OfficeServer": 1,
-    "MilitaryPost": 2, "OfficeSafe": 2, "UWStoreRack": 2, "UWStoreLocker": 2,
+    "MilitaryPost": 2, "OfficeSafe": 2, "UWStoreRack": 2, "UWStoreLocker": 2, "ArmouryRack": 2, "ArmouryLocker": 2,
     "ExchangeGold": 3, "ExchangeCash": 3, "ExchangeBoxes": 3, "UWStrongBoxes": 3, "UWStrongSafe": 3,
     "UWGoldRack": 4, "UWGoldCash": 4, "UWFuseSafe": 4,
 }
@@ -170,7 +170,7 @@ def main():
              "| Epic | orange | purple-key rooms and the vault heist, rare rolls, district-2 unlocks |",
              "| Legendary | red | gold-key rooms, very rare rolls, district-3 endgame unlocks |", "",
              "Access levels: 0 open (shelves, tills, depots, stashes), 1 guarded or locked (back-room safes, stock cages, the",
-             "bunker, Grid Store, signal and server rooms), 2 armed post or green-key room (Post 4, downtown strongroom,",
+             "bunker, Grid Store, signal and server rooms), 2 armed post, green- or blue-key room (Post 4, downtown strongroom, armoury,",
              "Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key bullion room.", ""]
     mismatch = []
     for r in range(4, -1, -1):

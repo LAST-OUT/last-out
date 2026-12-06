@@ -23,3 +23,5 @@ One consistent icon set across inventory, map, roles, actions and status effects
   LMG legendary), five more gun families, 83 valuables in themed loot lists, 11 new cargo cases with crack recipes, a blue
   Armoury Key, a common vest and a legendary pack. Item tier now sets every card colour; icons come from the item data.
   Built, data tables and 18 gun meshes rebuilt, unit tests 18/18 pass. Key-room placement in a map still to do.
+- 2026-12-05: Armoury (blue key) and Store 4 (green key) rooms placed off the north Underworks tunnel; Corvid Mk2 easier to
+  find. Map and data rebuilt, checked in running-game pictures, unit tests 18/18.
