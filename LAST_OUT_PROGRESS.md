@@ -2,6 +2,18 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-06 (LOOT_Valubles): anti-farm loot data, guard drops, shop price review
+
+- DT_Objectives rebuilt with GAME_SYSTEMS' anti-farm fields on all 31 pooled spots (`lo_loot_pools.anti_farm`):
+  a few weighted picks per search, restock x0.75-1.5, 25% of restocks picked clean, half picks on a repeat raid by
+  the same player within 30 min. Vault and key-room rows are exempt.
+- Guard drop rows `GuardOutpost` and `GuardVault` (kit only: ammo, meds, plates, sometimes a gun or key; ~180 and
+  ~340 a body), with the military pool. Tier check: spots 38, source checks 0.
+- Shop review for UI_INVENTORY: every line 1.6-2.3x value and dearer than the Black Market; tier-2 lines and five
+  missing unlocks fixed in `lo_shops.py` by UI_INVENTORY.
+- Tests: downtown 51/51, unit 11/11. Multiplayer: Sneak 12 failed on the new restock timing until GAME_SYSTEMS
+  turned anti-farm off under test hooks; its full run then passed (Sneak 17/17).
+
 ## 2026-12-05 night (GAME_SYSTEMS): shelves and containers to loot in every island building, two playtest fixes
 
 - Owner: every POI and loot room gets the interaction menu, so players walk into a store front and loot its shelves

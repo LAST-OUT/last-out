@@ -40,3 +40,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   (Tools/lo_isle_dress.py); Command Key outpost booths, searchlights, nests and alarm beacons clear of
   the guard beats (lo_isle_outpost.py); Bravo Town street with six shops (lo_isle_town.py); 808 solid
   furniture pieces in island rooms (lo_isle_rooms.py).
+- 2026-12-06: anti-farm loot data on 31 spots (random picks, restock times and picked-clean restocks,
+  less for repeat raids); guard drop rows GuardOutpost and GuardVault; shop prices checked against loot values.

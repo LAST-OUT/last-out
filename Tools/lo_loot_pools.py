@@ -62,7 +62,24 @@ SPOT_POOLS = {
     # Money
     "JewellerCase": ("vault",), "ExchangeCase": ("vault",), "ExchangeBoxes": ("vault",), "ExchangeCash": ("vault",),
     "ExchangeGold": ("vault",), "UWStrongBoxes": ("vault",), "UWGoldCash": ("vault",),
+    # Guards (GAME_SYSTEMS' ALOGuard rolls these rows when one goes down)
+    "GuardOutpost": ("military",), "GuardVault": ("military",),
 }
+
+# Guard drop rows, added to DT_Objectives by apply(). Kit only: no gold or cash off a body.
+# Access when loot_tiers.ACCESS doesn't list them: outpost guards like an armed post, vault guards like a purple room.
+GUARD_ACCESS = {"GuardOutpost": 2, "GuardVault": 3}
+GUARDS = {
+    "GuardOutpost": ("Outpost Guard", [("AmmoLight", 15, 30, 0.6), ("AmmoHeavy", 10, 20, 0.4), ("MedKit", 1, 1, 0.35),
+                                       ("PlateSet", 1, 1, 0.15), ("Corvid1", 1, 1, 0.12), ("KeyBlue", 1, 1, 0.05)]),
+    "GuardVault": ("Vault Guard", [("AmmoHeavy", 15, 30, 0.6), ("AmmoLight", 15, 30, 0.4), ("MedKit", 1, 2, 0.4),
+                                   ("PlateSet", 1, 1, 0.25), ("Helm2", 1, 1, 0.1), ("Corvid2", 1, 1, 0.1), ("KeyGreen", 1, 1, 0.08)]),
+}
+
+
+def guard_rows(loot):
+    return [{"Name": n, "DisplayName": d, "RaidSeconds": 2.5, "RestockSeconds": 600.0,
+             "Loot": [loot(i, lo, hi, c) for i, lo, hi, c in items]} for n, (d, items) in GUARDS.items()]
 
 # Weight by (item tier - spot access): the same curve as lo_loot.ROLL, plus a floor for things well below the spot.
 # Nothing more than one tier above the spot.
@@ -92,7 +109,7 @@ def values():
 
 def weights(spot):
     """The raw pool for one spot: {item: (min, max, weight)}."""
-    access = ACCESS.get(spot, 1)
+    access = ACCESS.get(spot, GUARD_ACCESS.get(spot, 1))
     out = {}
     for pool in SPOT_POOLS.get(spot, ()):
         for item, tier, low, high in POOLS[pool]:
@@ -132,6 +149,8 @@ def band_floor(chance):
 def apply(rows, loot):
     """Moves up to SHARE of each pooled spot's random value into its shared pool. Guaranteed (chance 1) entries stay;
     other chances drop by SHARE but never below the bottom of their band. The pool gets exactly the value freed."""
+    names = {r["Name"] for r in rows}
+    rows += [r for r in guard_rows(loot) if r["Name"] not in names]
     for row in rows:
         if row["Name"] not in SPOT_POOLS:
             continue

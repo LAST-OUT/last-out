@@ -50,17 +50,17 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 
 | Item | Id | Value | Grid | Source | How you get it |
 |---|---|---|---|---|---|
-| Rampart Battle Rifle Mk3 | `Rampart3` | $3800 | 4x2 | Epic | found: Strongroom Safe 8%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +3 more; shop $5300 after 10600 rep, district 2, 6 runs |
-| Corvid Rifle Mk3 | `Corvid3` | $3600 | 4x2 | Legendary | found: Strongroom Safe 9%, Armoury Rack 4%, Bullion Rack 3%, Post 4 1% +3 more; shop $4500 after 9000 rep, district 3, 15 runs |
-| Longhand DMR Mk3 | `Longhand3` | $3400 | 5x1 | Epic | found: Strongroom Safe 8%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +3 more; shop $4800 after 9600 rep, district 2, 6 runs |
-| Bullhorn Auto Shotgun Mk3 | `Bullhorn3` | $2000 | 4x1 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +3 more; shop $2800 after 5600 rep, district 2, 6 runs |
-| Hornet PDW Mk3 | `Hornet3` | $1800 | 3x1 | Epic | found: Strongroom Safe 9%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +3 more; shop $2500 after 5000 rep, district 2, 6 runs |
-| Armoury Crate | `ArmouryCrate` | $1500 | 3x3 | Legendary | found: Post 4 8%, Bullion Rack 3%, Strongroom Safe 2%, Armoury Locker 1% +3 more |
-| Dockhammer Mk3 | `Dockhammer3` | $1500 | 4x1 | Epic | found: Strongroom Safe 12%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +3 more; shop $1900 after 4800 rep, district 2 |
-| Warden Revolver Mk3 | `Warden3` | $1500 | 2x1 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +3 more; shop $2100 after 4200 rep, district 2, 6 runs |
+| Rampart Battle Rifle Mk3 | `Rampart3` | $3800 | 4x2 | Epic | found: Strongroom Safe 8%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +4 more; shop $5300 after 10600 rep, district 2, 6 runs |
+| Corvid Rifle Mk3 | `Corvid3` | $3600 | 4x2 | Legendary | found: Strongroom Safe 9%, Armoury Rack 4%, Bullion Rack 3%, Post 4 1% +4 more; shop $4500 after 9000 rep, district 3, 15 runs |
+| Longhand DMR Mk3 | `Longhand3` | $3400 | 5x1 | Epic | found: Strongroom Safe 8%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +4 more; shop $4800 after 9600 rep, district 2, 6 runs |
+| Bullhorn Auto Shotgun Mk3 | `Bullhorn3` | $2000 | 4x1 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +4 more; shop $2800 after 5600 rep, district 2, 6 runs |
+| Hornet PDW Mk3 | `Hornet3` | $1800 | 3x1 | Epic | found: Strongroom Safe 9%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +4 more; shop $2500 after 5000 rep, district 2, 6 runs |
+| Armoury Crate | `ArmouryCrate` | $1500 | 3x3 | Legendary | found: Post 4 8%, Bullion Rack 3%, Strongroom Safe 2%, Armoury Locker 1% +4 more |
+| Dockhammer Mk3 | `Dockhammer3` | $1500 | 4x1 | Epic | found: Strongroom Safe 12%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +4 more; shop $1900 after 4800 rep, district 2 |
+| Warden Revolver Mk3 | `Warden3` | $1500 | 2x1 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +4 more; shop $2100 after 4200 rep, district 2, 6 runs |
 | Field Safe | `FieldSafe` | $1350 | 2x2 | Legendary | found: Strongroom Safe 20%, Strongroom Boxes 19%, Deposit Boxes 16%, Bullion Cash Table 13% +5 more |
-| Wasp SMG Mk3 | `Wasp3` | $1300 | 3x1 | Epic | found: Strongroom Safe 12%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +3 more; shop $1600 after 4500 rep, district 2 |
-| Wardbreaker | `Armor3` | $1300 | 2x3 | Epic | found: Post 4 8%, Bullion Rack 3%, Strongroom Safe 2%, Armoury Locker 1% +3 more; cracked ArmouryCrate 20%; shop $1600 after 4000 rep, district 2, 6 runs |
+| Wasp SMG Mk3 | `Wasp3` | $1300 | 3x1 | Epic | found: Strongroom Safe 12%, Bullion Rack 3%, Post 4 1%, Armoury Locker 1% +4 more; shop $1600 after 4500 rep, district 2 |
+| Wardbreaker | `Armor3` | $1300 | 2x3 | Epic | found: Post 4 8%, Bullion Rack 3%, Strongroom Safe 2%, Armoury Locker 1% +4 more; cracked ArmouryCrate 20%; shop $1600 after 4000 rep, district 2, 6 runs |
 | Security Fuse T3 | `FuseT3` | $1250 | 1x2 | Epic | found: Fuse Safe 8%, Storeroom Shelves 0%; shop $1500 after 4600 rep, district 2, 6 runs |
 | Courier Case | `CourierCase` | $1250 | 2x2 | Legendary | found: Deposit Boxes 16%, Bullion Cash Table 13%, Strongroom Boxes 11%, Exchange Gold Rack 10% +5 more |
 | Weapon Safe Crate | `PlanWeaponSafe` | $1200 | 2x3 | Epic | shop $2200 after 4800 rep, district 2, 6 runs |
@@ -71,10 +71,10 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Drone Controller | `DroneController` | $1050 | 2x1 | Legendary | found: Fuse Safe 11%, Storeroom Shelves 2%, Stock Cage 2%, Spire Signal Room 2% +2 more |
 | Sapphire Necklace | `SapphireNecklace` | $1000 | 1x1 | Legendary | found: Bullion Cash Table 12%, Fuse Safe 11%, Strongroom Boxes 10%, Deposit Boxes 8% +3 more |
 | Thermal Scope | `ThermalScope` | $1000 | 2x1 | Legendary | found: Strongroom Safe 11%, Post 4 3%, Armoury Locker 3%, Storeroom Locker 2% +2 more |
-| Shaped Breaching Charge | `BreachCharge` | $950 | 2x1 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +3 more; shop $1500 after 5200 rep, district 2, 6 runs |
+| Shaped Breaching Charge | `BreachCharge` | $950 | 2x1 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +4 more; shop $1500 after 5200 rep, district 2, 6 runs |
 | Chronograph Watch | `Chronograph` | $950 | 1x1 | Legendary | found: Bullion Cash Table 12%, Fuse Safe 11%, Strongroom Boxes 10%, Deposit Boxes 8% +3 more |
 | Signal Jammer | `Jammer` | $950 | 1x1 | Legendary | found: Strongroom Safe 11%, Post 4 3%, Armoury Locker 3%, Storeroom Locker 2% +2 more |
-| Ram Helm | `Helm3` | $900 | 2x2 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +3 more; shop $1150 after 3500 rep, district 2 |
+| Ram Helm | `Helm3` | $900 | 2x2 | Epic | found: Bullion Rack 3%, Strongroom Safe 2%, Post 4 1%, Armoury Locker 1% +4 more; shop $1150 after 3500 rep, district 2 |
 | Diamond Ring | `DiamondRing` | $900 | 1x1 | Legendary | found: Bullion Cash Table 12%, Fuse Safe 11%, Strongroom Boxes 10%, Deposit Boxes 8% +3 more; cracked CourierCase 45% |
 | Gold Idol | `GoldIdol` | $900 | 1x2 | Legendary | found: Bullion Rack 29%, Exchange Gold Rack 23%, Exchange Cash Table 22%, Bullion Cash Table 12% +2 more |
 | Field Microscope | `Microscope` | $900 | 1x2 | Legendary | found: Storeroom Locker 2%, Bunker Cache 1% |
@@ -84,7 +84,7 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Cipher Drive | `CipherDrive` | $800 | 1x1 | Legendary | found: Fuse Safe 11%, Storeroom Shelves 2%, Stock Cage 2%, Spire Signal Room 2% +2 more; cracked FieldSafe 40%; cracked CommandSafe 80% |
 | Amethyst in Case | `AmethystCase` | $800 | 1x1 | Legendary | found: Bullion Cash Table 12%, Fuse Safe 11%, Strongroom Boxes 10%, Deposit Boxes 8% +3 more |
 | Rare Coins | `RareCoins` | $750 | 1x1 | Legendary | found: Bullion Rack 29%, Exchange Gold Rack 23%, Exchange Cash Table 22%, Bullion Cash Table 12% +2 more; cracked FieldSafe 60% |
-| Latch P9 Mk3 | `Latch3` | $700 | 2x1 | Epic | found: Strongroom Safe 12%, Strongroom Safe 9%, Bullion Rack 3%, Post 4 1% +4 more; shop $850 after 2200 rep, district 2 |
+| Latch P9 Mk3 | `Latch3` | $700 | 2x1 | Epic | found: Strongroom Safe 12%, Strongroom Safe 9%, Bullion Rack 3%, Post 4 1% +5 more; shop $850 after 2200 rep, district 2 |
 | Reserve Cognac | `Cognac` | $700 | 1x2 | Legendary | found: Back Room Safe 1% |
 | Cut Gemstones | `CutGems` | $650 | 1x1 | Epic | found: Strongroom Boxes 19%, Deposit Boxes 16%, Bullion Cash Table 13%, Exchange Gold Rack 10% +5 more; cracked CourierCase 30%; workbench L2 from 1 SignalModule + 1 FieldOptics (unlock, district 2) |
 | Strongroom Key | `KeyPurple` | $600 | 1x1 | Legendary | found: Post 4 9%, Storeroom Locker 9%, Armoury Locker 8%, Back Room Safe 5%; cracked FieldSafe 10% |
@@ -95,23 +95,23 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Item | Id | Value | Grid | Source | How you get it |
 |---|---|---|---|---|---|
 | Tool Wall Crate | `PlanToolWall` | $750 | 2x2 | Rare | shop $1400 after 2400 rep, district 1 |
-| Weapon Parts Case | `WeaponCase` | $620 | 3x2 | Epic | found: Post 4 23%, Armoury Locker 20%, Strongroom Safe 3%, Storeroom Locker 2% +4 more |
+| Weapon Parts Case | `WeaponCase` | $620 | 3x2 | Epic | found: Post 4 23%, Armoury Locker 20%, Strongroom Safe 3%, Storeroom Locker 2% +6 more |
 | Cargo Rack Crate | `PlanCargoRack` | $550 | 3x2 | Rare | shop $1000 after 1500 rep, district 1 |
 | Security Fuse T2 | `FuseT2` | $520 | 1x1 | Rare | found: Fuse Safe 5%, Server Room 3%, Spire Signal Room 3%, Stock Cage 2% +2 more; shop $640 after 1500 rep, district 1 |
 | Electronics Crate | `ElectronicsCrate` | $520 | 2x2 | Rare | found: Stock Cage 20%, Spire Signal Room 11%, Server Room 11%, Fuse Safe 5% +2 more |
 | Liquor Crate | `LiquorCrate` | $460 | 2x2 | Rare | found: Strongroom Safe 15%, Liquor Shelf 8%, Back Room Safe 2% |
 | Wall Locker Crate | `PlanWallLocker` | $450 | 2x2 | Rare | shop $800 after 1200 rep, district 1 |
 | Night Monocular | `NightScope` | $450 | 1x1 | Epic | found: Armoury Locker 21%, Strongroom Safe 15%, Post 4 11%, Armoury Locker 9% +4 more |
-| Ammo Crate | `AmmoCrate` | $440 | 2x2 | Epic | found: Armoury Rack 24%, Post 4 20%, Bunker Cache 9%, Strongroom Safe 3% +4 more |
+| Ammo Crate | `AmmoCrate` | $440 | 2x2 | Epic | found: Armoury Rack 24%, Post 4 20%, Bunker Cache 9%, Strongroom Safe 3% +6 more |
 | Ember Spirit | `EmberSpirit` | $420 | 1x2 | Rare | cracked LiquorCrate 20%; workbench L1 from 4 Rations + 1 FuelCan (unlock, district 1) |
 | Field Hack Tablet | `HackTablet` | $420 | 2x1 | Rare | found: Fuse Safe 5%, Server Room 3%, Spire Signal Room 3%, Stock Cage 2% +2 more; shop $620 after 1800 rep, district 1 |
-| Yard Plate | `Armor2` | $420 | 2x2 | Rare | found: Armoury Locker 22%, Strongroom Safe 3%, Post 4 2%, Storeroom Locker 2% +4 more; cracked from ArmouryCrate; shop $520 after 1100 rep, district 1 |
+| Yard Plate | `Armor2` | $420 | 2x2 | Rare | found: Armoury Locker 22%, Strongroom Safe 3%, Post 4 2%, Storeroom Locker 2% +6 more; cracked from ArmouryCrate; shop $520 after 1100 rep, district 1 |
 | Laser Rangefinder | `Rangefinder` | $420 | 1x1 | Epic | found: Strongroom Safe 15%, Post 4 11%, Armoury Locker 9%, Storeroom Locker 8% +3 more |
 | Graphics Card | `GraphicsCard` | $400 | 2x1 | Epic | found: Storeroom Shelves 8%, Stock Cage 6%, Spire Signal Room 5%, Server Room 5% +2 more |
 | Spare Parts Crate | `SparesCrate` | $400 | 2x2 | Rare | found: Storeroom Shelves 20%, Grid Store 10%, Freight Cage 7 8%, Fuse Safe 5% +3 more |
 | Field Laptop | `Laptop` | $380 | 2x1 | Epic | found: Storeroom Shelves 8%, Stock Cage 6%, Spire Signal Room 5%, Server Room 5% +2 more; cracked ElectronicsCrate 35% |
 | Satellite Navigator | `GpsUnit` | $380 | 1x1 | Epic | found: Storeroom Shelves 8%, Stock Cage 6%, Spire Signal Room 5%, Server Room 5% +2 more |
-| Armoury Key | `KeyBlue` | $380 | 1x1 | Epic | found: Post 4 11%, Bunker Cache 8%, Storeroom Locker 8%, Back Room Safe 8% |
+| Armoury Key | `KeyBlue` | $380 | 1x1 | Epic | found: Post 4 11%, Bunker Cache 8%, Storeroom Locker 8%, Back Room Safe 8% +1 more |
 | Pro Camera | `ProCamera` | $360 | 2x1 | Epic | found: Strongroom Safe 15%, Post 4 11%, Armoury Locker 9%, Storeroom Locker 8% +3 more |
 | Surgical Kit | `SurgicalKit` | $360 | 2x1 | Epic | found: Storeroom Locker 8%, Bunker Cache 3%, Cold Store 2%, Pharmacy Shelf 2% |
 | Yard Drill | `Drill` | $350 | 2x1 | Rare | workbench L2 from 2 PartsCrate + 1 PowerCell; shop $480 after 1600 rep, district 1 |
@@ -124,32 +124,32 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Vaccine Case | `VaccineCase` | $300 | 1x1 | Epic | found: Storeroom Locker 8%, Bunker Cache 3%, Cold Store 2%, Pharmacy Shelf 2% |
 | Collector's Knife | `CollectorKnife` | $300 | 2x1 | Epic | found: Strongroom Safe 15%, Post 4 11%, Armoury Locker 9%, Storeroom Locker 8% +3 more |
 | Brass Statuette | `Statuette` | $280 | 1x2 | Epic | found: Strongroom Boxes 13%, Strongroom Safe 10%, Deposit Boxes 9%, Stall Cashbox 2% +2 more |
-| Steel Shell | `Helm2` | $260 | 2x2 | Rare | found: Armoury Locker 22%, Bunker Cache 10%, Strongroom Safe 3%, Post 4 2% +4 more; cracked ArmouryCrate 60%; shop $330 after 900 rep, district 1 |
+| Steel Shell | `Helm2` | $260 | 2x2 | Rare | found: Armoury Locker 22%, Bunker Cache 10%, Vault Guard 8%, Strongroom Safe 3% +6 more; cracked ArmouryCrate 60%; shop $330 after 900 rep, district 1 |
 | Dash Recorder | `DashCam` | $260 | 1x1 | Epic | found: Grid Store 3%, Fuel Depot 2%, Freight Cage 7 2% |
 | Machinist's Multitool | `ProMultitool` | $260 | 1x1 | Epic | found: Strongroom Safe 15%, Post 4 11%, Armoury Locker 9%, Storeroom Locker 8% +3 more |
 | Field Stove | `FieldStove` | $240 | 2x2 | Epic | found: Strongroom Safe 15%, Post 4 11%, Armoury Locker 9%, Storeroom Locker 8% +3 more |
-| Field Optics | `FieldOptics` | $220 | 1x1 | Rare | found: Post 4 100%, Server Room 29%, Stock Cage 25%, Storeroom Locker 21% +6 more; cracked MedicalCargo 25% |
+| Field Optics | `FieldOptics` | $220 | 1x1 | Rare | found: Post 4 100%, Server Room 29%, Stock Cage 25%, Storeroom Locker 21% +8 more; cracked MedicalCargo 25% |
 
 ## Uncommon (green): 45
 
 | Item | Id | Value | Grid | Source | How you get it |
 |---|---|---|---|---|---|
-| Rampart Battle Rifle Mk2 | `Rampart2` | $1800 | 4x2 | Rare | found: Armoury Rack 20%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +5 more; shop $2500 after 5000 rep, district 1 |
-| Corvid Rifle Mk2 | `Corvid2` | $1600 | 4x2 | Rare | found: Armoury Rack 50%, Post 4 4%, Bunker Cache 2%, Armoury Locker 2% +5 more; cracked ArmouryCrate 30%; cracked AmmoCrate 8%; shop $2000 after 4500 rep, district 1 |
-| Longhand DMR Mk2 | `Longhand2` | $1500 | 5x1 | Rare | found: Armoury Rack 11%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +5 more; shop $2100 after 4200 rep, district 1 |
-| Bullhorn Auto Shotgun Mk2 | `Bullhorn2` | $800 | 4x1 | Rare | found: Storeroom Locker 10%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +5 more; shop $1150 after 2300 rep, district 1 |
-| Hornet PDW Mk2 | `Hornet2` | $700 | 3x1 | Rare | found: Storeroom Shelves 10%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +5 more; shop $980 after 1960 rep, district 1 |
-| Dockhammer Mk2 | `Dockhammer2` | $560 | 4x1 | Rare | found: Armoury Rack 24%, Storeroom Locker 21%, Post 4 3%, Bunker Cache 2% +5 more; cracked AmmoCrate 12%; shop $700 after 1500 rep, district 1 |
-| Warden Revolver Mk2 | `Warden2` | $520 | 2x1 | Rare | found: Storeroom Shelves 10%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +5 more; shop $740 after 1480 rep, district 1 |
-| Wasp SMG Mk2 | `Wasp2` | $480 | 3x1 | Rare | found: Armoury Rack 24%, Storeroom Shelves 20%, Bunker Cache 9%, Post 4 3% +5 more; cracked WeaponCase 25%; shop $600 after 1300 rep, district 1 |
+| Rampart Battle Rifle Mk2 | `Rampart2` | $1800 | 4x2 | Rare | found: Armoury Rack 20%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +6 more; shop $2500 after 5000 rep, district 1 |
+| Corvid Rifle Mk2 | `Corvid2` | $1600 | 4x2 | Rare | found: Armoury Rack 50%, Vault Guard 8%, Post 4 4%, Bunker Cache 2% +7 more; cracked ArmouryCrate 30%; cracked AmmoCrate 8%; shop $2000 after 4500 rep, district 1 |
+| Longhand DMR Mk2 | `Longhand2` | $1500 | 5x1 | Rare | found: Armoury Rack 11%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +6 more; shop $2100 after 4200 rep, district 1 |
+| Bullhorn Auto Shotgun Mk2 | `Bullhorn2` | $800 | 4x1 | Rare | found: Storeroom Locker 10%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +6 more; shop $1150 after 2300 rep, district 1 |
+| Hornet PDW Mk2 | `Hornet2` | $700 | 3x1 | Rare | found: Storeroom Shelves 10%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +6 more; shop $980 after 1960 rep, district 1 |
+| Dockhammer Mk2 | `Dockhammer2` | $560 | 4x1 | Rare | found: Armoury Rack 24%, Storeroom Locker 21%, Post 4 3%, Bunker Cache 2% +6 more; cracked AmmoCrate 12%; shop $700 after 1500 rep, district 1 |
+| Warden Revolver Mk2 | `Warden2` | $520 | 2x1 | Rare | found: Storeroom Shelves 10%, Post 4 3%, Bunker Cache 2%, Armoury Locker 2% +6 more; shop $740 after 1480 rep, district 1 |
+| Wasp SMG Mk2 | `Wasp2` | $480 | 3x1 | Rare | found: Armoury Rack 24%, Storeroom Shelves 20%, Bunker Cache 9%, Post 4 3% +6 more; cracked WeaponCase 25%; shop $600 after 1300 rep, district 1 |
 | Workbench Crate | `PlanWorkbench` | $400 | 2x2 | Uncommon | shop $650 after 700 rep |
 | Grid Power Cell | `PowerCell` | $320 | 2x2 | Uncommon | found: Storeroom Shelves 100%, Grid Store 100%, Grid Store 52%, Stock Cage 50% +7 more; cracked SparesCrate 50% |
-| Plate Set | `PlateSet` | $300 | 2x2 | Uncommon | found: Armoury Locker 100%, Bunker Cache 27%, Storeroom Locker 26%, Post 4 25% +5 more; cracked MedicalCargo 50%; cracked ArmouryCrate 100%; workbench L2 from 2 PartsCrate; shop $380 after 600 rep |
+| Plate Set | `PlateSet` | $300 | 2x2 | Uncommon | found: Armoury Locker 100%, Bunker Cache 27%, Storeroom Locker 26%, Post 4 25% +7 more; cracked MedicalCargo 50%; cracked ArmouryCrate 100%; workbench L2 from 2 PartsCrate; shop $380 after 600 rep |
 | Sealed Cash Duffel | `CashDuffel` | $280 | 2x2 | Rare | found: Back Room Safe 22%, Exchange Cash Table 20%, Strongroom Safe 19%, Strongroom Boxes 14% +12 more |
 | Signal Module | `SignalModule` | $260 | 2x1 | Common | found: Stock Cage 100%, Spire Signal Room 100%, Server Room 100%, Electronics Shelf 57% +6 more; cracked from ElectronicsCrate |
 | Medical Cargo Case | `MedicalCargo` | $260 | 2x2 | Rare | found: Bunker Cache 24%, Pharmacy Shelf 12%, Cold Store 5%, Armoury Locker 2% +1 more |
-| Locked Footlocker | `Footlocker` | $240 | 2x2 | Rare | found: Storeroom Locker 20%, Freight Cage 7 8%, Grid Store 7%, Post 4 3% +7 more |
-| Latch P9 Mk2 | `Latch2` | $220 | 2x1 | Uncommon | found: Armoury Rack 27%, Storeroom Shelves 21%, Post 4 3%, Bunker Cache 2% +5 more; cracked WeaponCase 40%; shop $280 after 600 rep |
+| Locked Footlocker | `Footlocker` | $240 | 2x2 | Rare | found: Storeroom Locker 20%, Freight Cage 7 8%, Grid Store 7%, Post 4 3% +8 more |
+| Latch P9 Mk2 | `Latch2` | $220 | 2x1 | Uncommon | found: Armoury Rack 27%, Storeroom Shelves 21%, Post 4 3%, Bunker Cache 2% +6 more; cracked WeaponCase 40%; shop $280 after 600 rep |
 | Security Fuse T1 | `FuseT1` | $200 | 1x1 | Uncommon | found: Server Room 12%, Spire Signal Room 10%, Stock Cage 7%, Grid Store 7% +3 more; shop $240 after 400 rep |
 | Ration Crate | `RationCrate` | $200 | 2x2 | Uncommon | found: Freight Cage 7 20%, Strongroom Safe 19%, Cold Store 12%, Back Room Safe 8% +8 more |
 | Lock Decoder | `Decoder` | $180 | 1x1 | Common | found: Server Room 12%, Spire Signal Room 10%, Stock Cage 7%, Grid Store 7% +3 more; workbench L1 from 2 Wire + 1 PartsCrate; shop $260 after 500 rep |
@@ -159,7 +159,7 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Comms Headset | `Headset` | $170 | 2x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +2 more; cracked ElectronicsCrate 80% |
 | Handheld Console | `Console` | $160 | 2x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +2 more |
 | Field Binoculars | `Binoculars` | $160 | 2x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
-| Storeroom Key | `KeyGreen` | $150 | 1x1 | Rare | found: Grid Store 21%, Back Room Safe 12%, Storeroom Shelves 8%, Stash 5% |
+| Storeroom Key | `KeyGreen` | $150 | 1x1 | Rare | found: Grid Store 21%, Back Room Safe 12%, Storeroom Shelves 8%, Vault Guard 8% +1 more |
 | Antibiotics | `Antibiotics` | $150 | 1x1 | Rare | found: Bunker Cache 12%, Storeroom Locker 9%, Cold Store 9%, Pharmacy Shelf 9% |
 | Car Stereo | `CarStereo` | $150 | 2x1 | Rare | found: Grid Store 11%, Fuel Depot 8%, Freight Cage 7 8% |
 | Smartphone | `Smartphone` | $140 | 1x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +2 more |
@@ -170,7 +170,7 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Silver Earrings | `SilverEarrings` | $130 | 1x1 | Rare | found: Exchange Jewellers 22%, Strongroom Safe 12%, Back Room Safe 12%, Jeweller's Case 8% +1 more |
 | Perfume | `Perfume` | $120 | 1x1 | Rare | found: Exchange Jewellers 22%, Strongroom Safe 12%, Back Room Safe 12%, Jeweller's Case 8% +1 more |
 | Pocket Multitool | `Multitool` | $120 | 1x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
-| Canvas Rig | `Armor1` | $110 | 2x2 | Uncommon | found: Post 4 3%, Bunker Cache 2%, Armoury Locker 2%, Storeroom Locker 2% +5 more; shop $140 after 200 rep |
+| Canvas Rig | `Armor1` | $110 | 2x2 | Uncommon | found: Post 4 3%, Bunker Cache 2%, Armoury Locker 2%, Storeroom Locker 2% +6 more; shop $140 after 200 rep |
 | Bottle of Rye | `RyeBottle` | $110 | 1x2 | Rare | found: Back Room Safe 12%, Liquor Shelf 9%, Till 4%; cracked from LiquorCrate |
 | Gun Cleaning Kit | `CleaningKit` | $110 | 2x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
 | Carved Figure | `CarvedFigure` | $110 | 1x1 | Rare | found: Strongroom Safe 12%, Stall Cashbox 8%, Stash 5%, Till 4% |
@@ -178,32 +178,32 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Trading Cards | `TradingCards` | $100 | 1x1 | Rare | found: Strongroom Safe 12%, Stall Cashbox 8%, Stash 5%, Till 4% |
 | Comic Collection | `Comics` | $95 | 1x1 | Rare | found: Strongroom Safe 12%, Stall Cashbox 8%, Stash 5%, Till 4% |
 | Gun Oil | `GunOil` | $90 | 1x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
-| Bump Cap | `Helm1` | $60 | 2x2 | Uncommon | found: Post 4 3%, Bunker Cache 2%, Armoury Locker 2%, Storeroom Locker 2% +5 more; shop $80 after 120 rep |
+| Bump Cap | `Helm1` | $60 | 2x2 | Uncommon | found: Post 4 3%, Bunker Cache 2%, Armoury Locker 2%, Storeroom Locker 2% +6 more; shop $80 after 120 rep |
 
 ## Common (grey): 37
 
 | Item | Id | Value | Grid | Source | How you get it |
 |---|---|---|---|---|---|
-| Rampart Battle Rifle | `Rampart1` | $720 | 4x2 | Uncommon | found: Post 4 9%, Bunker Cache 3%, Freight Cage 7 2%, Armoury Locker 1% +5 more; shop $1000 after 2000 rep |
-| Corvid Rifle | `Corvid1` | $650 | 4x2 | Uncommon | found: Post 4 20%, Post 4 9%, Bunker Cache 3%, Freight Cage 7 2% +6 more; cracked WeaponCase 15%; shop $820 after 1800 rep |
-| Longhand DMR | `Longhand1` | $600 | 5x1 | Uncommon | found: Post 4 9%, Bunker Cache 3%, Freight Cage 7 2%, Armoury Locker 1% +5 more; shop $850 after 1700 rep |
-| Bullhorn Auto Shotgun | `Bullhorn1` | $300 | 4x1 | Uncommon | found: Bunker Cache 8%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +5 more; shop $420 after 840 rep |
+| Rampart Battle Rifle | `Rampart1` | $720 | 4x2 | Uncommon | found: Post 4 9%, Bunker Cache 3%, Freight Cage 7 2%, Armoury Locker 1% +6 more; shop $1000 after 2000 rep |
+| Corvid Rifle | `Corvid1` | $650 | 4x2 | Uncommon | found: Post 4 20%, Outpost Guard 9%, Post 4 9%, Bunker Cache 3% +7 more; cracked WeaponCase 15%; shop $820 after 1800 rep |
+| Longhand DMR | `Longhand1` | $600 | 5x1 | Uncommon | found: Post 4 9%, Bunker Cache 3%, Freight Cage 7 2%, Armoury Locker 1% +6 more; shop $850 after 1700 rep |
+| Bullhorn Auto Shotgun | `Bullhorn1` | $300 | 4x1 | Uncommon | found: Bunker Cache 8%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +6 more; shop $420 after 840 rep |
 | Trade Goods | `TradeGoods` | $260 | 2x2 | Common | found: Liquor Shelf 100%, Liquor Shelf 23%, Back Room Safe 11%, Strongroom Safe 11% +3 more; workbench L1 from 1 FuelCan + 1 Wire |
-| Hornet PDW | `Hornet1` | $240 | 3x1 | Uncommon | found: Bunker Cache 10%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +5 more; shop $340 after 680 rep |
+| Hornet PDW | `Hornet1` | $240 | 3x1 | Uncommon | found: Bunker Cache 10%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +6 more; shop $340 after 680 rep |
 | Bundled Notes | `CashBrick` | $210 | 1x1 | Common | found: Strongroom Safe 100%, Strongroom Boxes 100%, Bullion Cash Table 100%, Till 100% +14 more; cracked from CashDuffel; cracked CashDuffel 60%; cracked from FieldSafe |
-| Dockhammer | `Dockhammer1` | $190 | 4x1 | Uncommon | found: Bunker Cache 21%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +5 more; shop $250 after 500 rep |
-| Warden Revolver | `Warden1` | $180 | 2x1 | Uncommon | found: Back Room Safe 11%, Strongroom Safe 11%, Stall Cashbox 10%, Stash 8% +11 more; shop $260 after 520 rep |
-| Wasp SMG | `Wasp1` | $160 | 3x1 | Uncommon | found: Stash 8%, Bunker Cache 3%, Freight Cage 7 2%, Post 4 2% +6 more; shop $210 after 400 rep |
+| Dockhammer | `Dockhammer1` | $190 | 4x1 | Uncommon | found: Bunker Cache 21%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +6 more; shop $250 after 500 rep |
+| Warden Revolver | `Warden1` | $180 | 2x1 | Uncommon | found: Back Room Safe 11%, Strongroom Safe 11%, Stall Cashbox 10%, Stash 8% +12 more; shop $260 after 520 rep |
+| Wasp SMG | `Wasp1` | $160 | 3x1 | Uncommon | found: Stash 8%, Bunker Cache 3%, Freight Cage 7 2%, Post 4 2% +7 more; shop $210 after 400 rep |
 | Machine Parts | `PartsCrate` | $140 | 2x2 | Common | found: Freight Cage 7 100%, Storeroom Shelves 50%, Grid Store 9%, Fuel Depot 4%; cracked from WeaponCase; cracked from SparesCrate |
 | Field Pack | `FieldPack` | $90 | 2x2 | Uncommon | found: Bunker Cache 22%, Freight Cage 7 21%, Cold Store 16%, Pharmacy Shelf 12% +2 more; shop $130 after 150 rep |
 | Fuel Can | `FuelCan` | $80 | 1x2 | Common | found: Fuel Depot 100%, Fuel Depot 100%, Grid Store 9%, Freight Cage 7 2% |
-| Latch P9 | `Latch1` | $70 | 2x1 | Uncommon | found: Back Room Safe 22%, Stash 20%, Strongroom Safe 11%, Stall Cashbox 10% +11 more; cracked Footlocker 30%; shop $90 after 150 rep |
+| Latch P9 | `Latch1` | $70 | 2x1 | Uncommon | found: Back Room Safe 22%, Stash 20%, Strongroom Safe 11%, Stall Cashbox 10% +12 more; cracked Footlocker 30%; shop $90 after 150 rep |
 | Copper Spool | `Wire` | $60 | 2x1 | Common | found: Storeroom Shelves 100%, Electronics Shelf 100%, Grid Store 100%, Freight Cage 7 100% +5 more; cracked SparesCrate 100% |
 | Paste Jewellery | `PasteJewels` | $60 | 1x1 | Uncommon | found: Exchange Jewellers 26%, Jeweller's Case 23%, Stash 21%, Back Room Safe 20% |
 | Painkillers | `Painkillers` | $55 | 1x1 | Uncommon | found: Cold Store 28%, Pharmacy Shelf 28%, Bunker Cache 21% |
-| Padded Vest | `Armor0` | $50 | 2x2 | Uncommon | found: Stash 13%, Back Room Safe 11%, Strongroom Safe 11%, Stall Cashbox 10% +11 more; shop $70 after 80 rep |
+| Padded Vest | `Armor0` | $50 | 2x2 | Uncommon | found: Stash 13%, Back Room Safe 11%, Strongroom Safe 11%, Stall Cashbox 10% +12 more; shop $70 after 80 rep |
 | Old Coins | `OldCoins` | $50 | 1x1 | Uncommon | found: Exchange Jewellers 26%, Jeweller's Case 23%, Stash 21%, Back Room Safe 20% |
-| Field Dressing Kit | `MedKit` | $45 | 1x1 | Common | found: Storeroom Locker 100%, Pharmacy Shelf 100%, Cold Store 100%, Bunker Cache 100% +14 more; cracked from MedicalCargo; cracked RationCrate 60%; workbench L1 from 3 Rations; shop $60 after 80 rep |
+| Field Dressing Kit | `MedKit` | $45 | 1x1 | Common | found: Storeroom Locker 100%, Pharmacy Shelf 100%, Cold Store 100%, Bunker Cache 100% +16 more; cracked from MedicalCargo; cracked RationCrate 60%; workbench L1 from 3 Rations; shop $60 after 80 rep |
 | Battery Pack | `BatteryPack` | $45 | 1x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +1 more; cracked ElectronicsCrate 100% |
 | Cigarette Carton | `CigCarton` | $40 | 1x1 | Uncommon | found: Liquor Shelf 25%, Till 20%, Back Room Safe 20%; cracked RationCrate 50% |
 | Spent Brass | `ScrapBrass` | $35 | 1x1 | Uncommon | found: Fuel Depot 24%, Freight Cage 7 22%, Grid Store 14%; cracked SparesCrate 80% |
@@ -218,9 +218,9 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Ration Tins | `Rations` | $15 | 1x1 | Common | found: Cold Store 100%, Bunker Cache 100%, Stall Cashbox 52%, Freight Cage 7 51% +8 more; cracked MedicalCargo 100%; cracked from RationCrate |
 | Dead Radio | `DeadRadio` | $15 | 1x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +1 more |
 | Paperback Novel | `Paperback` | $15 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20% |
-| Shells | `AmmoShell` | $3 | 1x1 | Common | found: Armoury Rack 54%, Bunker Cache 3%, Freight Cage 7 2%, Post 4 2% +5 more; cracked AmmoCrate 80%; shop $30 after 120 rep |
-| Heavy rounds | `AmmoHeavy` | $2 | 1x1 | Common | found: Armoury Rack 100%, Post 4 53%, Bunker Cache 3%, Freight Cage 7 2% +5 more; cracked WeaponCase 100%; cracked from AmmoCrate; workbench L2 from 1 Wire + 1 PartsCrate (unlock, district 2); shop $50 after 700 rep |
-| Light rounds | `AmmoLight` | $1 | 1x1 | Common | found: Bunker Cache 52%, Storeroom Shelves 50%, Stash 26%, Back Room Safe 11% +11 more; cracked Footlocker 60%; cracked AmmoCrate 100%; workbench L1 from 1 Wire (unlock, district 1); shop $20 after 50 rep |
+| Shells | `AmmoShell` | $3 | 1x1 | Common | found: Armoury Rack 54%, Bunker Cache 3%, Freight Cage 7 2%, Post 4 2% +6 more; cracked AmmoCrate 80%; shop $30 after 120 rep |
+| Heavy rounds | `AmmoHeavy` | $2 | 1x1 | Common | found: Armoury Rack 100%, Post 4 53%, Vault Guard 52%, Outpost Guard 30% +7 more; cracked WeaponCase 100%; cracked from AmmoCrate; workbench L2 from 1 Wire + 1 PartsCrate (unlock, district 2); shop $50 after 700 rep |
+| Light rounds | `AmmoLight` | $1 | 1x1 | Common | found: Outpost Guard 54%, Bunker Cache 52%, Storeroom Shelves 50%, Vault Guard 28% +13 more; cracked Footlocker 60%; cracked AmmoCrate 100%; workbench L1 from 1 Wire (unlock, district 1); shop $20 after 50 rep |
 
 ## Not loot
 
