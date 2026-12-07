@@ -36,3 +36,7 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   value-neutral, loot tier checks still 0.
 - 2026-12-05: shelves, counters and containers to loot in every walk-in island building (Tools/lo_loot_spots.py,
   2075 spots, sent only to nearby players); loot prompts show the spot's name over the action.
+- 2026-12-06: island dressing: North Woods forest, Boat Exfil deck and boat, Convoy Exfil trucks
+  (Tools/lo_isle_dress.py); Command Key outpost booths, searchlights, nests and alarm beacons clear of
+  the guard beats (lo_isle_outpost.py); Bravo Town street with six shops (lo_isle_town.py); 808 solid
+  furniture pieces in island rooms (lo_isle_rooms.py).

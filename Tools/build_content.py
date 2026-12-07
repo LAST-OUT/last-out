@@ -27,6 +27,10 @@ import lo_infra
 import lo_islands
 import lo_isle_loot
 import lo_loot_spots
+import lo_isle_dress
+import lo_isle_outpost
+import lo_isle_rooms
+import lo_isle_town
 import lo_sellspots
 import lo_exchange
 import lo_gate_districts
@@ -457,6 +461,7 @@ class MapBuilder:
         taken = list(keep)
         for a in self.actors.get_all_level_actors():
             if isinstance(a, (unreal.StaticMeshActor, unreal.LOInteractableActor, unreal.PlayerStart)) and not a.actor_has_tag("Dirt"):
+        return a
                 at, half = a.get_actor_bounds(False)
                 if at.z - half.z < 150 and at.z + half.z > -20 and half.x > 1:
                     taken.append((at.x - half.x - 25, at.x + half.x + 25, at.y - half.y - 25, at.y + half.y + 25))
@@ -861,3 +866,7 @@ add_city(materials, blueprints, MAP, lo_islands.add_islands)
 add_city(materials, blueprints, MAP, lo_isle_loot.add_loot)
 add_city(materials, blueprints, MAP, lo_loot_spots.add_spots)
 log("DONE")
+add_city(materials, blueprints, MAP, lo_isle_dress.add_dress)  # exit scenery
+add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key guard posts
+add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
+add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
