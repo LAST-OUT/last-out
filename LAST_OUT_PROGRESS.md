@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-07 (LOOT_Valubles): outpost loot behind the Command Key guards
+
+- `lo_isle_loot.add_outpost_loot` (tag LO_IsleOutpostLoot1): 6 spots, one behind each of six sandbag nests
+  on the Command Key patrol roads, on the side away from the beat, alternating crate (BunkerCache) and gun rack
+  (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
+- Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
+
 ## 2026-12-06 (UI_INVENTORY): street shops, interactive map, loot window, alarm banners, crosshair
 
 - **Shops:** `ALOShopCounter` (World/LOShopCounter) opens a SHOP page with its own stock table (`DT_Shops`, built

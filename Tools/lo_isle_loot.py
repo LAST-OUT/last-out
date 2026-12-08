@@ -161,6 +161,56 @@ def yards(b):
     spot(b, "IsleGasFuel", "FuelDepot", "SM_LO_StorageRack", 10000 - 1400, 22500 + 700, 0, 0)
 
 
+OUTPOST_TAG = "LO_IsleOutpostLoot1"
+OUTPOST_SPOTS = (("BunkerCache", "SM_LO_Crate"), ("MilitaryPost", "SM_LO_GunRack"))
+OUTPOST_MAX = 6
+
+
+def add_outpost_loot(b):
+    """After lo_isle_outpost: a crate or gun rack behind each Command Key sandbag nest, on the side away from the
+    guards' patrol road, so raiding it means getting past them (owner's TODO, 2026-12-06). Bump OUTPOST_TAG to redo."""
+    import math
+    import lo_isle_outpost as op
+    from lo_isle_dress import Blocked
+    everything = list(b.actors.get_all_level_actors())
+    if any(a.actor_has_tag(OUTPOST_TAG) for a in everything) or not any(a.actor_has_tag(op.TAG) for a in everything):
+        return False
+    for a in everything:
+        if str(a.get_folder_path()) == F and a.get_actor_label().startswith("IsleOutpost"):
+            b.actors.destroy_actor(a)
+    nests = sorted((a for a in everything if str(a.get_folder_path()) == op.F + "/Nests"), key=lambda a: a.get_actor_label())
+    blocked = Blocked(b, ((op.CX, op.CY),), reach=17000)
+    placed = 0
+    for n in nests:
+        if placed >= OUTPOST_MAX:
+            break
+        p = n.get_actor_location()
+        # nearest point on any patrol beat; the spot goes further out along that line, its front facing away
+        best = None
+        for (ax, ay), (bx, by) in op.BEATS:
+            dx, dy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy)))
+            qx, qy = ax + t * dx, ay + t * dy
+            d = math.hypot(p.x - qx, p.y - qy)
+            if best is None or d < best[0]:
+                best = (d, qx, qy)
+        d, qx, qy = best
+        ux, uy = (p.x - qx) / max(d, 1.0), (p.y - qy) / max(d, 1.0)
+        for off in (320, 450, 600):
+            x, y = p.x + ux * off, p.y + uy * off
+            fx, fy = x + ux * 180, y + uy * 180  # clear ground in front of it
+            if (blocked.free(x, y, 90) and blocked.free(fx, fy, 60) and op.off_beats(x, y, 90)
+                    and isl.in_octo(x, y, (op.WX0, op.WX1, op.WY0, op.WY1, op.WC), 400)):
+                objective, art = OUTPOST_SPOTS[placed % len(OUTPOST_SPOTS)]
+                spot(b, "IsleOutpost{}_{}".format(placed + 1, objective), objective, art, x, y, 0, math.degrees(math.atan2(uy, ux)))
+                blocked.take(x, y, 90)
+                placed += 1
+                break
+    b.box(0, 0, -3230, 10, 10, 10, "Concrete", "Backdrop", solid=False).tags = [OUTPOST_TAG]
+    log("isle outpost loot: {} spots by {} nests".format(placed, len(nests)))
+    return True
+
+
 def add_loot(b):
     """After lo_islands. Returns False when it is already there or the islands are missing."""
     everything = list(b.actors.get_all_level_actors())

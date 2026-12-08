@@ -45,3 +45,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
 - 2026-12-06: shoulder aim and sights, crouch, no fire while sprinting or airborne; 12 guards at the
   Command Key outpost and bunker; building alarms (server-wide for vaults and the data center); trunk
   cargo case limits. Multiplayer 579/579 + Sentry 18/18, downtown 51/51, unit 21/21.
+- 2026-12-07: outpost loot: six crates and gun racks behind the Command Key sandbag nests, past the
+  guard beats (lo_isle_loot.add_outpost_loot).

@@ -875,6 +875,7 @@ add_city(materials, blueprints, MAP, lo_loot_spots.add_spots)
 add_city(materials, blueprints, MAP, lo_hubs.add_hubs)
 add_city(materials, blueprints, MAP, lo_isle_dress.add_dress)  # exit scenery
 add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key guard posts
+add_city(materials, blueprints, MAP, lo_isle_loot.add_outpost_loot)  # crates and racks behind the outpost nests
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")
