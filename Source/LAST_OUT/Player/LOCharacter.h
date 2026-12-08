@@ -84,6 +84,27 @@ public:
 	void SetSprinting(bool bSprint);
 	void TryFire(const FVector& AimPoint);
 
+	/** Right mouse: over-the-shoulder aim. The owner sets it locally; the server learns it for the shot spread. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") bool bAiming = false;
+	/** First person down the gun's sights (the gun mesh's "Sight" socket). Only while aiming. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") bool bSights = false;
+	bool IsAiming() const { return bAiming; }
+	bool IsUsingSights() const { return bSights; }
+	/** Multiplies the weapon's spread for movement, crouch, aim and sights. The server's shot and the HUD cone use it. */
+	float GetSpreadScale() const;
+	/** Sprinting or off the ground (riders excepted): the gun is down and cannot fire. */
+	bool CanShootNow() const;
+	bool IsSprinting() const;
+	void SetAim(bool bAim);
+	void ToggleSights();
+	void ToggleCrouch();
+	/** Field of view from the player's settings; aiming narrows it from here. */
+	void SetBaseFov(float Fov) { BaseFov = Fov; }
+	/** Client: tracer, muzzle flash and sound of one shot from this shooter's gun. Players and guards use it. */
+	static void ShowShot(AActor* Shooter, ULOBodyComponent* Body, const FVector& From, const FVector& To);
+	/** Socket on each gun mesh: the eye point for aiming down the sights. */
+	static const FName SightSocket;
+
 	UPROPERTY(ReplicatedUsing = OnRep_Vehicle, BlueprintReadOnly, Category = "Last Out") TObjectPtr<class ALOVehicle> Vehicle;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") uint8 VehicleSeat = 0;
 	/** Server. Null gets out. */
@@ -114,6 +135,13 @@ public:
 
 private:
 	UFUNCTION(Server, Reliable) void ServerSetSprinting(bool bSprint);
+	UFUNCTION(Server, Reliable) void ServerSetAim(bool bAim, bool bSightsOn);
+	bool CanAim() const;
+	void ApplySpeed();
+	void TickCamera(float DeltaSeconds);
+	bool bSprintHeld = false;
+	float SightsBlend = 0.f;
+	float BaseFov = 90.f;
 	UFUNCTION(Server, Reliable) void ServerFire(FVector_NetQuantize AimPoint);
 	UFUNCTION(NetMulticast, Unreliable) void MulticastShot(FVector_NetQuantize From, FVector_NetQuantize To);
 	UFUNCTION(NetMulticast, Unreliable) void MulticastReload(float Seconds);

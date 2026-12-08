@@ -27,6 +27,9 @@
 #include "World/LOCashPile.h"
 #include "World/LOBase.h"
 #include "World/LOInfra.h"
+#include "World/LORoadblock.h"
+#include "World/LOShopCounter.h"
+#include "Game/LOShops.h"
 
 static const FLinearColor Amber(0.80f, 0.56f, 0.06f);
 static const FLinearColor Panel(0.008f, 0.01f, 0.006f, 0.7f);
@@ -35,6 +38,11 @@ static const FLinearColor Cyan(0.3f, 0.85f, 0.75f);
 static const FLinearColor Dim(0.55f, 0.56f, 0.5f);
 static const FLinearColor HudInk(0.92f, 0.9f, 0.84f);
 static const FLinearColor Hot(0.9f, 0.18f, 0.06f);
+static const FLinearColor ExitGreen(0.3f, 0.9f, 0.3f);
+/** A ringing alarm. */
+static const FLinearColor AlarmRed(1.f, 0.18f, 0.1f);
+/** Your own map waypoint. */
+static const FLinearColor WaypointColor(1.f, 0.82f, 0.25f);
 static constexpr float MapSpan = 16000.f;
 static constexpr float MapView = 9000.f;
 
@@ -158,9 +166,43 @@ void ALOHUD::DrawHUD()
 		Box(Amber, W * 0.5f - TextW * 0.5f - 22.f * U, Y - 3.f * U, 4.f * U, 32.f * U);
 		Put(Text, HudInk, W * 0.5f, Y, 19.f, 0.5f, 1);
 	}
+	// Alarms: a flashing red strip each, under the notices. Server-wide ones say so.
+	{
+		const double Real = FPlatformTime::Seconds();
+		const bool bFlash = FMath::Fmod(Real, 0.8) < 0.5;
+		float Y = 120.f * U + PC->Messages.Num() * 38.f * U + 4.f * U;
+		const APawn* Me = GetOwningPawn();
+		for (const TPair<FGuid, TPair<double, FLOAlarm>>& Pair : PC->Alarms)
+		{
+			const FLOAlarm& Alarm = Pair.Value.Value;
+			if (Alarm.Seconds > 0.f && Real - Pair.Value.Key > Alarm.Seconds)
+			{
+				continue;
+			}
+			FString Text = (Alarm.bServerWide ? TEXT("SERVER ALERT  //  ") : TEXT("ALARM  //  ")) + Alarm.Title.ToString().ToUpper();
+			if (!Alarm.Place.IsEmpty())
+			{
+				Text += TEXT("  //  ") + Alarm.Place.ToString().ToUpper();
+			}
+			if (Me)
+			{
+				Text += FString::Printf(TEXT("  %dM"), FMath::RoundToInt(FVector::Dist(Alarm.Location, Me->GetActorLocation()) / 100.0));
+			}
+			const float TextW = Put(Text, FLinearColor::Transparent, -10000.f, 0.f, 20.f, 0.f, 1);
+			const FLinearColor Fill = bFlash ? FLinearColor(0.55f, 0.04f, 0.02f, 0.88f) : FLinearColor(0.22f, 0.02f, 0.01f, 0.85f);
+			Slant(Fill, W * 0.5f - TextW * 0.5f - 52.f * U, Y - 3.f * U, TextW + 92.f * U, 34.f * U, 8.f * U);
+			Icon(Alarm.bServerWide ? FName("Radio") : FName("Drill"), W * 0.5f - TextW * 0.5f - 38.f * U, Y + 1.f * U, 24.f * U, HudInk);
+			Put(Text, HudInk, W * 0.5f + 8.f * U, Y, 20.f, 0.5f, 1);
+			Y += 40.f * U;
+		}
+	}
 	if (Character && !Character->IsDead())
 	{
 		const FVector Here = Character->GetActorLocation();
+		if (bWaypoint && FVector::Dist2D(Here, Waypoint) < 1500.0)
+		{
+			bWaypoint = false; // Reached.
+		}
 		DrawMinimap(PC, PS, Here);
 		DrawCompass(PC, PS, Here);
 		DrawObjective(PC, Character);
@@ -212,6 +254,12 @@ bool ALOHUD::GetMapMark(const AActor* Place, const ALOPlayerState* PS, FLOMapMar
 			: Id == TEXT("FreightCage") ? FName("Crate") : Id == TEXT("MilitaryPost") || Id == TEXT("BunkerCache") ? FName("Rifle") : FName("Target");
 		return Set(Pictogram, FLinearColor(0.92f, 0.88f, 0.78f));
 	}
+	if (const ALOShopCounter* Shop = Cast<ALOShopCounter>(Place))
+	{
+		// Street stores: each with its own pictogram, in shop gold.
+		const FLOShopRow* Store = LOShops::FindStore(Shop->ShopId);
+		return Store && Set(Store->IconName.IsNone() ? FName("Cash") : Store->IconName, FLinearColor(1.f, 0.78f, 0.35f));
+	}
 	if (Place->IsA<ALOOutfitter>())
 	{
 		return Set("Rifle", Plain);
@@ -248,11 +296,12 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 		}
 		Area += Here;
 		BigCentre = Area.GetCenter();
-		BigSpan = FMath::Clamp(float(FMath::Max(Area.GetSize().X, Area.GetSize().Y)) * 1.06f, 6000.f, 60000.f);
+		BigSpan = FMath::Clamp(float(FMath::Max(Area.GetSize().X, Area.GetSize().Y)) * 1.06f, 6000.f, 240000.f);  // the whole archipelago fits
 		BigPicture = NewObject<UTextureRenderTarget2D>(this);
 		BigPicture->RenderTargetFormat = RTF_RGBA8_SRGB;
 		BigPicture->ClearColor = FLinearColor(0.03f, 0.035f, 0.025f);
-		BigPicture->InitAutoFormat(2048, 2048);
+		const int32 Res = BigSpan > 60000.f ? 4096 : 2048;  // keep about half a metre a pixel on the wide map
+		BigPicture->InitAutoFormat(Res, Res);
 		USceneCaptureComponent2D* Camera = NewObject<USceneCaptureComponent2D>(this);
 		Camera->TextureTarget = BigPicture;
 		Camera->ProjectionType = ECameraProjectionMode::Orthographic;
@@ -268,11 +317,16 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 		Camera->SetWorldLocationAndRotation(FVector(BigCentre.X, BigCentre.Y, Area.Max.Z + 12000.0), FRotator(-90.f, 0.f, 0.f));
 		Camera->CaptureScene();
 		BigCamera = Camera;
+		BigView = FVector2D(BigCentre.X, BigCentre.Y);
+		BigZoom = 1.f;
 	}
 	Box(FLinearColor(0.f, 0.f, 0.f, 0.78f), 0.f, 0.f, W, H);
 	const float Size = H * 0.84f, X = (W - Size) * 0.5f, Y = H * 0.1f;
+	BigRect = FVector(X, Y, Size);
+	const float ViewSpan = BigSpan / BigZoom;
 	Plate(X - 6.f * U, Y - 6.f * U, Size + 12.f * U, Size + 12.f * U, 0.9f);
-	DrawTexture(BigPicture, X, Y, Size, Size, 0.f, 0.f, 1.f, 1.f, FLinearColor(1.f, 0.96f, 0.85f), BLEND_Opaque);
+	DrawTexture(BigPicture, X, Y, Size, Size, 0.5f + float(BigView.Y - BigCentre.Y) / BigSpan - 0.5f / BigZoom, 0.5f - float(BigView.X - BigCentre.X) / BigSpan - 0.5f / BigZoom,
+		1.f / BigZoom, 1.f / BigZoom, FLinearColor(1.f, 0.96f, 0.85f), BLEND_Opaque);
 	// A thin yellow frame with heavier corners.
 	const float F = 3.f * U, C = 40.f * U, L = X - F, T = Y - F, S = Size + 2.f * F;
 	Box(Amber, L, T, S, F * 0.5f);
@@ -288,16 +342,31 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 		Box(Amber, Corner.X, Corner.Y, F, C);
 	}
 	// North (+X) up, east (+Y) right, as on the minimap.
-	auto ToScreen = [&](const FVector& At) { return FVector2D(X + Size * (0.5f + float(At.Y - BigCentre.Y) / BigSpan), Y + Size * (0.5f - float(At.X - BigCentre.X) / BigSpan)); };
+	auto ToScreen = [&](const FVector& At) { return FVector2D(X + Size * (0.5f + float(At.Y - BigView.Y) / ViewSpan), Y + Size * (0.5f - float(At.X - BigView.X) / ViewSpan)); };
 	auto Inside = [&](const FVector2D& P) { return P.X > X && P.X < X + Size && P.Y > Y && P.Y < Y + Size; };
-	// District names in their middle.
+	// District names in their middle, biggest districts first; a name that would land on another is left out.
+	TArray<const ALOZoneVolume*> Zones;
 	for (TActorIterator<ALOZoneVolume> It(GetWorld()); It; ++It)
 	{
-		const FLOZoneRow& Zone = ULOGameSettings::FindZone(It->ZoneId);
-		const FVector2D P = ToScreen(It->Box->Bounds.Origin);
-		if (!Zone.DisplayName.IsEmpty() && Inside(P))
+		Zones.Add(*It);
+	}
+	Zones.Sort([](const ALOZoneVolume& A, const ALOZoneVolume& B) { return A.Box->Bounds.BoxExtent.SizeSquared2D() > B.Box->Bounds.BoxExtent.SizeSquared2D(); });
+	TArray<FBox2D> Named;
+	for (const ALOZoneVolume* Volume : Zones)
+	{
+		const FLOZoneRow& Zone = ULOGameSettings::FindZone(Volume->ZoneId);
+		const FVector2D P = ToScreen(Volume->Box->Bounds.Origin);
+		if (Zone.DisplayName.IsEmpty() || !Inside(P))
 		{
-			Put(Zone.DisplayName.ToString().ToUpper(), FLinearColor(1.f, 1.f, 1.f, 0.85f), P.X, P.Y - 14.f * U, 24.f, 0.5f, 2);
+			continue;
+		}
+		const FString Name = Zone.DisplayName.ToString().ToUpper();
+		const float TextW = Put(Name, FLinearColor::Transparent, -10000.f, 0.f, 24.f, 0.f, 2);
+		const FBox2D Rect(FVector2D(P.X - TextW * 0.5f - 6.f * U, P.Y - 16.f * U), FVector2D(P.X + TextW * 0.5f + 6.f * U, P.Y + 16.f * U));
+		if (!Named.ContainsByPredicate([&Rect](const FBox2D& Other) { return Other.Intersect(Rect); }))
+		{
+			Named.Add(Rect);
+			Put(Name, FLinearColor(1.f, 1.f, 1.f, 0.85f), P.X, P.Y - 14.f * U, 24.f, 0.5f, 2);
 		}
 	}
 	auto Badge = [&](const FVector& At, const FLinearColor& Color, float Dot, FName IconName)
@@ -312,12 +381,61 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 		Icon("Disc", P.X - D * 0.75f, P.Y - D * 0.75f, D * 1.5f, Color);
 		Icon(IconName, P.X - D * 0.45f, P.Y - D * 0.45f, D * 0.9f, FLinearColor(0.02f, 0.02f, 0.015f));
 	};
+	// Exits this server opened (two fixed, one or two of the random ones), named so the random ones are easy to find.
+	for (TActorIterator<ALOExitLine> It(GetWorld()); It; ++It)
+	{
+		const FVector2D P = ToScreen(It->GetActorLocation());
+		if (It->bOpen && Inside(P))
+		{
+			Badge(It->GetActorLocation(), ExitGreen, 13.f, "Flag");
+			Put(It->ExitName.ToString().ToUpper(), ExitGreen, P.X, P.Y + 16.f * U, 15.f, 0.5f, 1);
+		}
+	}
 	for (TActorIterator<ALOInteractableActor> It(GetWorld()); It; ++It)
 	{
+		// Zoomed right out, the hundreds of loot spots would bury everything else: they show from about 600 m across.
 		FLOMapMark Mark;
-		if (GetMapMark(*It, PS, Mark))
+		if ((ViewSpan < 60000.f || !It->IsA<ALOSupplyTarget>()) && GetMapMark(*It, PS, Mark))
 		{
 			Badge(It->GetActorLocation(), Mark.Color, Mark.Dot, Mark.Icon);
+			// Zoomed in, places get their names.
+			const FVector2D P = ToScreen(It->GetActorLocation());
+			const FText Title = ViewSpan < 32000.f ? It->GetInteractTitle() : FText::GetEmpty();
+			if (!Title.IsEmpty() && Inside(P))
+			{
+				const FString Name = Title.ToString().ToUpper();
+				const float TextW = Put(Name, FLinearColor::Transparent, -10000.f, 0.f, 12.f, 0.f, 1);
+				// Packed rooms: a label that would sit on another one is left to the next zoom step.
+				const FBox2D Rect(FVector2D(P.X - TextW * 0.5f - 4.f * U, P.Y + 14.f * U), FVector2D(P.X + TextW * 0.5f + 4.f * U, P.Y + 31.f * U));
+				if (Named.ContainsByPredicate([&Rect](const FBox2D& Other) { return Other.Intersect(Rect); }))
+				{
+					continue;
+				}
+				Named.Add(Rect);
+				Box(FLinearColor(0.f, 0.f, 0.f, 0.6f), P.X - TextW * 0.5f - 4.f * U, P.Y + 14.f * U, TextW + 8.f * U, 17.f * U);
+				Put(Name, Mark.Color, P.X, P.Y + 14.f * U, 12.f, 0.5f, 1);
+			}
+		}
+	}
+	for (const TPair<FGuid, FLORaidAlert>& Pair : PC->Alerts)
+	{
+		Badge(Pair.Value.Location, Hot, 12.f, "Target");
+	}
+	for (const TPair<FGuid, TPair<double, FLOAlarm>>& Pair : PC->Alarms)
+	{
+		Badge(Pair.Value.Value.Location, AlarmRed, 13.f, "Drill");
+	}
+	if (bWaypoint)
+	{
+		const FVector2D P = ToScreen(Waypoint);
+		if (Inside(P))
+		{
+			Icon("Pin", P.X - 14.f * U, P.Y - 28.f * U, 28.f * U, FLinearColor(0.f, 0.f, 0.f, 0.85f));
+			Icon("Pin", P.X - 12.f * U, P.Y - 26.f * U, 24.f * U, WaypointColor);
+			if (!WaypointName.IsEmpty())
+			{
+				Put(WaypointName.ToUpper(), WaypointColor, P.X, P.Y + 2.f * U, 13.f, 0.5f, 1);
+			}
 		}
 	}
 	for (TActorIterator<ALOCharacter> It(GetWorld()); It; ++It)
@@ -334,8 +452,10 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 	{
 		Badge(PC->GuideTarget->GetActorLocation(), Cyan, 12.f, "Target");
 	}
-	// You: an arrow.
-	const FVector2D Me = ToScreen(Here);
+	// You: an arrow, held on the frame when the view is elsewhere.
+	FVector2D Me = ToScreen(Here);
+	Me.X = FMath::Clamp(Me.X, X + 14.f * U, X + Size - 14.f * U);
+	Me.Y = FMath::Clamp(Me.Y, Y + 14.f * U, Y + Size - 14.f * U);
 	const float Yaw = FMath::DegreesToRadians(PC->GetControlRotation().Yaw);
 	const FVector2D Ahead(FMath::Sin(Yaw), -FMath::Cos(Yaw)), Side(-Ahead.Y, Ahead.X);
 	FCanvasTriangleItem Shadow(Me + Ahead * 17.f * U, Me - Ahead * 11.f * U + Side * 11.f * U, Me - Ahead * 11.f * U - Side * 11.f * U, GWhiteTexture);
@@ -349,9 +469,129 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 	Put(TEXT("MAP"), HudInk, X, Y - 62.f * U, 40.f, 0.f, 2);
 	Put((Zone.DisplayName.IsEmpty() ? FString(TEXT("Ashford Reach")) : Zone.DisplayName.ToString()).ToUpper(), Amber, X + 110.f * U, Y - 46.f * U, 22.f, 0.f, 1);
 	Put(TEXT("N"), HudInk, X + Size * 0.5f, Y + 4.f * U, 18.f, 0.5f, 1);
-	const float KeyX = X + Size - 150.f * U;
-	const float CapW = KeyCap(TEXT("N"), KeyX, Y + Size + 14.f * U, 15.f);
-	Put(TEXT("CLOSE"), HudInk, KeyX + CapW + 8.f * U, Y + Size + 14.f * U, 15.f, 0.f, 1);
+	if (BigZoom > 1.01f)
+	{
+		Put(FString::Printf(TEXT("x%.1f"), BigZoom), Amber, X + Size, Y - 46.f * U, 22.f, 1.f, 1);
+	}
+	if (bWaypoint)
+	{
+		Put(FString::Printf(TEXT("WAYPOINT  %dM"), FMath::RoundToInt(FVector::Dist2D(Waypoint, Here) / 100.0)), WaypointColor, X + Size, Y - 22.f * U, 15.f, 1.f, 1);
+	}
+	// Key help along the bottom edge.
+	struct FHelp { const TCHAR* Key; const TCHAR* Text; };
+	const FHelp Help[] = { { TEXT("WHEEL"), TEXT("ZOOM") }, { TEXT("DRAG"), TEXT("MOVE") }, { TEXT("RMB"), TEXT("WAYPOINT") }, { TEXT("SPACE"), TEXT("ON ME") }, { TEXT("N"), TEXT("CLOSE") } };
+	float KeyX = X;
+	for (const FHelp& Entry : Help)
+	{
+		KeyX += KeyCap(Entry.Key, KeyX, Y + Size + 14.f * U, 15.f) + 8.f * U;
+		KeyX += Put(Entry.Text, HudInk, KeyX, Y + Size + 14.f * U, 15.f, 0.f, 1) + 22.f * U;
+	}
+}
+
+FVector2D ALOHUD::MapToWorld(const FVector2D& At) const
+{
+	const float ViewSpan = BigSpan / BigZoom;
+	return FVector2D(BigView.X - ((At.Y - BigRect.Y) / BigRect.Z - 0.5f) * ViewSpan, BigView.Y + ((At.X - BigRect.X) / BigRect.Z - 0.5f) * ViewSpan);
+}
+
+void ALOHUD::ClampBigView()
+{
+	// The view never leaves the picture.
+	const double Room = BigSpan * (0.5 - 0.5 / BigZoom);
+	BigView.X = FMath::Clamp(BigView.X, BigCentre.X - Room, BigCentre.X + Room);
+	BigView.Y = FMath::Clamp(BigView.Y, BigCentre.Y - Room, BigCentre.Y + Room);
+}
+
+void ALOHUD::MapZoom(float Steps, const FVector2D& At)
+{
+	if (BigRect.Z <= 0.f)
+	{
+		return;
+	}
+	const bool bOver = At.X > BigRect.X && At.X < BigRect.X + BigRect.Z && At.Y > BigRect.Y && At.Y < BigRect.Y + BigRect.Z;
+	const FVector2D Pointer = bOver ? At : FVector2D(BigRect.X + BigRect.Z * 0.5f, BigRect.Y + BigRect.Z * 0.5f);
+	// The ground under the pointer stays under it.
+	const FVector2D Before = MapToWorld(Pointer);
+	BigZoom = FMath::Clamp(BigZoom * FMath::Pow(1.25f, Steps), 1.f, FMath::Max(6.f, BigSpan / 16000.f));
+	const float ViewSpan = BigSpan / BigZoom;
+	BigView.X = Before.X + ((Pointer.Y - BigRect.Y) / BigRect.Z - 0.5f) * ViewSpan;
+	BigView.Y = Before.Y - ((Pointer.X - BigRect.X) / BigRect.Z - 0.5f) * ViewSpan;
+	ClampBigView();
+}
+
+void ALOHUD::MapPan(const FVector2D& By)
+{
+	if (BigRect.Z > 0.f)
+	{
+		const float ViewSpan = BigSpan / BigZoom;
+		BigView.X += By.Y / BigRect.Z * ViewSpan;
+		BigView.Y -= By.X / BigRect.Z * ViewSpan;
+		ClampBigView();
+	}
+}
+
+void ALOHUD::MapReset(bool bOnMe)
+{
+	const APawn* Me = GetOwningPawn();
+	if (bOnMe && Me)
+	{
+		BigZoom = FMath::Clamp(BigSpan / 20000.f, 1.f, FMath::Max(6.f, BigSpan / 16000.f));  // about 200 m across
+		BigView = FVector2D(Me->GetActorLocation().X, Me->GetActorLocation().Y);
+	}
+	else
+	{
+		BigZoom = 1.f;
+		BigView = FVector2D(BigCentre.X, BigCentre.Y);
+	}
+	ClampBigView();
+}
+
+void ALOHUD::MapPoint(const FVector2D& At)
+{
+	const ALOPlayerController* PC = Cast<ALOPlayerController>(GetOwningPlayerController());
+	const ALOPlayerState* PS = PC ? PC->GetPlayerState<ALOPlayerState>() : nullptr;
+	const APawn* Me = GetOwningPawn();
+	if (!PS || !Me || BigRect.Z <= 0.f || At.X < BigRect.X || At.X > BigRect.X + BigRect.Z || At.Y < BigRect.Y || At.Y > BigRect.Y + BigRect.Z)
+	{
+		return;
+	}
+	const float ViewSpan = BigSpan / BigZoom;
+	const float PerPixel = ViewSpan / BigRect.Z;
+	const FVector2D Ground = MapToWorld(At);
+	// Clicking the waypoint again clears it.
+	if (bWaypoint && FVector2D::Distance(Ground, FVector2D(Waypoint.X, Waypoint.Y)) < 18.f * U * PerPixel)
+	{
+		bWaypoint = false;
+		return;
+	}
+	// Snap to a place you can see on the map, so a shop or an exit is easy to pick.
+	double Best = FMath::Square(18.f * U * PerPixel);
+	const AActor* Snap = nullptr;
+	FString SnapName;
+	for (TActorIterator<ALOExitLine> It(GetWorld()); It; ++It)
+	{
+		const double D = FVector2D::DistSquared(Ground, FVector2D(It->GetActorLocation().X, It->GetActorLocation().Y));
+		if (It->bOpen && D < Best)
+		{
+			Best = D;
+			Snap = *It;
+			SnapName = It->ExitName.ToString();
+		}
+	}
+	for (TActorIterator<ALOInteractableActor> It(GetWorld()); It; ++It)
+	{
+		FLOMapMark Mark;
+		const double D = FVector2D::DistSquared(Ground, FVector2D(It->GetActorLocation().X, It->GetActorLocation().Y));
+		if (D < Best && GetMapMark(*It, PS, Mark))
+		{
+			Best = D;
+			Snap = *It;
+			SnapName = It->GetInteractTitle().ToString();
+		}
+	}
+	bWaypoint = true;
+	Waypoint = Snap ? Snap->GetActorLocation() : FVector(Ground.X, Ground.Y, Me->GetActorLocation().Z);
+	WaypointName = Snap ? SnapName : FString();
 }
 
 void ALOHUD::TakeMapPicture(const FVector& Here)
@@ -430,6 +670,13 @@ void ALOHUD::DrawMinimap(const ALOPlayerController* PC, const ALOPlayerState* PS
 		Box(FLinearColor(0, 0, 0, 0.8f), CX - D * 0.5f - 1.5f, CY - D * 0.5f - 1.5f, D + 3.f, D + 3.f);
 		Box(Color, CX - D * 0.5f, CY - D * 0.5f, D, D);
 	};
+	for (TActorIterator<ALOExitLine> It(GetWorld()); It; ++It)
+	{
+		if (It->bOpen)
+		{
+			Blip(It->GetActorLocation(), ExitGreen, 11.f, PS->PlayerRole == ELOPlayerRole::Raider, "Flag");
+		}
+	}
 	for (TActorIterator<ALOInteractableActor> It(GetWorld()); It; ++It)
 	{
 		FLOMapMark Mark;
@@ -450,9 +697,17 @@ void ALOHUD::DrawMinimap(const ALOPlayerController* PC, const ALOPlayerState* PS
 	{
 		Blip(PC->GuideTarget->GetActorLocation(), Cyan, 11.f, true, "Target");
 	}
+	if (bWaypoint)
+	{
+		Blip(Waypoint, WaypointColor, 11.f, true, "Pin");
+	}
 	for (const TPair<FGuid, FLORaidAlert>& Pair : PC->Alerts)
 	{
 		Blip(Pair.Value.Location, Hot, 11.f, true, "Target");
+	}
+	for (const TPair<FGuid, TPair<double, FLOAlarm>>& Pair : PC->Alarms)
+	{
+		Blip(Pair.Value.Value.Location, AlarmRed, 11.f, Pair.Value.Value.bServerWide, "Drill");
 	}
 	// You: an arrow.
 	const FVector2D Middle(X + Size * 0.5f, Y + Size * 0.5f);
@@ -524,9 +779,28 @@ void ALOHUD::DrawCompass(const ALOPlayerController* PC, const ALOPlayerState* PS
 	{
 		Mark(PC->GuideTarget->GetActorLocation(), Cyan);
 	}
+	if (bWaypoint)
+	{
+		Mark(Waypoint, WaypointColor);
+	}
+	// A Raider always sees where the open exits are.
+	if (PS->PlayerRole == ELOPlayerRole::Raider)
+	{
+		for (TActorIterator<ALOExitLine> It(GetWorld()); It; ++It)
+		{
+			if (It->bOpen)
+			{
+				Mark(It->GetActorLocation(), ExitGreen);
+			}
+		}
+	}
 	for (const TPair<FGuid, FLORaidAlert>& Pair : PC->Alerts)
 	{
 		Mark(Pair.Value.Location, Hot);
+	}
+	for (const TPair<FGuid, TPair<double, FLOAlarm>>& Pair : PC->Alarms)
+	{
+		Mark(Pair.Value.Value.Location, AlarmRed);
 	}
 }
 
@@ -781,14 +1055,19 @@ void ALOHUD::DrawCrosshair(const ALOPlayerController* PC, const ALOPlayerState* 
 	const double Now = GetWorld()->GetTimeSeconds();
 	// The gap is the real shot cone at the current field of view, so every round lands inside the ticks.
 	const float Fov = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetFOVAngle() : 90.f;
-	const float Cone = Weapon.Spread * (Character->GetVelocity().Size2D() > 200.0 ? 1.8f : 1.f);
+	// Same scale ServerFire uses: moving, crouched, aiming and sights all change the cone.
+	const float Cone = Weapon.Spread * Character->GetSpreadScale();
+	const bool bSights = Character->IsUsingSights();
 	const float ConePixels = FMath::Tan(FMath::DegreesToRadians(Cone)) / FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)) * W * 0.5f;
 	const float Kick = FMath::Clamp(1.f - float(Now - Character->GetLastShotTime()) / 0.2f, 0.f, 1.f);
 	const float Want = FMath::Max(5.f * U, ConePixels) + Kick * 6.f * U;
 	CrossGap = CrossGap <= 0.f ? Want : FMath::FInterpTo(CrossGap, Want, GetWorld()->GetDeltaSeconds(), 18.f);
 	const float Gap = CrossGap;
 	const float Thin = FMath::Max(1.5f, 2.f * U), Rim = Thin + 2.f;
-	const FLinearColor Tick(1.f, 1.f, 1.f, 0.92f), Shade(0.f, 0.f, 0.f, 0.5f);
+	// Greyed while the gun can't fire (sprinting, in the air); warm while aiming.
+	const bool bReady = Character->CanShootNow();
+	const FLinearColor Tick = !bReady ? FLinearColor(0.7f, 0.7f, 0.7f, 0.4f) : Character->IsAiming() ? FLinearColor(1.f, 0.93f, 0.78f, 0.95f) : FLinearColor(1.f, 1.f, 1.f, 0.92f);
+	const FLinearColor Shade(0.f, 0.f, 0.f, bReady ? 0.5f : 0.25f);
 	auto Stroke = [this](const FVector2D& A, const FVector2D& B, float Thick, const FLinearColor& Color) { Canvas->K2_DrawLine(A, B, Thick, Color); };
 	auto Ring = [&](float Radius, float From, float To, float Thick, const FLinearColor& Color)
 	{
@@ -799,7 +1078,11 @@ void ALOHUD::DrawCrosshair(const ALOPlayerController* PC, const ALOPlayerState* 
 			Stroke(C + FVector2D(FMath::Sin(A), -FMath::Cos(A)) * Radius, C + FVector2D(FMath::Sin(B), -FMath::Cos(B)) * Radius, Thick, Color);
 		}
 	};
-	if (Weapon.Pellets > 1)
+	if (bSights)
+	{
+		// Down the sights the gun's own sight does the work: just the centre dot.
+	}
+	else if (Weapon.Pellets > 1)
 	{
 		// Scatter guns: a ring the pellets land in.
 		Ring(Gap, 0.f, 2.f * PI, Rim, Shade);

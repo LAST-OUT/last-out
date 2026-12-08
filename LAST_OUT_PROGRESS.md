@@ -2,6 +2,28 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-06 (UI_INVENTORY): street shops, interactive map, loot window, alarm banners, crosshair
+
+- **Shops:** `ALOShopCounter` (World/LOShopCounter) opens a SHOP page with its own stock table (`DT_Shops`, built
+  from `Tools/lo_shops.py`): Gun Store, Clinic, Hardware, Pawn Shop, Outfitters, General Store; tier 0-1 lines only,
+  licensed lines need the same Logistics unlock as the Black Market. Stock runs out and refills every 15 min. The
+  Pawn Shop also buys clean goods at 55% of value; hot, issued, starter and equipped items are refused. Purchases go
+  through `LOShops::Trade` with ledger ids, so a repeated request never charges twice. BOSS placed six counters in
+  Bravo Town.
+- **Map (N):** wheel zoom (x1-x6 about the pointer), drag to move, right click sets a waypoint (snaps to exits and
+  stations; click it again to clear), Space centres on you. Place names show from x1.9; shops, alarms and the
+  waypoint are pinned; the waypoint also shows on the minimap and compass and clears within 15 m.
+- **Loot window:** searching a container opens its grid next to your bag; click items across, Take All. Drop
+  button on the gear page.
+- **Alarms:** `ClientAlarm` drives a flashing red banner ("ALARM //" or "SERVER ALERT //", place and distance)
+  plus compass, minimap and map pins; GAME_SYSTEMS rings them from robberies and vaults.
+- **Crosshair:** gap follows `GetSpreadScale` (move, crouch, aim, sights), dot only down the sights, warm while
+  aiming, grey while you can't fire. Controls list gains crouch, aim and sights. Vehicle cards show cargo cases.
+- Checked: editor build OK, DT_Shops 36 rows, unit tests 21/21 (incl. `LastOut.Shops.Buy/Sell`, GAME_SYSTEMS'
+  run), multiplayer suite passed after the counter sign fix, HUD shots of banner, map zoom, loot, gear, Gun Store
+  and Pawn sell. Not checked: the crosshair in a shot, a purchase at a Bravo Town counter in play. The big map
+  now spans all three landmasses (span cap 2.4 km, 4096 picture when zoomed out); labels no longer overlap.
+
 ## 2026-12-06 (LOOT_Valubles): anti-farm loot data, guard drops, shop price review
 
 - DT_Objectives rebuilt with GAME_SYSTEMS' anti-farm fields on all 31 pooled spots (`lo_loot_pools.anti_farm`):
@@ -13,6 +35,35 @@ Last updated: 2026-12-04 (local time)
   missing unlocks fixed in `lo_shops.py` by UI_INVENTORY.
 - Tests: downtown 51/51, unit 11/11. Multiplayer: Sneak 12 failed on the new restock timing until GAME_SYSTEMS
   turned anti-farm off under test hooks; its full run then passed (Sneak 17/17).
+
+## 2026-12-06 (GAME_SYSTEMS): aim and sights, crouch, guards, building alarms, cargo limits
+
+- Owner's TODO (project/todo-2026-12-06.md), GAME_SYSTEMS share. All server-checked:
+  - No firing while sprinting or in the air (`ALOCharacter::CanShootNow`). Left Ctrl toggles crouch (crouched pose,
+    shots x0.7 spread).
+  - Hold right mouse to aim over the shoulder (closer camera, narrower view, walk speed, spread x0.6). Middle mouse
+    while aiming looks down the sights from the gun's `Sight` socket (spread x0.35, own head hidden).
+    `GetSpreadScale()` is shared by the server's shot and the HUD crosshair.
+- Guards (`ALOGuard`, new): 12 posts placed by `Tools/lo_hubs.py`.
+  - Posts: 8 round the Command Key outpost (gates, road beats, helipad) and 4 in the bunker (hall, strongroom,
+    vault).
+  - They patrol, open fire on masked Raiders they see (Settlers and BLUEFOR only if shot first), call guards
+    nearby and ring the alarm.
+  - When shot down they drop kit (rows GuardOutpost and GuardVault, from LOOT_Valubles) and return after 5 min.
+  - Scripted tests meet them only on a server started with `-LOGuards`.
+- Building alarms (`ALOGameMode::SoundAlarm`): every robbery that isn't silent rings a bell there and alerts players
+  within 60 m. Vault doors, the data center racks and the bunker vault alert the whole server. The HUD side is
+  UI_INVENTORY's.
+- Trunk cargo cases per vehicle (`CargoCases`): Yard Runner 1, Kestrel 2, Ridge Hauler 4, Bulwark 10.
+- `ALOScatter::bCollide` for solid furniture (BOSS's rooms pass).
+- Hub starts are tagged `HubStart`; scripted tests start at the Living Core, which fixed Raider, Shift and ShiftMate.
+- Anti-farm restocks are off in scripted tests unless `-LOAntiFarm`, which fixed Sneak.
+- Results:
+  - Multiplayer: 22 scenarios 579/579. New Sentry scenario 18/18 (run alone after fixing a key-release timing in
+    its own step 4).
+  - Downtown 51/51; engine unit tests 21/21.
+- Not checked: aim, sights and the guards by eye. No gun has a `Sight` socket yet, so sights use the head
+  fallback.
 
 ## 2026-12-05 night (GAME_SYSTEMS): shelves and containers to loot in every island building, two playtest fixes
 

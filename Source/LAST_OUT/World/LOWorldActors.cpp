@@ -1,6 +1,8 @@
 #include "World/LOWorldActors.h"
 
 #include "Components/AudioComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -20,6 +22,18 @@
 #include "World/LOSecurity.h"
 
 #define LOCTEXT_NAMESPACE "LastOut"
+
+/** Random restocks, picked-clean spots and thinner repeat raids. Scripted tests run without them (their timings
+ *  assume a fixed restock) unless -LOAntiFarm asks for them. */
+static bool AntiFarmOn()
+{
+#if !UE_BUILD_SHIPPING
+	static const bool bOff = FParse::Param(FCommandLine::Get(), TEXT("LOTestHooks")) && !FParse::Param(FCommandLine::Get(), TEXT("LOAntiFarm"));
+	return !bOff;
+#else
+	return true;
+#endif
+}
 
 static const ALOPlayerState* GetState(const ALOCharacter* User)
 {
@@ -140,6 +154,8 @@ void ALOSupplyTarget::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ALOSupplyTarget, bDepleted);
 	DOREPLIFETIME(ALOSupplyTarget, ActiveRaider);
+	DOREPLIFETIME(ALOSupplyTarget, Contents);
+	DOREPLIFETIME(ALOSupplyTarget, bPickedOver);
 }
 
 void ALOSupplyTarget::BeginPlay()
@@ -171,9 +187,13 @@ FText ALOSupplyTarget::GetInteractTitle() const
 FText ALOSupplyTarget::GetInteractPrompt(const ALOCharacter* User) const
 {
 	// The prompt header names the spot (GetInteractTitle); the option row says only what to do, as in the reference.
+	if (IsSearch())
+	{
+		return LOCTEXT("SupplySearch", "Search");
+	}
 	if (bDepleted)
 	{
-		return LOCTEXT("SupplyEmpty", "Emptied");
+		return bPickedOver ? LOCTEXT("SupplyPicked", "Picked clean") : LOCTEXT("SupplyEmpty", "Emptied");
 	}
 	return bNeedsDrill ? LOCTEXT("SupplyDrill", "Place drill") : !RequiredKey.IsNone() ? LOCTEXT("SupplyKey", "Use key") : LOCTEXT("SupplyRaid", "Raid");
 }
@@ -186,6 +206,11 @@ bool ALOSupplyTarget::CanInteract(const ALOCharacter* User, FText& OutReason) co
 		OutReason = LOCTEXT("NeedMask", "Put on a mask to raid.");
 		return false;
 	}
+	if (IsSearch())
+	{
+		// What the raid turned up and nobody took yet: no key, drill or vault needed to look again.
+		return true;
+	}
 	if (LockedBy && !LockedBy->bDepleted)
 	{
 		OutReason = LOCTEXT("VaultShut", "The vault is shut. Drill the door first.");
@@ -193,7 +218,7 @@ bool ALOSupplyTarget::CanInteract(const ALOCharacter* User, FText& OutReason) co
 	}
 	if (bDepleted)
 	{
-		OutReason = LOCTEXT("Emptied", "Already emptied.");
+		OutReason = bPickedOver ? LOCTEXT("PickedOver", "Someone picked this clean. Try elsewhere.") : LOCTEXT("Emptied", "Already emptied.");
 		return false;
 	}
 	if (!RequiredKey.IsNone() && PS->Inventory.Count(RequiredKey) <= 0)
@@ -215,8 +240,17 @@ bool ALOSupplyTarget::CanInteract(const ALOCharacter* User, FText& OutReason) co
 	return true;
 }
 
+bool ALOSupplyTarget::IsSearch() const
+{
+	return bDepleted && !Contents.Items.IsEmpty() && !IsA<ALOVaultDoor>();
+}
+
 float ALOSupplyTarget::GetInteractSeconds() const
 {
+	if (IsSearch())
+	{
+		return 0.3f;
+	}
 	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
 	return Row ? FMath::Max(0.1f, Row->RaidSeconds) : 6.f;
 }
@@ -229,15 +263,30 @@ float ALOSupplyTarget::GetInteractSecondsFor(const ALOCharacter* User) const
 
 void ALOSupplyTarget::OnInteractStarted(ALOCharacter* User)
 {
+	if (IsSearch())
+	{
+		return;
+	}
 	ActiveRaider = User;
 	OnRep_State();
 	ForceNetUpdate();
 	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
-	GetWorld()->GetAuthGameMode<ALOGameMode>()->BeginIncident(User->GetPlayerState<ALOPlayerState>(), Row ? Row->DisplayName : FText::GetEmpty(), GetActorLocation(), ALOAlarmPanel::IsCutAt(GetWorld(), GetActorLocation()));
+	const bool bSilent = ALOAlarmPanel::IsCutAt(GetWorld(), GetActorLocation());
+	ALOGameMode* GameMode = GetWorld()->GetAuthGameMode<ALOGameMode>();
+	GameMode->BeginIncident(User->GetPlayerState<ALOPlayerState>(), Row ? Row->DisplayName : FText::GetEmpty(), GetActorLocation(), bSilent);
+	// The building's bell. Vault doors ring the whole city from VaultAlarm instead, once the drill is on.
+	if (!bSilent && !IsA<ALOVaultDoor>())
+	{
+		GameMode->SoundAlarm(this, Row ? Row->DisplayName : FText::GetEmpty(), GetActorLocation(), bServerAlarm, bServerAlarm ? 120.f : 45.f);
+	}
 }
 
 void ALOSupplyTarget::OnInteractCancelled(ALOCharacter* User)
 {
+	if (IsSearch())
+	{
+		return;
+	}
 	ActiveRaider = nullptr;
 	OnRep_State();
 	ForceNetUpdate();
@@ -249,13 +298,32 @@ void ALOSupplyTarget::OnInteractCancelled(ALOCharacter* User)
 
 void ALOSupplyTarget::OnInteractCompleted(ALOCharacter* User)
 {
+	if (IsSearch())
+	{
+		if (ALOPlayerController* PC = Cast<ALOPlayerController>(User->GetController()))
+		{
+			PC->ClientOpenLoot(this);
+		}
+		return;
+	}
 	ActiveRaider = nullptr;
 	bDepleted = true;
 	OnRep_State();
 	ForceNetUpdate();
 	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
-	GetWorldTimerManager().SetTimer(RestockTimer, this, &ALOSupplyTarget::Restock, Row ? FMath::Max(1.f, Row->RestockSeconds) : 180.f, false);
+	GetWorldTimerManager().SetTimer(RestockTimer, this, &ALOSupplyTarget::Restock, RestockDelay(180.f), false);
 	ALOGameMode* GameMode = GetWorld()->GetAuthGameMode<ALOGameMode>();
+	// The same raider back at the same spot soon gets half the picks (pool rows only), so camping one shelf pays less.
+	float PickScale = 1.f;
+	if (const APlayerState* Raider = User->GetPlayerState(); Raider && Row && Row->RepeatSeconds > 0.f && AntiFarmOn())
+	{
+		const double Now = GetWorld()->GetTimeSeconds();
+		if (const double* Last = LastRaidBy.Find(Raider->GetPlayerId()); Last && Now - *Last < Row->RepeatSeconds)
+		{
+			PickScale = 0.5f;
+		}
+		LastRaidBy.Add(Raider->GetPlayerId(), Now);
+	}
 	if (!RequiredKey.IsNone())
 	{
 		// The key goes into the lock and stays there.
@@ -263,7 +331,13 @@ void ALOSupplyTarget::OnInteractCompleted(ALOCharacter* User)
 		const FName Key = RequiredKey;
 		User->GetPlayerState<ALOPlayerState>()->Commit([Key](FLOProfile&, FLOInventoryData& Inventory) { return Inventory.Consume(Key, 1); }, Error);
 	}
-	GameMode->GrantRaidLoot(User->GetPlayerState<ALOPlayerState>(), ObjectiveId, User->GetActorLocation());
+	// The haul goes into this spot's own grid; the Loot page opens so the raider picks what to carry.
+	GameMode->GrantRaidLoot(User->GetPlayerState<ALOPlayerState>(), ObjectiveId, GetActorLocation(), Contents, PickScale);
+	ForceNetUpdate();
+	if (ALOPlayerController* PC = Cast<ALOPlayerController>(User->GetController()); PC && !Contents.Items.IsEmpty())
+	{
+		PC->ClientOpenLoot(this);
+	}
 	GameMode->AddFeat(User->GetPlayerState<ALOPlayerState>(), LOBoard::Raids);
 	if (bNeedsDrill)
 	{
@@ -272,9 +346,27 @@ void ALOSupplyTarget::OnInteractCompleted(ALOCharacter* User)
 	GameMode->ScheduleIncidentEnd(User->GetPlayerState<ALOPlayerState>());
 }
 
+float ALOSupplyTarget::RestockDelay(float Fallback) const
+{
+	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
+	const float Base = Row ? FMath::Max(1.f, Row->RestockSeconds) : Fallback;
+	return Row && Row->bRandomRestock && AntiFarmOn() ? Base * FMath::FRandRange(0.75f, 1.5f) : Base;
+}
+
 void ALOSupplyTarget::Restock()
 {
-	bDepleted = false;
+	Contents.Items.Reset();
+	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
+	bPickedOver = Row && !IsA<ALOVaultDoor>() && AntiFarmOn() && FMath::FRand() < Row->PickedOverChance;
+	if (bPickedOver)
+	{
+		// Someone beat everyone to it: stays empty until the next restock rolls again.
+		GetWorldTimerManager().SetTimer(RestockTimer, this, &ALOSupplyTarget::Restock, RestockDelay(180.f), false);
+	}
+	else
+	{
+		bDepleted = false;
+	}
 	OnRep_State();
 	ForceNetUpdate();
 }
@@ -604,41 +696,49 @@ ALOLootContainer::ALOLootContainer()
 void ALOLootContainer::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME(ALOLootContainer, ItemCount);
+	DOREPLIFETIME(ALOLootContainer, Contents);
+	DOREPLIFETIME(ALOLootContainer, Dropper);
 }
 
-void ALOLootContainer::SetItems(TArray<FLOItemInstance>&& InItems)
+void ALOLootContainer::AddItems(TArray<FLOItemInstance>&& InItems)
 {
-	Items = MoveTemp(InItems);
-	ItemCount = Items.Num();
+	for (FLOItemInstance& Item : InItems)
+	{
+		ALOGameMode::AddGrowing(Contents, MoveTemp(Item));
+	}
 	ForceNetUpdate();
 }
 
 TArray<FLOItemInstance> ALOLootContainer::TakeAll()
 {
-	ItemCount = 0;
-	return MoveTemp(Items);
+	TArray<FLOItemInstance> Out = MoveTemp(Contents.Items);
+	Contents.Items.Reset();
+	ForceNetUpdate();
+	return Out;
 }
 
 FText ALOLootContainer::GetInteractPrompt(const ALOCharacter* User) const
 {
-	return FText::Format(LOCTEXT("Recover", "Recover dropped goods ({0})"), FText::AsNumber(ItemCount));
+	return FText::Format(LOCTEXT("Recover", "Open ({0})"), FText::AsNumber(Num()));
 }
 
 bool ALOLootContainer::CanInteract(const ALOCharacter* User, FText& OutReason) const
 {
 	const ALOPlayerState* PS = GetState(User);
-	if (!PS || PS->PlayerRole == ELOPlayerRole::Settler)
+	if (!ALOGameMode::CanLootFrom(PS, this))
 	{
 		OutReason = LOCTEXT("SettlerNoLoot", "Protected Settlers cannot take unsecured goods.");
 		return false;
 	}
-	return ItemCount > 0;
+	return Num() > 0;
 }
 
 void ALOLootContainer::OnInteractCompleted(ALOCharacter* User)
 {
-	GetWorld()->GetAuthGameMode<ALOGameMode>()->RecoverContainer(User->GetPlayerState<ALOPlayerState>(), this);
+	if (ALOPlayerController* PC = Cast<ALOPlayerController>(User->GetController()))
+	{
+		PC->ClientOpenLoot(this);
+	}
 }
 
 // ---------------------------------------------------------------- Extraction

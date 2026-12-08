@@ -45,6 +45,7 @@ private:
 	void BuildCrash(bool bRejoin);
 	void BuildOutskirts(bool bBurglar);
 	void BuildSneak();
+	void BuildSentry();
 	void BuildGear();
 	void BuildRoad(bool bDriver);
 	void BuildPerch();

@@ -29,6 +29,7 @@ struct FLOPose
 	bool bMasking = false;
 	/** On the knees, hands cuffed behind the back. */
 	bool bCuffed = false;
+	bool bCrouched = false;
 	/** ELOGesture. 0 = none. */
 	uint8 Gesture = 0;
 };
@@ -110,6 +111,10 @@ public:
 	FVector GetMuzzle() const;
 	/** Name of the gun mesh in the hand, or None. */
 	FName GetWeaponName() const;
+	/** The gun in the hand (has a "Sight" socket for aiming down the sights), or null. */
+	UStaticMeshComponent* GetWeaponComponent() const { return Worn.IsValidIndex(4) ? Worn[4].Get() : nullptr; }
+	/** Owner looking down the sights: hides the head, face and headwear from the owner's own camera. */
+	void SetFirstPerson(bool bOn);
 	/** Handcuffs between the wrists while the pose is cuffed. Call after SetPose. */
 	void UpdateCuffs(bool bOn);
 
@@ -138,5 +143,10 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Worn;
 	UPROPERTY(Transient) TArray<TObjectPtr<USkeletalMeshComponent>> Parts;
 	bool bRealistic = false;
+	bool bFirstPerson = false;
+	/** Worn slots on the head and neck: hair or headwear, face, simple head, neck tattoo. */
+	static bool IsHeadSlot(int32 Slot) { return Slot == 0 || Slot == 1 || Slot == 5 || Slot == 9; }
+	/** Realistic male part that is the head. */
+	static constexpr int32 HeadPart = 2;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Cuffs;
 };

@@ -7,6 +7,8 @@
 #include "Core/LOTypes.h"
 #include "EngineUtils.h"
 #include "Game/LOGameMode.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/LOCharacter.h"
 #include "Player/LOPlayerController.h"
@@ -194,12 +196,94 @@ ALOExitLine::ALOExitLine()
 	RootComponent = Box;
 	Box->SetBoxExtent(FVector(150, 700, 400));
 	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// Every client needs to know which exits this server opened (map, compass, the gantry art).
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	SetNetUpdateFrequency(1.f);
+}
+
+void ALOExitLine::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ALOExitLine, bOpen);
+}
+
+void ALOExitLine::BeginPlay()
+{
+	Super::BeginPlay();
+	if (HasAuthority())
+	{
+		ChooseRandomExits(GetWorld());
+	}
+	OnRep_Open();
+}
+
+void ALOExitLine::ChooseRandomExits(UWorld* World)
+{
+	static TWeakObjectPtr<UWorld> ChosenFor;
+	if (ChosenFor.Get() == World)
+	{
+		return;
+	}
+	ChosenFor = World;
+	TArray<ALOExitLine*> Random;
+	for (TActorIterator<ALOExitLine> It(World); It; ++It)
+	{
+		if (It->bRandom)
+		{
+			Random.Add(*It);
+		}
+	}
+	if (Random.IsEmpty())
+	{
+		return;
+	}
+	// Test hook (needs -LOTestHooks): -LOAllExits opens every random exit, for screenshots.
+	const bool bAll = FParse::Param(FCommandLine::Get(), TEXT("LOTestHooks")) && FParse::Param(FCommandLine::Get(), TEXT("LOAllExits"));
+	for (int32 i = Random.Num() - 1; i > 0; --i)
+	{
+		Random.Swap(i, FMath::RandRange(0, i));
+	}
+	const int32 Open = bAll ? Random.Num() : FMath::Min(Random.Num(), FMath::RandRange(1, 2));
+	FString Names;
+	for (int32 i = 0; i < Random.Num(); ++i)
+	{
+		Random[i]->bOpen = i < Open;
+		Random[i]->OnRep_Open();
+		Random[i]->ForceNetUpdate();
+		if (i < Open)
+		{
+			Names += (Names.IsEmpty() ? TEXT("") : TEXT(", ")) + Random[i]->ExitName.ToString();
+		}
+	}
+	UE_LOG(LogLastOut, Log, TEXT("EXITS random open: %s (%d of %d)"), *Names, Open, Random.Num());
+}
+
+void ALOExitLine::OnRep_Open()
+{
+	SetActorTickEnabled(bOpen);
+	if (ArtTag.IsNone())
+	{
+		return;
+	}
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (*It != this && It->ActorHasTag(ArtTag))
+		{
+			It->SetActorHiddenInGame(!bOpen);
+			It->SetActorEnableCollision(bOpen);
+		}
+	}
 }
 
 bool ALOExitLine::IsNear(const UWorld* World, const FVector& Location)
 {
 	for (TActorIterator<ALOExitLine> It(World); It; ++It)
 	{
+		if (!It->bOpen)
+		{
+			continue;
+		}
 		const FVector Local = It->GetActorTransform().InverseTransformPositionNoScale(Location);
 		const FVector Extent = It->Box->GetUnscaledBoxExtent() + FVector(600, 200, 200);
 		if (FMath::Abs(Local.X) < Extent.X && FMath::Abs(Local.Y) < Extent.Y && FMath::Abs(Local.Z) < Extent.Z)
@@ -214,7 +298,7 @@ void ALOExitLine::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Wait -= DeltaSeconds;
-	if (!HasAuthority() || Wait > 0.f)
+	if (!HasAuthority() || Wait > 0.f || !bOpen)
 	{
 		return;
 	}

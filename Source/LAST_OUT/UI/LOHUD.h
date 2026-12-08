@@ -30,6 +30,16 @@ class LAST_OUT_API ALOHUD : public AHUD
 public:
 	virtual void DrawHUD() override;
 
+	/** The N map, driven by the map page. Points are viewport pixels. Wheel zooms about the pointer. */
+	void MapZoom(float Steps, const FVector2D& At);
+	/** Drag: moves the map with the pointer. */
+	void MapPan(const FVector2D& By);
+	/** Right click: sets a waypoint (snapped to a nearby place), or clears it when clicked again. */
+	void MapPoint(const FVector2D& At);
+	/** Back to the whole map, or (bOnMe) zoomed in on you. */
+	void MapReset(bool bOnMe);
+	bool HasWaypoint() const { return bWaypoint; }
+
 private:
 	/** Size is in points on a 1080 high screen. Align 0 left, 0.5 centre, 1 right. */
 	/** Face: 0 plain, 1 narrow slanted heading, 2 heavy slanted title. Returns the drawn width. */
@@ -68,6 +78,17 @@ private:
 	UPROPERTY(Transient) TObjectPtr<USceneCaptureComponent2D> BigCamera;
 	FVector BigCentre = FVector::ZeroVector;
 	float BigSpan = 20000.f;
+	/** What the big map shows: its middle (world X, Y) and zoom (1 = the whole map). */
+	FVector2D BigView = FVector2D::ZeroVector;
+	float BigZoom = 1.f;
+	/** Where the map was drawn last frame (X, Y, size in pixels), for the mouse. */
+	FVector BigRect = FVector::ZeroVector;
+	FVector2D MapToWorld(const FVector2D& At) const;
+	void ClampBigView();
+	/** The player's own waypoint, shown on both maps and the compass until reached. */
+	bool bWaypoint = false;
+	FVector Waypoint = FVector::ZeroVector;
+	FString WaypointName;
 	/** The first pictures can be taken before materials are ready, so a few more follow. */
 	int32 MapRetakes = 4;
 	double NextMapTake = 0.0;

@@ -21,12 +21,16 @@
 #include "Player/LOPlayerState.h"
 #include "Player/LOSounds.h"
 #include "TimerManager.h"
+#include "World/LOGuard.h"
 #include "World/LOSecurity.h"
 #include "World/LOVehicle.h"
 #include "World/LOWorldActors.h"
 
 static constexpr float WalkSpeed = 420.f;
 static constexpr float SprintSpeed = 650.f;
+static constexpr float AimSpeed = 300.f;
+static constexpr float CrouchSpeed = 200.f;
+const FName ALOCharacter::SightSocket(TEXT("Sight"));
 
 ALOCharacter::ALOCharacter(const FObjectInitializer& Initializer)
 	: Super(Initializer.SetDefaultSubobjectClass<ULOBodyComponent>(ACharacter::MeshComponentName))
@@ -37,6 +41,10 @@ ALOCharacter::ALOCharacter(const FObjectInitializer& Initializer)
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->JumpZVelocity = 480.f;
 	GetCharacterMovement()->AirControl = 0.3f;
+	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+	GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
+	GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchSpeed;
+	CrouchedEyeHeight = 40.f;
 
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -92.f), FRotator(0, -90.f, 0));
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -67,6 +75,9 @@ void ALOCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ALOCharacter, bWorking);
 	DOREPLIFETIME(ALOCharacter, bSurrendered);
 	DOREPLIFETIME(ALOCharacter, Gesture);
+	// The owner sets these itself.
+	DOREPLIFETIME_CONDITION(ALOCharacter, bAiming, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(ALOCharacter, bSights, COND_SkipOwner);
 }
 
 void ALOCharacter::ServerGesture_Implementation(uint8 Which)
@@ -114,9 +125,18 @@ void ALOCharacter::Tick(float DeltaSeconds)
 	{
 		SetPassThrough(nullptr);
 	}
+	if ((HasAuthority() || IsLocallyControlled()) && bAiming && !CanAim())
+	{
+		bAiming = bSights = false;
+		ApplySpeed();
+	}
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		TickLook();
+		if (IsLocallyControlled())
+		{
+			TickCamera(DeltaSeconds);
+		}
 	}
 }
 
@@ -252,6 +272,7 @@ void ALOCharacter::TickLook()
 	Pose.AimPitch = FMath::Clamp(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch), -60.f, 60.f);
 	Pose.Stance = CurrentRole == ELOPlayerRole::Raider ? (Gun && Gun->Slot == ELOGearSlot::Primary ? 2 : 1) : CurrentRole == ELOPlayerRole::Bluefor ? (PS->RankIndex >= 1 ? 2 : 1) : 0;
 	Pose.bFalling = GetCharacterMovement()->IsFalling();
+	Pose.bCrouched = bIsCrouched;
 	// Taken into custody: kneeling in cuffs, not lying dead.
 	Pose.bDead = bDead && !bDetained;
 	Pose.bCuffed = bDetained;
@@ -354,7 +375,8 @@ void ALOCharacter::SetSprinting(bool bSprint)
 	{
 		return;
 	}
-	GetCharacterMovement()->MaxWalkSpeed = bSprint ? SprintSpeed : WalkSpeed;
+	bSprintHeld = bSprint;
+	ApplySpeed();
 	if (!HasAuthority())
 	{
 		ServerSetSprinting(bSprint);
@@ -367,14 +389,128 @@ void ALOCharacter::ServerSetSprinting_Implementation(bool bSprint)
 	{
 		return;
 	}
-	GetCharacterMovement()->MaxWalkSpeed = bSprint ? SprintSpeed : WalkSpeed;
+	bSprintHeld = bSprint;
+	ApplySpeed();
+}
+
+void ALOCharacter::ApplySpeed()
+{
+	// Aiming walks; sprint only counts with the gun down. Crouched speed is the movement component's own.
+	GetCharacterMovement()->MaxWalkSpeed = bAiming ? AimSpeed : bSprintHeld ? SprintSpeed : WalkSpeed;
+}
+
+bool ALOCharacter::IsSprinting() const
+{
+	return bSprintHeld && !bAiming && !bIsCrouched && !Vehicle && GetVelocity().Size2D() > WalkSpeed + 20.0;
+}
+
+bool ALOCharacter::CanShootNow() const
+{
+	return !IsSprinting() && (Vehicle || !GetCharacterMovement()->IsFalling());
+}
+
+float ALOCharacter::GetSpreadScale() const
+{
+	float Scale = GetVelocity().Size2D() > 200.0 ? 1.8f : 1.f;
+	if (bIsCrouched)
+	{
+		Scale *= 0.7f;
+	}
+	if (bSights)
+	{
+		Scale *= 0.35f;
+	}
+	else if (bAiming)
+	{
+		Scale *= 0.6f;
+	}
+	return Scale;
+}
+
+bool ALOCharacter::CanAim() const
+{
+	const ALOPlayerState* PS = GetPlayerState<ALOPlayerState>();
+	return PS && PS->PlayerRole != ELOPlayerRole::Settler && !bDead && !bDetained && !Knock.bDown && !bSurrendered && !(Vehicle && VehicleSeat == 0);
+}
+
+void ALOCharacter::SetAim(bool bAim)
+{
+	bAiming = bAim && CanAim();
+	bSights = bSights && bAiming;
+	ApplySpeed();
+	if (!HasAuthority())
+	{
+		ServerSetAim(bAiming, bSights);
+	}
+}
+
+void ALOCharacter::ToggleSights()
+{
+	if (bAiming)
+	{
+		bSights = !bSights;
+		if (!HasAuthority())
+		{
+			ServerSetAim(bAiming, bSights);
+		}
+	}
+}
+
+void ALOCharacter::ServerSetAim_Implementation(bool bAim, bool bSightsOn)
+{
+	bAiming = bAim && CanAim();
+	bSights = bSightsOn && bAiming;
+	ApplySpeed();
+}
+
+void ALOCharacter::ToggleCrouch()
+{
+	if (bIsCrouched)
+	{
+		UnCrouch();
+	}
+	else if (!Vehicle && !bDead && !Knock.bDown && !bSurrendered && !GetCharacterMovement()->IsFalling())
+	{
+		Crouch();
+	}
+}
+
+void ALOCharacter::TickCamera(float DeltaSeconds)
+{
+	ULOBodyComponent* Body = GetBody();
+	const float Pace = 1.f - FMath::Exp(-DeltaSeconds * 14.f);
+	SightsBlend += ((bSights ? 1.f : 0.f) - SightsBlend) * Pace;
+	if (!Vehicle)
+	{
+		Boom->TargetArmLength = FMath::Lerp(Boom->TargetArmLength, bAiming ? 140.f : 280.f, Pace);
+		Boom->SocketOffset = FMath::Lerp(Boom->SocketOffset, bAiming ? FVector(0, 62.f, 8.f) : FVector(0, 55.f, 15.f), Pace);
+	}
+	const float WantFov = BaseFov * (bSights ? 0.62f : bAiming ? 0.8f : 1.f);
+	Camera->SetFieldOfView(FMath::Lerp(Camera->FieldOfView, WantFov, Pace));
+	if (SightsBlend > 0.01f)
+	{
+		// The eye sits on the gun's Sight socket; a gun without one falls back to just in front of the head.
+		const UStaticMeshComponent* Gun = Body ? Body->GetWeaponComponent() : nullptr;
+		const FVector Eye = Gun && Gun->GetStaticMesh() && Gun->DoesSocketExist(SightSocket)
+			? Gun->GetSocketLocation(SightSocket)
+			: (Body && Body->GetBoneIndex(TEXT("head")) != INDEX_NONE ? Body->GetBoneLocation(TEXT("head")) : GetPawnViewLocation()) + GetControlRotation().Vector() * 12.f;
+		Camera->SetWorldLocation(FMath::Lerp(Boom->GetSocketLocation(USpringArmComponent::SocketName), Eye, SightsBlend));
+	}
+	else if (!Camera->GetRelativeLocation().IsNearlyZero())
+	{
+		Camera->SetRelativeLocation(FVector::ZeroVector);
+	}
+	if (Body)
+	{
+		Body->SetFirstPerson(SightsBlend > 0.5f);
+	}
 }
 
 void ALOCharacter::TryFire(const FVector& AimPoint)
 {
 	const ALOPlayerState* PS = GetPlayerState<ALOPlayerState>();
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (PS && !bDead && !Knock.bDown && !bSurrendered && !(Vehicle && VehicleSeat == 0) && PS->PlayerRole != ELOPlayerRole::Settler && Now - LastLocalFireTime >= PS->GetWeapon().Interval)
+	if (PS && !bDead && !Knock.bDown && !bSurrendered && !(Vehicle && VehicleSeat == 0) && PS->PlayerRole != ELOPlayerRole::Settler && CanShootNow() && Now - LastLocalFireTime >= PS->GetWeapon().Interval)
 	{
 		LastLocalFireTime = Now;
 		if (Loaded <= 0 && ReloadUntil <= 0.0)
@@ -389,7 +525,7 @@ void ALOCharacter::ServerFire_Implementation(FVector_NetQuantize AimPoint)
 {
 	ALOPlayerState* PS = GetPlayerState<ALOPlayerState>();
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (bDead || Knock.bDown || bSurrendered || (Vehicle && VehicleSeat == 0) || !PS || PS->PlayerRole == ELOPlayerRole::Settler || PS->CellSeconds > 0 || ReloadUntil > 0.0)
+	if (bDead || Knock.bDown || bSurrendered || (Vehicle && VehicleSeat == 0) || !PS || PS->PlayerRole == ELOPlayerRole::Settler || PS->CellSeconds > 0 || ReloadUntil > 0.0 || !CanShootNow())
 	{
 		return;
 	}
@@ -422,7 +558,7 @@ void ALOCharacter::ServerFire_Implementation(FVector_NetQuantize AimPoint)
 	{
 		IssueLoaded = Loaded;
 	}
-	const float Cone = FMath::DegreesToRadians(Weapon.Spread * (GetVelocity().Size2D() > 200.0 ? 1.8f : 1.f));
+	const float Cone = FMath::DegreesToRadians(Weapon.Spread * GetSpreadScale());
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(LOFire), false, this);
 	Params.AddIgnoredActor(Vehicle.Get());
 	FCollisionObjectQueryParams Objects(ECC_WorldStatic);
@@ -456,6 +592,13 @@ void ALOCharacter::ServerFire_Implementation(FVector_NetQuantize AimPoint)
 			else if (ALOSecurityCamera* Cam = Cast<ALOSecurityCamera>(Hit.GetActor()))
 			{
 				Cam->Smash(PS);
+			}
+			else if (ALOGuard* Guard = Cast<ALOGuard>(Hit.GetActor()); Guard && !Guard->bDown)
+			{
+				Guard->Hurt(PS, this, Damage);
+				Marker |= 1;
+				Marker |= Hit.ImpactPoint.Z > Guard->GetActorLocation().Z + 58.0 ? 2 : 0;
+				Marker |= Guard->bDown ? 4 : 0;
 			}
 		}
 	}
@@ -649,21 +792,25 @@ void ALOCharacter::StopRagdoll()
 
 void ALOCharacter::MulticastShot_Implementation(FVector_NetQuantize From, FVector_NetQuantize To)
 {
-	if (GetNetMode() == NM_DedicatedServer)
+	ShowShot(this, GetBody(), From, To);
+}
+
+void ALOCharacter::ShowShot(AActor* Shooter, ULOBodyComponent* Body, const FVector& From, const FVector& To)
+{
+	if (!Shooter || Shooter->GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
-	ULOBodyComponent* Body = GetBody();
 	if (Body)
 	{
 		Body->Kick();
 	}
 	const FVector Start = Body ? Body->GetMuzzle() : FVector(From);
-	const FVector Line = FVector(To) - Start;
+	const FVector Line = To - Start;
 	// Short-lived tracer and flash. They belong to the pawn, so nothing is left behind.
 	static const TSoftObjectPtr<UStaticMesh> Shape(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
 	static const TSoftObjectPtr<UMaterialInterface> Glow(FSoftObjectPath(TEXT("/Game/LastOut/Materials/MI_LO_GlowWarm.MI_LO_GlowWarm")));
-	UStaticMeshComponent* Tracer = NewObject<UStaticMeshComponent>(this);
+	UStaticMeshComponent* Tracer = NewObject<UStaticMeshComponent>(Shooter);
 	Tracer->SetStaticMesh(Shape.LoadSynchronous());
 	Tracer->SetMaterial(0, Glow.LoadSynchronous());
 	Tracer->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -680,12 +827,12 @@ void ALOCharacter::MulticastShot_Implementation(FVector_NetQuantize From, FVecto
 			TEXT("/Game/NW_MuzzleFX/Particle_FX/FXS_NS_MuzzleFlash_02.FXS_NS_MuzzleFlash_02") };
 		if (UNiagaraSystem* System = LoadObject<UNiagaraSystem>(nullptr, Flashes[uint8(Gun.Kind)], nullptr, LOAD_NoWarn | LOAD_Quiet))
 		{
-			UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), System, Start, Line.Rotation(), FVector(Gun.Kind == LOSound::EGun::Pistol ? 0.5f : 0.7f), true, true, ENCPoolMethod::AutoRelease);
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(Shooter->GetWorld(), System, Start, Line.Rotation(), FVector(Gun.Kind == LOSound::EGun::Pistol ? 0.5f : 0.7f), true, true, ENCPoolMethod::AutoRelease);
 		}
 	}
-	LOSound::Shot(this, Gun, Start);
-	LOSound::Impact(this, Start, FVector(To));
-	UPointLightComponent* Flash = NewObject<UPointLightComponent>(this);
+	LOSound::Shot(Shooter, Gun, Start);
+	LOSound::Impact(Shooter, Start, To);
+	UPointLightComponent* Flash = NewObject<UPointLightComponent>(Shooter);
 	Flash->SetIntensityUnits(ELightUnits::Candelas);
 	Flash->SetIntensity(45.f);
 	Flash->SetLightColor(FLinearColor(1.f, 0.7f, 0.35f));
@@ -694,7 +841,7 @@ void ALOCharacter::MulticastShot_Implementation(FVector_NetQuantize From, FVecto
 	Flash->RegisterComponent();
 	Flash->SetWorldLocation(Start);
 	FTimerHandle Handle;
-	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [Tracer, Flash]()
+	Shooter->GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Shooter, [Tracer, Flash]()
 	{
 		Tracer->DestroyComponent();
 		Flash->DestroyComponent();
@@ -708,11 +855,22 @@ float ALOCharacter::TakeDamage(float Damage, const FDamageEvent& Event, AControl
 		return 0.f;
 	}
 	const ALOPlayerState* Attacker = Instigating ? Instigating->GetPlayerState<ALOPlayerState>() : nullptr;
-	if (!ALOGameMode::CanDamage(Attacker, GetPlayerState<ALOPlayerState>()))
+	// Guards follow their own rules: they only hurt players they would open fire on.
+	if (const ALOGuard* Guard = Cast<ALOGuard>(Causer))
+	{
+		if (!Guard->IsHostile(this))
+		{
+			return 0.f;
+		}
+	}
+	else if (!ALOGameMode::CanDamage(Attacker, GetPlayerState<ALOPlayerState>()))
 	{
 		return 0.f;
 	}
-	LastAttacker = Instigating->GetPlayerState<ALOPlayerState>();
+	if (Attacker)
+	{
+		LastAttacker = Instigating->GetPlayerState<ALOPlayerState>();
+	}
 	ALOPlayerState* Mine = GetPlayerState<ALOPlayerState>();
 	float Left = Damage;
 	auto Soak = [&](ELOGearSlot Slot, float Share)

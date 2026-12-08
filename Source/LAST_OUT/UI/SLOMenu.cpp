@@ -5,10 +5,12 @@
 #include "Player/LOPlayerState.h"
 #include "Player/LOUserSettings.h"
 #include "Styling/CoreStyle.h"
+#include "UI/LOHUD.h"
 #include "UI/LOSettingsPanel.h"
 #include "UI/LOStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/SLeafWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -20,6 +22,7 @@
 #include "World/LOBase.h"
 #include "World/LOCashPile.h"
 #include "World/LOVehicle.h"
+#include "World/LOShopCounter.h"
 #include "World/LOWorldActors.h"
 
 #define LOCTEXT_NAMESPACE "LastOut"
@@ -102,6 +105,30 @@ FString SLOMenu::MakeSignature() const
 			Out += TEXT("|T") + Item.InstanceId.ToString();
 		}
 	}
+	if (const ALOInteractableActor* Source = Cast<ALOInteractableActor>(Controller->LootSource.Get()))
+	{
+		// The open loot container: rebuild when anyone takes from it or puts something back.
+		if (const FLOInventoryData* Contents = Source->GetLootContents())
+		{
+			Out += FString::Printf(TEXT("|C%d,%d,%d"), Contents->Size.X, Contents->Size.Y, IsLootSearching(Source, *Contents));
+			for (const FLOItemInstance& Item : Contents->Items)
+			{
+				Out += FString::Printf(TEXT("|C%s%d"), *Item.InstanceId.ToString(), Item.Quantity);
+			}
+		}
+	}
+	if (Controller->GetPage() == ELOMenuPage::Shop)
+	{
+		// The counter's shelves: rebuild when someone else buys the last one.
+		if (const ALOShopCounter* Counter = GetShopCounter())
+		{
+			Out += TEXT("|Z") + Counter->ShopId.ToString();
+			for (const FLOShopStockLeft& Line : Counter->StockLeft)
+			{
+				Out += FString::Printf(TEXT(",%d"), Line.Left);
+			}
+		}
+	}
 	Out += FString::Printf(TEXT("|V%d|D%d"), PS->Vehicles.Num(), PS->Deliveries);
 	if (Controller->GetPage() == ELOMenuPage::Crew)
 	{
@@ -128,6 +155,72 @@ void SLOMenu::RefreshIfChanged()
 	}
 }
 
+/** The N map page: an invisible pad over the HUD's map. Wheel zooms, drag moves, right click sets a waypoint. */
+class SLOMapPad : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SLOMapPad) {}
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments&, TWeakObjectPtr<ALOPlayerController> InController) { Controller = InController; }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry&, const FSlateRect&, FSlateWindowElementList&, int32 LayerId, const FWidgetStyle&, bool) const override { return LayerId; }
+	virtual FReply OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		if (ALOHUD* Hud = GetHud())
+		{
+			Hud->MapZoom(Event.GetWheelDelta(), ToPixels(Geometry, Event));
+		}
+		return FReply::Handled();
+	}
+	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		if (Event.GetEffectingButton() == EKeys::RightMouseButton)
+		{
+			if (ALOHUD* Hud = GetHud())
+			{
+				Hud->MapPoint(ToPixels(Geometry, Event));
+			}
+			return FReply::Handled();
+		}
+		if (Event.GetEffectingButton() == EKeys::LeftMouseButton)
+		{
+			bDragging = true;
+			return FReply::Handled().CaptureMouse(SharedThis(this));
+		}
+		return FReply::Unhandled();
+	}
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent& Event) override
+	{
+		if (Event.GetEffectingButton() == EKeys::LeftMouseButton && bDragging)
+		{
+			bDragging = false;
+			return FReply::Handled().ReleaseMouseCapture();
+		}
+		return FReply::Unhandled();
+	}
+	virtual FReply OnMouseMove(const FGeometry&, const FPointerEvent& Event) override
+	{
+		if (bDragging)
+		{
+			if (ALOHUD* Hud = GetHud())
+			{
+				Hud->MapPan(Event.GetCursorDelta());
+			}
+			return FReply::Handled();
+		}
+		return FReply::Unhandled();
+	}
+	virtual void OnMouseCaptureLost(const FCaptureLostEvent&) override { bDragging = false; }
+
+private:
+	ALOHUD* GetHud() const { return Controller.IsValid() ? Cast<ALOHUD>(Controller->GetHUD()) : nullptr; }
+	/** The pad fills the viewport, so its own pixels are the canvas pixels. */
+	static FVector2D ToPixels(const FGeometry& Geometry, const FPointerEvent& Event) { return Event.GetScreenSpacePosition() - Geometry.GetAbsolutePosition(); }
+	TWeakObjectPtr<ALOPlayerController> Controller;
+	bool bDragging = false;
+};
+
 void SLOMenu::Rebuild()
 {
 	const ELOMenuPage Page = Controller.IsValid() ? Controller->GetPage() : ELOMenuPage::None;
@@ -143,7 +236,7 @@ void SLOMenu::Rebuild()
 	if (Page == ELOMenuPage::Map)
 	{
 		// The HUD draws the map; this page only holds the keys and the mouse.
-		ChildSlot.HAlign(HAlign_Fill).VAlign(VAlign_Fill)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))];
+		ChildSlot.HAlign(HAlign_Fill).VAlign(VAlign_Fill)[SNew(SLOMapPad, Controller)];
 		return;
 	}
 	TSharedRef<SVerticalBox> Root = SNew(SVerticalBox);
@@ -166,6 +259,8 @@ void SLOMenu::Rebuild()
 	case ELOMenuPage::Workshop: BuildWorkshop(Root); break;
 	case ELOMenuPage::Vehicles: BuildVehicles(Root); break;
 	case ELOMenuPage::Trunk: BuildTrunk(Root); break;
+	case ELOMenuPage::Loot: BuildLoot(Root); break;
+	case ELOMenuPage::Shop: BuildShop(Root); break;
 	case ELOMenuPage::Codex: BuildCodex(Root); break;
 	case ELOMenuPage::Money: BuildMoney(Root); break;
 	case ELOMenuPage::Barter: BuildBarter(Root); break;
@@ -428,7 +523,7 @@ void SLOMenu::BuildSettings(TSharedRef<SVerticalBox> Root)
 			Rebuild();
 		})];
 		Page->AddSlot().AutoHeight().Padding(0, 4)[MakeMenuText(LOCTEXT("SettingsNote", "Changes apply to your next interaction."), 10, FLinearColor(0.7f, 0.7f, 0.7f))];
-		Page->AddSlot().AutoHeight().Padding(0, 14)[MakeMenuText(LOCTEXT("Keys", "WASD move or drive     Shift run     Space jump\nMouse aim and fire     R reload     1 primary     2 sidearm\nM mask     G hands up     H med kit     T trunk\nTab gear     U logistics     P party     K codex     N map     O settings"), 12)];
+		Page->AddSlot().AutoHeight().Padding(0, 14)[MakeMenuText(LOCTEXT("Keys", "WASD move or drive     Shift run     Space jump     Left Ctrl crouch\nLeft mouse fire     Right mouse (hold) aim     Middle mouse sights     R reload     1 primary     2 sidearm\nM mask     G hands up     H med kit     T trunk\nTab gear     U logistics     P party     K codex     N map     O settings"), 12)];
 	});
 	Root->AddSlot().AutoHeight().Padding(0, 10, 0, 0)[MakeButton(LOCTEXT("Close", "Close"), [this]() { Controller->SetPage(ELOMenuPage::None); })];
 }
@@ -450,6 +545,22 @@ FReply SLOMenu::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 			Controller->ApplyInteractKey();
 		}
 		Rebuild();
+		return FReply::Handled();
+	}
+	if (Controller->GetPage() == ELOMenuPage::Map && (Key == EKeys::SpaceBar || Key == EKeys::Add || Key == EKeys::Subtract || Key == EKeys::Equals || Key == EKeys::Hyphen))
+	{
+		if (ALOHUD* Hud = Cast<ALOHUD>(Controller->GetHUD()))
+		{
+			if (Key == EKeys::SpaceBar)
+			{
+				Hud->MapReset(!bMapOnMe);
+				bMapOnMe = !bMapOnMe;
+			}
+			else
+			{
+				Hud->MapZoom(Key == EKeys::Add || Key == EKeys::Equals ? 1.f : -1.f, FVector2D(-1.f, -1.f));
+			}
+		}
 		return FReply::Handled();
 	}
 	if (Key == EKeys::Escape || Key == EKeys::Tab || (Key == EKeys::K && Controller->GetPage() == ELOMenuPage::Codex) || (Key == EKeys::N && Controller->GetPage() == ELOMenuPage::Map))

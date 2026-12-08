@@ -180,6 +180,11 @@ void SLOMenu::BuildInventory(TSharedRef<SVerticalBox> Root)
 			const bool bRotate = !Item->bRotated;
 			Info->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(LOCTEXT("Rotate", "Rotate"), [this, Id, Pos, bRotate]() { Controller->ServerMoveItem(Id, Pos, bRotate); bSelectedRotated = bRotate; })];
 		}
+		if (!Item->bEquipped && !Item->bFactionIssue)
+		{
+			// Into a bag at your feet; anyone can take it from there, and secured goods turn contested.
+			Info->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(LOCTEXT("Drop", "Drop"), [this, Id]() { Controller->ServerDropItem(Id); Selected.Invalidate(); })];
+		}
 	}
 	Info->AddSlot().AutoHeight().Padding(0, 14, 0, 0)[MakeButton(LOCTEXT("Close", "Close"), [this]() { Controller->SetPage(ELOMenuPage::None); })];
 }
@@ -319,7 +324,7 @@ void SLOMenu::BuildUnlocks(TSharedRef<SVerticalBox> Root)
 		FString Text = Item ? Describe(*Item) : FString();
 		if (const FLOVehicleRow* Car = Row->VehicleId.IsNone() ? nullptr : ULOGameSettings::FindVehicle(Row->VehicleId))
 		{
-			Text = FString::Printf(TEXT("%d km/h\nHull %d\n%d seats\nTrunk %d x %d\n%s scrip at a motor pool"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y, *FText::AsNumber(Car->Price).ToString());
+			Text = FString::Printf(TEXT("%d km/h\nHull %d\n%d seats\nTrunk %d x %d, %d %s\n%s scrip at a motor pool"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y, Car->CargoCases, Car->CargoCases == 1 ? TEXT("case") : TEXT("cases"),*FText::AsNumber(Car->Price).ToString());
 		}
 		if (const FLORecipe* Recipe = Row->RecipeId.IsNone() ? nullptr : ULOGameSettings::FindRecipe(Row->RecipeId))
 		{
@@ -480,7 +485,7 @@ void SLOMenu::BuildOutfitter(TSharedRef<SVerticalBox> Root)
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()[LOStyle::HeadingText(Row.DisplayName, 22, LOStyle::Text)]
-						+ SVerticalBox::Slot().AutoHeight()[LOStyle::Label(FText::FromString(FString::Printf(TEXT("%d km/h   //   hull %d   //   %d seats   //   trunk %d x %d"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y)), 11, LOStyle::Dim)]
+						+ SVerticalBox::Slot().AutoHeight()[LOStyle::Label(FText::FromString(FString::Printf(TEXT("%d km/h   //   hull %d   //   %d seats   //   trunk %d x %d, %d %s"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y, Car->CargoCases, Car->CargoCases == 1 ? TEXT("case") : TEXT("cases"))), 11, LOStyle::Dim)]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[LOStyle::HeadingText(bOwned ? LOCTEXT("CarOwned", "In your garage") : bOpen ? FText::Format(LOCTEXT("CarPrice", "${0} at a motor pool"), FText::AsNumber(Car->Price)) : LOCTEXT("CarLocked", "Locked - Logistics"), 16, bOwned ? LOStyle::Money : bOpen ? LOStyle::Accent : LOStyle::Dim)],
 					FLinearColor(-1, -1, -1), 12.f)

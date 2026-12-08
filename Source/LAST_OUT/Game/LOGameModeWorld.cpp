@@ -806,6 +806,16 @@ void ALOGameMode::MoveTrunkItem(ALOPlayerController* PC, ALOVehicle* Vehicle, co
 		PC->ClientNotify(LOCTEXT("TrunkHot", "The trunk is for hot goods only."));
 		return;
 	}
+	if (bStore)
+	{
+		const FLOVehicleRow* Ride = ULOGameSettings::FindVehicle(Vehicle->Kind);
+		const int32 Limit = Ride ? Ride->CargoCases : 2;
+		if (!LOSettlement::CargoFits(Vehicle->Trunk, *Item, Limit))
+		{
+			PC->ClientNotify(FText::Format(LOCTEXT("TrunkCases", "The {0} takes {1} cargo {1}|plural(one=case,other=cases)."), Ride ? Ride->DisplayName : FText::FromName(Vehicle->Kind), Limit));
+			return;
+		}
+	}
 	if (!To.TryAdd(*Item))
 	{
 		PC->ClientNotify(LOCTEXT("TrunkFull", "No room."));

@@ -212,6 +212,29 @@ struct FLOUnlockRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FIntPoint Cell = FIntPoint::ZeroValue;
 };
 
+/** DT_Shops (Tools/lo_shops.py): a street store's header row (ItemId None) or one line of its stock. */
+USTRUCT(BlueprintType)
+struct FLOShopRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	/** Store id: GunStore, Clinic, Hardware, Pawn, Clothes, Food. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName Shop;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName ItemId;
+	/** Header row: the store's name, kicker line and icon. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FText DisplayName;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FText Kicker;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName IconName;
+	/** Stock row: price of one purchase, items per purchase, purchases per restock (0 = never runs out). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 Price = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 Quantity = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 Stock = 0;
+	/** Unlock node the buyer needs first (weapons). None = anyone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName Unlock;
+	/** Header row: share of an item's value the store pays when it buys (0 = does not buy). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float BuyRate = 0.f;
+};
+
 USTRUCT(BlueprintType)
 struct FLOLootEntry
 {
@@ -232,6 +255,16 @@ struct FLOObjectiveRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RaidSeconds = 6.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RestockSeconds = 180.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FLOLootEntry> Loot;
+	/** Pool mode when MaxPicks > 0: entries with Chance >= 1 always drop, then MinPicks..MaxPicks weighted picks
+	 *  (Chance is the weight) without repeats from the rest. 0 keeps the old roll of every entry on its own. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MinPicks = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MaxPicks = 0;
+	/** Restock time is RestockSeconds times a random 0.75..1.5, so nobody can time a spot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bRandomRestock = false;
+	/** Chance that a restock leaves the spot picked clean until the next one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float PickedOverChance = 0.f;
+	/** Pool mode: the same player raiding the same spot again within this many seconds gets half the picks. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RepeatSeconds = 0.f;
 };
 
 USTRUCT(BlueprintType)
@@ -261,6 +294,26 @@ struct FLORaidAlert
 	UPROPERTY(BlueprintReadOnly) ELORaidAlertType Type = ELORaidAlertType::Started;
 	UPROPERTY(BlueprintReadOnly) FText ObjectiveName;
 	UPROPERTY(BlueprintReadOnly) FVector_NetQuantize Location;
+};
+
+/** An alarm going off: a robbed building's bell nearby, or a major target heard by the whole server. */
+USTRUCT(BlueprintType)
+struct FLOAlarm
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly) FGuid Id;
+	/** What is ringing, e.g. "Bank vault". */
+	UPROPERTY(BlueprintReadOnly) FText Title;
+	/** Where, e.g. the district name. */
+	UPROPERTY(BlueprintReadOnly) FText Place;
+	UPROPERTY(BlueprintReadOnly) FVector_NetQuantize Location;
+	/** Heard by every player on the server, with a map pin. Otherwise only those nearby. */
+	UPROPERTY(BlueprintReadOnly) bool bServerWide = false;
+	/** How long it shows. 0 = until a clear arrives. */
+	UPROPERTY(BlueprintReadOnly) float Seconds = 0.f;
+	/** Stops the alarm with this Id. */
+	UPROPERTY(BlueprintReadOnly) bool bClear = false;
 };
 
 /** A place offered by travel terminals. */
@@ -324,6 +377,8 @@ struct FLOVehicleRow
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vehicle") float Health = 400.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vehicle") int32 Seats = 2;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vehicle") FIntPoint TrunkSize = FIntPoint(4, 3);
+	/** Cargo cases the trunk takes, whatever room is left (owner: buggy 1, van about 4, truck about 10). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vehicle") int32 CargoCases = 2;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vehicle") FName Unlock;
 	/** Never offered in a menu. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vehicle") bool bSpecial = false;

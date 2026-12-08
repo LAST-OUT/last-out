@@ -27,11 +27,13 @@ import lo_infra
 import lo_islands
 import lo_isle_loot
 import lo_loot_spots
+import lo_hubs
 import lo_isle_dress
 import lo_isle_outpost
 import lo_isle_rooms
 import lo_isle_town
 import lo_sellspots
+import lo_shops
 import lo_exchange
 import lo_gate_districts
 import lo_materials
@@ -123,6 +125,7 @@ def build_tables():
     add_perch_zone(perch)
     merge_rows("DT_Zones", [dict(reach, Name="Underworks", DisplayName="The Underworks"), dict(reach, Name="Spire", DisplayName="The Spire")])
     merge_rows("DT_Zones", [dict(perch, Name="Lowfield", DisplayName="Lowfield"), dict(belt, Name="Brickyards", DisplayName="The Brickyards"), dict(belt, Name="Ridge", DisplayName="The Ridge")])
+    merge_rows("DT_Zones", lo_hubs.zones(core, belt, reach))  # island districts and hubs
     merge_rows("DT_Items", [
         item("SignalModule", "Signal Module", 2, 1, 260, (0.05, 0.12, 0.3), tier=1),
         item("FieldOptics", "Field Optics", 1, 1, 220, (0.05, 0.16, 0.08), tier=2),
@@ -169,6 +172,10 @@ def build_tables():
     merge_rows("DT_Items", lo_loot.items())
     table("DT_Unlocks", "LOUnlockRow", lo_arms.unlocks())
     merge_rows("DT_Unlocks", lo_arms.unlocks())
+    if hasattr(unreal, "LOShopRow"):  # street stores, one stock table each; needs the C++ build
+        table("DT_Shops", "LOShopRow", lo_shops.rows())
+    else:
+        unreal.log_warning("LOShopRow not compiled yet; skipping DT_Shops")
 
 
 def merge_rows(name, rows):
@@ -454,6 +461,7 @@ class MapBuilder:
             a.set_editor_property("material", self.m[material])
         a.set_editor_property("draw_distance", distance)
         a.set_editor_property("items", [unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(0, 0, yaw), unreal.Vector(s, s, s)) for x, y, z, yaw, s in items])
+        return a
 
     def dress(self, x0, x1, y0, y1, grass=700, rubble=40, keep=(), seed=5):
         """Last step: grass and rubble on open dirt inside the map, forest and mountains outside it."""
@@ -461,7 +469,6 @@ class MapBuilder:
         taken = list(keep)
         for a in self.actors.get_all_level_actors():
             if isinstance(a, (unreal.StaticMeshActor, unreal.LOInteractableActor, unreal.PlayerStart)) and not a.actor_has_tag("Dirt"):
-        return a
                 at, half = a.get_actor_bounds(False)
                 if at.z - half.z < 150 and at.z + half.z > -20 and half.x > 1:
                     taken.append((at.x - half.x - 25, at.x + half.x + 25, at.y - half.y - 25, at.y + half.y + 25))
@@ -865,8 +872,9 @@ add_city(materials, blueprints, OUTSKIRTS, lo_infra.add_infra)
 add_city(materials, blueprints, MAP, lo_islands.add_islands)
 add_city(materials, blueprints, MAP, lo_isle_loot.add_loot)
 add_city(materials, blueprints, MAP, lo_loot_spots.add_spots)
-log("DONE")
+add_city(materials, blueprints, MAP, lo_hubs.add_hubs)
 add_city(materials, blueprints, MAP, lo_isle_dress.add_dress)  # exit scenery
 add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key guard posts
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
+log("DONE")

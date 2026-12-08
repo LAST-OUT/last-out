@@ -289,6 +289,20 @@ bool LOSettlement::IsCargo(FName ItemId)
 	return (Row && Row->bCargo) || ItemId == TEXT("MedicalCargo") || ItemId == TEXT("WeaponCase") || ItemId == TEXT("ArmouryCrate");
 }
 
+bool LOSettlement::CargoFits(const FLOInventoryData& Trunk, const FLOItemInstance& Item, int32 Limit)
+{
+	if (!IsCargo(Item.ItemId))
+	{
+		return true;
+	}
+	int32 Cases = 0;
+	for (const FLOItemInstance& Carried : Trunk.Items)
+	{
+		Cases += IsCargo(Carried.ItemId) ? Carried.Quantity : 0;
+	}
+	return Cases + Item.Quantity <= Limit;
+}
+
 bool LOSettlement::Smuggle(FLOProfile& Profile, FLOInventoryData& Inventory, const FGuid& SaleId, float Rate, int64& OutPayout, FString& OutError, bool* bOutRepeat)
 {
 	OutPayout = 0;

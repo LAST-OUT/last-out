@@ -41,6 +41,8 @@ def load():
     import lo_underworks
     import lo_loot
     import lo_loot_pools
+    import lo_hubs
+    import lo_shops
 
     tables = {"DT_Items": [], "DT_Objectives": [], "DT_Unlocks": []}
 
@@ -57,7 +59,7 @@ def load():
     keep = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("item", "loot", "spots", "build_tables")]
     space = {"table": table, "merge_rows": merge_rows, "add_perch_zone": lambda *a: None, "json": __import__("json"),
              "lo_arms": lo_arms, "lo_downtown": lo_downtown, "lo_underworks": lo_underworks, "lo_loot": lo_loot,
-             "lo_loot_pools": lo_loot_pools}
+             "lo_loot_pools": lo_loot_pools, "lo_hubs": lo_hubs, "lo_shops": lo_shops, "unreal": sys.modules["unreal"]}
     exec(compile(ast.Module(body=keep, type_ignores=[]), "build_content.py", "exec"), space)
     space["build_tables"]()
     return tables
@@ -84,8 +86,8 @@ ACCESS = {
     "FreightCage": 0, "FuelDepot": 0, "ColdStore": 0, "ShopTill": 0, "JewellerCase": 0, "PharmacyShelf": 0,
     "LiquorShelf": 0, "TechShelf": 0, "FlatStash": 0, "MarketCashbox": 0,
     "GridStore": 1, "SignalRoom": 1, "BunkerCache": 1, "ExchangeCase": 1, "ShopSafe": 1, "TechStock": 1, "OfficeServer": 1,
-    "MilitaryPost": 2, "OfficeSafe": 2, "UWStoreRack": 2, "UWStoreLocker": 2, "ArmouryRack": 2, "ArmouryLocker": 2,
-    "ExchangeGold": 3, "ExchangeCash": 3, "ExchangeBoxes": 3, "UWStrongBoxes": 3, "UWStrongSafe": 3,
+    "MilitaryPost": 2, "GuardOutpost": 2, "OfficeSafe": 2, "UWStoreRack": 2, "UWStoreLocker": 2, "ArmouryRack": 2, "ArmouryLocker": 2,
+    "ExchangeGold": 3, "GuardVault": 3, "ExchangeCash": 3, "ExchangeBoxes": 3, "UWStrongBoxes": 3, "UWStrongSafe": 3,
     "UWGoldRack": 4, "UWGoldCash": 4, "UWFuseSafe": 4,
 }
 ISSUED = ("Roadblock", "SpikeStrip", "BlueforKit")

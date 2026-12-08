@@ -13,6 +13,7 @@
 #include "World/LOBase.h"
 #include "World/LOInfra.h"
 #include "World/LOVehicle.h"
+#include "World/LOWorldActors.h"
 
 #define LOCTEXT_NAMESPACE "LastOut"
 
@@ -330,6 +331,62 @@ void SLOMenu::BuildTrunk(TSharedRef<SVerticalBox> Root)
 		BuildTransfer(Root, LOCTEXT("TrunkTitle", "TRUNK"), LOCTEXT("TrunkHelp", "Hot goods only. Extract with the vehicle close by and the whole trunk comes with you."), Vehicle->Trunk,
 			[this, Vehicle = TWeakObjectPtr<ALOVehicle>(Vehicle)](const FGuid& Id, bool bStore) { if (Vehicle.IsValid()) { Controller->ServerTrunk(Vehicle.Get(), Id, bStore); } });
 	}
+}
+
+bool SLOMenu::IsLootSearching(const AActor* Source, const FLOInventoryData& Contents) const
+{
+	// Opening can arrive before the contents do: a new container, or one opened under a second ago, that still looks empty.
+	return Contents.Items.IsEmpty() && (LootShown.Get() != Source || FPlatformTime::Seconds() - LootOpenedAt < 1.0);
+}
+
+void SLOMenu::BuildLoot(TSharedRef<SVerticalBox> Root)
+{
+	const ALOPlayerState* PS = Controller->GetPlayerState<ALOPlayerState>();
+	const ALOInteractableActor* Source = Cast<ALOInteractableActor>(Controller->LootSource.Get());
+	const FLOInventoryData* Contents = Source ? Source->GetLootContents() : nullptr;
+	if (!PS || !Contents)
+	{
+		return;
+	}
+	const bool bSearching = IsLootSearching(Source, *Contents);
+	if (LootShown.Get() != Source)
+	{
+		LootShown = Controller->LootSource;
+		LootOpenedAt = FPlatformTime::Seconds();
+	}
+	const TWeakObjectPtr<AActor> Weak = Controller->LootSource;
+	auto Move = [this, Weak](const FGuid& Id, bool bStore) { if (Weak.IsValid()) { Controller->ServerLoot(Weak.Get(), Id, bStore); } };
+	const FText Title = Source->GetInteractTitle();
+	Root->AddSlot().AutoHeight()[LOStyle::PageTitle(Title.IsEmpty() ? LOCTEXT("LootTitle", "Loot") : Title, LOCTEXT("LootKick", "Search"), 30)];
+	Root->AddSlot().AutoHeight().Padding(0, 4, 0, 12)[MakeMenuText(LOCTEXT("LootHelp", "Click an item to move it across. What you leave stays here. Orange is contested until you extract."), 10, WorldDimText)];
+	Root->AddSlot().AutoHeight()
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 24, 0)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[MakeMenuText(Title.IsEmpty() ? LOCTEXT("Inside", "INSIDE") : FText::FromString(Title.ToString().ToUpper()), 12)]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				Contents->Items.IsEmpty()
+				? StaticCastSharedRef<SWidget>(SNew(SBox).WidthOverride(200.f).Padding(0, 10)[MakeMenuText(bSearching ? LOCTEXT("LootSearching", "Searching...") : LOCTEXT("LootEmpty", "Nothing left."), 12, WorldDimText)])
+				: MakeGrid(*Contents, [Move](const FGuid& Id) { Move(Id, false); })
+			]
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[MakeMenuText(LOCTEXT("Carried", "CARRIED"), 12)]
+			+ SVerticalBox::Slot().AutoHeight()[MakeGrid(PS->Inventory, [Move](const FGuid& Id) { Move(Id, true); })]
+		]
+	];
+	TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
+	Root->AddSlot().AutoHeight().Padding(0, 14, 0, 0)[Buttons];
+	if (!Contents->Items.IsEmpty())
+	{
+		Buttons->AddSlot().AutoWidth().Padding(0, 0, 10, 0)[SNew(SBox).WidthOverride(180.f)[MakeButton(LOCTEXT("LootAll", "Take all"), [this, Weak]() { if (Weak.IsValid()) { Controller->ServerLootAll(Weak.Get()); } })]];
+	}
+	Buttons->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(180.f)[MakeButton(LOCTEXT("Close", "Close"), [this]() { Controller->SetPage(ELOMenuPage::None); })]];
 }
 
 void SLOMenu::BuildWorkshop(TSharedRef<SVerticalBox> Root)

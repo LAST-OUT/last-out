@@ -42,3 +42,6 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   furniture pieces in island rooms (lo_isle_rooms.py).
 - 2026-12-06: anti-farm loot data on 31 spots (random picks, restock times and picked-clean restocks,
   less for repeat raids); guard drop rows GuardOutpost and GuardVault; shop prices checked against loot values.
+- 2026-12-06: shoulder aim and sights, crouch, no fire while sprinting or airborne; 12 guards at the
+  Command Key outpost and bunker; building alarms (server-wide for vaults and the data center); trunk
+  cargo case limits. Multiplayer 579/579 + Sentry 18/18, downtown 51/51, unit 21/21.

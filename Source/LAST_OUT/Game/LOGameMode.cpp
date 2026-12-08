@@ -439,13 +439,22 @@ AActor* ALOGameMode::ChoosePlayerStart_Implementation(AController* Player)
 	// Everyone enters as a Settler. BLUEFOR respawn at their forward base.
 	const ALOPlayerState* PS = Player ? Player->GetPlayerState<ALOPlayerState>() : nullptr;
 	const FName Wanted = PS && PS->PlayerRole == ELOPlayerRole::Bluefor ? TEXT("Bluefor") : TEXT("Settler");
-	TArray<APlayerStart*> Matches;
+	// Scripted tests walk fixed routes from the original starts, so they skip the hub starts unless asked.
+	bool bSkipHubStarts = false;
+#if !UE_BUILD_SHIPPING
+	bSkipHubStarts = FParse::Param(FCommandLine::Get(), TEXT("LOTestHooks")) && !FParse::Param(FCommandLine::Get(), TEXT("LOHubStarts"));
+#endif
+	TArray<APlayerStart*> Matches, HubMatches;
 	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
 	{
 		if (It->PlayerStartTag == Wanted)
 		{
-			Matches.Add(*It);
+			(bSkipHubStarts && (It->ActorHasTag(TEXT("HubStart")) || It->ActorHasTag(TEXT("LO_Hubs2"))) ? HubMatches : Matches).Add(*It);
 		}
+	}
+	if (Matches.IsEmpty())
+	{
+		Matches = MoveTemp(HubMatches);
 	}
 	if (Matches.IsEmpty())
 	{
@@ -1145,12 +1154,15 @@ void ALOGameMode::VaultAlarm(AActor* Door, ALOPlayerState* PS, const FText& Plac
 				: FText::Format(LOCTEXT("VaultCity", "ALARM: someone is drilling the {0}. Every officer is called in."), Place));
 		}
 	}
+	// The door plays its own bell while the drill runs.
+	SoundAlarm(Door, Place, Door->GetActorLocation(), true, 180.f, false);
 	UE_LOG(LogLastOut, Log, TEXT("VAULTALARM %s by %s"), *Place.ToString(), PS ? *PS->GetPlayerName() : TEXT("?"));
 }
 
 void ALOGameMode::VaultDrillPulled(AActor* Door, ALOPlayerState* Officer, ALOPlayerState* Driller)
 {
 	ScheduleIncidentEnd(Driller);
+	ClearAlarm(Door);
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		if (ALOPlayerController* PC = Cast<ALOPlayerController>(It->Get()))
@@ -1181,35 +1193,73 @@ void ALOGameMode::ResolveIncident(ALOPlayerState* PS)
 	PS->RunId.Invalidate();
 }
 
-void ALOGameMode::GrantRaidLoot(ALOPlayerState* PS, FName ObjectiveId, const FVector& Location)
+void ALOGameMode::GrantRaidLoot(ALOPlayerState* PS, FName ObjectiveId, const FVector& Location, FLOInventoryData& Into, float PickScale)
 {
-	// Loot that does not fit lands at the player's feet.
 	const FLOObjectiveRow* Row = ULOGameSettings::FindObjective(ObjectiveId);
-	if (!Row)
+	if (!Row || !PS)
 	{
 		return;
 	}
-	TArray<FLOItemInstance> Overflow;
-	int32 Granted = 0;
-	for (const FLOLootEntry& Entry : Row->Loot)
+	int32 Rolled = 0;
+	auto Give = [&Into, &Rolled](const FLOLootEntry& Entry)
 	{
-		if (FMath::FRand() < Entry.Chance && ULOGameSettings::FindItem(Entry.ItemId))
+		if (ULOGameSettings::FindItem(Entry.ItemId))
 		{
-			const FLOItemInstance Item = FLOItemInstance::Make(Entry.ItemId, FMath::RandRange(Entry.MinQuantity, FMath::Max(Entry.MinQuantity, Entry.MaxQuantity)), true);
-			// Contested loot is never saved, so it goes straight into the live grid.
-			if (PS->Inventory.TryAdd(Item))
+			// Contested loot is never saved; it waits in the spot until someone carries it off.
+			AddGrowing(Into, FLOItemInstance::Make(Entry.ItemId, FMath::RandRange(Entry.MinQuantity, FMath::Max(Entry.MinQuantity, Entry.MaxQuantity)), true));
+			++Rolled;
+		}
+	};
+	if (Row->MaxPicks > 0)
+	{
+		// Pool mode: a gun shop and a checkpoint share one pool, so no single spot is the one to farm.
+		TArray<const FLOLootEntry*> Pool;
+		for (const FLOLootEntry& Entry : Row->Loot)
+		{
+			if (Entry.Chance >= 1.f)
 			{
-				++Granted;
+				Give(Entry);
 			}
-			else
+			else if (Entry.Chance > 0.f)
 			{
-				Overflow.Add(Item);
+				Pool.Add(&Entry);
+			}
+		}
+		int32 Picks = FMath::RandRange(FMath::Max(0, Row->MinPicks), FMath::Max(Row->MinPicks, Row->MaxPicks));
+		Picks = FMath::FloorToInt32(Picks * PickScale);
+		for (; Picks > 0 && !Pool.IsEmpty(); --Picks)
+		{
+			float Total = 0.f;
+			for (const FLOLootEntry* Entry : Pool)
+			{
+				Total += Entry->Chance;
+			}
+			float Roll = FMath::FRand() * Total;
+			int32 Chosen = Pool.Num() - 1;
+			for (int32 i = 0; i < Pool.Num(); ++i)
+			{
+				Roll -= Pool[i]->Chance;
+				if (Roll <= 0.f)
+				{
+					Chosen = i;
+					break;
+				}
+			}
+			Give(*Pool[Chosen]);
+			Pool.RemoveAtSwap(Chosen);
+		}
+	}
+	else
+	{
+		for (const FLOLootEntry& Entry : Row->Loot)
+		{
+			if (FMath::FRand() < Entry.Chance)
+			{
+				Give(Entry);
 			}
 		}
 	}
-	PS->ForceNetUpdate();
-	UE_LOG(LogLastOut, Log, TEXT("LOOT %s granted=%d overflow=%d"), *PS->GetPlayerName(), Granted, Overflow.Num());
-	DropItems(MoveTemp(Overflow), Location, PS->ZoneId);
+	UE_LOG(LogLastOut, Log, TEXT("LOOT %s rolled=%d in %s"), *PS->GetPlayerName(), Rolled, *ObjectiveId.ToString());
 
 	AddHeat(PS, 1.f);
 	if (PS->IncidentId.IsValid())
@@ -1227,38 +1277,179 @@ void ALOGameMode::GrantRaidLoot(ALOPlayerState* PS, FName ObjectiveId, const FVe
 	}
 }
 
-void ALOGameMode::RecoverContainer(ALOPlayerState* PS, ALOLootContainer* Container)
+void ALOGameMode::AddGrowing(FLOInventoryData& Into, FLOItemInstance Item)
 {
-	TArray<FLOItemInstance> Left;
-	int32 Taken = 0;
-	for (const FLOItemInstance& Item : Container->TakeAll())
+	if (Into.Size.X <= 0 || Into.Size.Y <= 0 || (Into.Items.IsEmpty() && Into.Size == FIntPoint(8, 5)))
 	{
-		if (PS->Inventory.TryAdd(Item))
+		Into.Size = FIntPoint(6, 4);
+	}
+	while (!Into.TryAdd(Item) && Into.Size.Y < 60)
+	{
+		Into.Size.Y += 1;
+	}
+}
+
+bool ALOGameMode::CanLootFrom(const ALOPlayerState* PS, const AActor* Source)
+{
+	if (!PS || !Source)
+	{
+		return false;
+	}
+	if (const ALOLootContainer* Bag = Cast<ALOLootContainer>(Source))
+	{
+		return PS->PlayerRole != ELOPlayerRole::Settler || Bag->Dropper.Get() == PS;
+	}
+	return Source->IsA<ALOSupplyTarget>() && PS->PlayerRole == ELOPlayerRole::Raider && PS->bMaskOn;
+}
+
+static FLOInventoryData* LootGrid(AActor* Source)
+{
+	ALOInteractableActor* Thing = Cast<ALOInteractableActor>(Source);
+	return Thing ? Thing->GetLootContents() : nullptr;
+}
+
+void ALOGameMode::MoveLootItem(ALOPlayerController* PC, AActor* Source, const FGuid& ItemId, bool bStore)
+{
+	MoveLoot(PC, Source, ItemId, bStore, true);
+}
+
+bool ALOGameMode::MoveLoot(ALOPlayerController* PC, AActor* Source, const FGuid& ItemId, bool bStore, bool bTell)
+{
+	ALOPlayerState* PS = PC->GetPlayerState<ALOPlayerState>();
+	const ALOCharacter* Character = PC->GetPawn<ALOCharacter>();
+	FLOInventoryData* Grid = LootGrid(Source);
+	// Generous reach: a raid can end with the player a step or two away from the shelf (the page closes at 450 cm).
+	if (!PS || !Grid || !Character || Character->IsDead() || Character->Vehicle || !ULOInteractionComponent::IsInRange(Character, Source, 300.f) || !CanLootFrom(PS, Source))
+	{
+		return false;
+	}
+	FLOInventoryData& From = bStore ? PS->Inventory : *Grid;
+	const FLOItemInstance* Item = From.Find(ItemId);
+	if (!Item || (bStore && (!Item->bContested || Item->bEquipped)))
+	{
+		if (bTell)
 		{
-			++Taken;
+			PC->ClientNotify(LOCTEXT("LootHotOnly", "Only unsecured goods go back in."));
 		}
-		else
+		return false;
+	}
+	const FLOItemInstance Moved = *Item;
+	if (bStore)
+	{
+		AddGrowing(*Grid, Moved);
+	}
+	else if (!PS->Inventory.TryAdd(Moved))
+	{
+		if (bTell)
 		{
-			Left.Add(Item);
+			PC->ClientNotify(LOCTEXT("LootFull", "No room."));
 		}
+		return false;
+	}
+	From.Items.RemoveAll([&ItemId](const FLOItemInstance& I) { return I.InstanceId == ItemId; });
+	UE_LOG(LogLastOut, Log, TEXT("LOOTMOVE %s %s %s"), *PS->GetPlayerName(), bStore ? TEXT("stores") : TEXT("takes"), *Moved.ItemId.ToString());
+	const ALOLootContainer* Bag = Cast<ALOLootContainer>(Source);
+	if (!bStore && PS->PlayerRole == ELOPlayerRole::Raider && Bag && Bag->Dropper.Get() != PS && !PS->bIncidentActive)
+	{
+		// Picking up someone's dropped haul is a crime of its own.
+		BeginIncident(PS, LOCTEXT("Recovered", "Dropped supplies"), Source->GetActorLocation());
 	}
 	PS->ForceNetUpdate();
-	if (Taken > 0 && PS->PlayerRole == ELOPlayerRole::Raider)
+	Source->ForceNetUpdate();
+	if (Grid->Items.IsEmpty() && Source->IsA<ALOLootContainer>())
 	{
-		BeginIncident(PS, LOCTEXT("Recovered", "Dropped supplies"), Container->GetActorLocation());
+		Source->Destroy();
 	}
-	UE_LOG(LogLastOut, Log, TEXT("RECOVER %s taken=%d left=%d"), *PS->GetPlayerName(), Taken, Left.Num());
-	if (Left.IsEmpty())
+	return true;
+}
+
+void ALOGameMode::LootAll(ALOPlayerController* PC, AActor* Source)
+{
+	const FLOInventoryData* Grid = LootGrid(Source);
+	if (!Grid)
 	{
-		Container->Destroy();
+		return;
+	}
+	TArray<FGuid> Ids;
+	for (const FLOItemInstance& Item : Grid->Items)
+	{
+		Ids.Add(Item.InstanceId);
+	}
+	TWeakObjectPtr<AActor> Weak = Source;
+	int32 Left = 0;
+	for (const FGuid& Id : Ids)
+	{
+		if (!Weak.IsValid() || Weak->IsActorBeingDestroyed())
+		{
+			return;
+		}
+		Left += MoveLoot(PC, Source, Id, false, false) ? 0 : 1;
+	}
+	if (Left > 0)
+	{
+		PC->ClientNotify(LOCTEXT("GridFull", "No room for everything."));
+	}
+}
+
+void ALOGameMode::DropCarried(ALOPlayerController* PC, const FGuid& ItemId)
+{
+	ALOPlayerState* PS = PC->GetPlayerState<ALOPlayerState>();
+	const ALOCharacter* Character = PC->GetPawn<ALOCharacter>();
+	if (!PS || !Character || Character->IsDead() || Character->Vehicle || Character->bSurrendered)
+	{
+		return;
+	}
+	const FLOItemInstance* Found = PS->Inventory.Find(ItemId);
+	if (!Found)
+	{
+		return;
+	}
+	if (Found->bEquipped)
+	{
+		PC->ClientNotify(LOCTEXT("DropWorn", "Take it off first."));
+		return;
+	}
+	const FLOItemInstance Item = *Found;
+	if (Item.bContested)
+	{
+		PS->Inventory.Items.RemoveAll([&ItemId](const FLOItemInstance& I) { return I.InstanceId == ItemId; });
+		PS->ForceNetUpdate();
 	}
 	else
 	{
-		Container->SetItems(MoveTemp(Left));
-		if (ALOPlayerController* PC = Cast<ALOPlayerController>(PS->GetPlayerController()))
+		FString Error;
+		if (!PS->Commit([&ItemId](FLOProfile&, FLOInventoryData& Inv) { return Inv.Items.RemoveAll([&ItemId](const FLOItemInstance& I) { return I.InstanceId == ItemId; }) > 0; }, Error))
 		{
-			PC->ClientNotify(LOCTEXT("GridFull", "No room for everything."));
+			PC->ClientNotify(FText::FromString(Error));
+			return;
 		}
+	}
+	UE_LOG(LogLastOut, Log, TEXT("DROPITEM %s drops %d x %s"), *PS->GetPlayerName(), Item.Quantity, *Item.ItemId.ToString());
+	const FVector Feet = Character->GetActorLocation() + Character->GetActorForwardVector() * 60.f;
+	for (TActorIterator<ALOLootContainer> It(GetWorld()); It; ++It)
+	{
+		if (It->Dropper.Get() == PS && !It->IsActorBeingDestroyed() && FVector::Dist(It->GetActorLocation(), Feet) < 200.f)
+		{
+			TArray<FLOItemInstance> One;
+			One.Add(Item);
+			for (FLOItemInstance& Each : One)
+			{
+				if (!Each.bContested)
+				{
+					Each.InstanceId = FGuid::NewGuid();
+					Each.ExtractionId.Invalidate();
+					Each.bContested = true;
+				}
+			}
+			It->AddItems(MoveTemp(One));
+			return;
+		}
+	}
+	TArray<FLOItemInstance> One;
+	One.Add(Item);
+	if (ALOLootContainer* Bag = DropItems(MoveTemp(One), Feet, PS->ZoneId))
+	{
+		Bag->Dropper = PS;
 	}
 }
 
@@ -1314,7 +1505,7 @@ ALOLootContainer* ALOGameMode::DropItems(TArray<FLOItemInstance> Items, const FV
 	{
 		Container->SetLifeSpan(ULOGameSettings::FindZone(ZoneId).ContainerLifetime);
 		UE_LOG(LogLastOut, Log, TEXT("DROP container with %d items"), Items.Num());
-		Container->SetItems(MoveTemp(Items));
+		Container->AddItems(MoveTemp(Items));
 	}
 	return Container;
 }
