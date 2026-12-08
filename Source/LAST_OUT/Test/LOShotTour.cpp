@@ -13,6 +13,11 @@
 #include "World/LORoadblock.h"
 #include "World/LOCashPile.h"
 #include "World/LOWorldActors.h"
+#include "World/LOShopCounter.h"
+#include "UI/LOHUD.h"
+#include "UI/SLOMenu.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Engine.h"
 #include "World/LOBase.h"
 #include "World/LOVehicle.h"
 #include "UnrealClient.h"
@@ -43,7 +48,6 @@ namespace
 			{ "HaulPack", TEXT("SM_LO_Pack") }, { "LongroadPack", TEXT("SM_LO_Pack") }, { "FieldPack", TEXT("SM_LO_Pack") }, { "ExpeditionPack", TEXT("SM_LO_Pack") },
 			{ "PapersHauler", TEXT("SM_LO_Hauler") }, { "PapersKestrel", TEXT("SM_LO_Kestrel") }, { "PapersBulwark", TEXT("SM_LO_Bulwark") },
 			{ "Roadblock", TEXT("SM_LO_Roadblock") }, { "SpikeStrip", TEXT("SM_LO_SpikeStrip") }, { "Drill", TEXT("SM_LO_VaultDrill") },
-			{ "EmberSpirit", TEXT("/Game/OldWest/VOL4/Meshes/SM_Containers_Glass_NN_01a") },
 			// House Plan crates show what they build.
 			{ "PlanWorkbench", TEXT("SM_LO_Workbench") }, { "PlanWallLocker", TEXT("SM_LO_Locker") }, { "PlanWeaponSafe", TEXT("SM_LO_Safe") },
 			{ "PlanCargoRack", TEXT("SM_LO_StorageRack") }, { "PlanToolWall", TEXT("/Game/garage_tools/Meshes/SM_wrench_A") } };
@@ -249,7 +253,8 @@ void ULOShotTour::Tick(float DeltaTime)
 			TArray<FString> Names;
 			Wanted.ParseIntoArray(Names, TEXT(","));
 			const TMap<FString, ELOMenuPage> Known = { { TEXT("None"), ELOMenuPage::None }, { TEXT("Board"), ELOMenuPage::Board }, { TEXT("Blackjack"), ELOMenuPage::Blackjack },
-				{ TEXT("Barter"), ELOMenuPage::Barter }, { TEXT("Wardrobe"), ELOMenuPage::Wardrobe }, { TEXT("Inventory"), ELOMenuPage::Inventory }, { TEXT("Codex"), ELOMenuPage::Codex }, { TEXT("Duty"), ELOMenuPage::Duty }, { TEXT("Stash"), ELOMenuPage::Stash }, { TEXT("Map"), ELOMenuPage::Map }, { TEXT("HousePlan"), ELOMenuPage::HousePlan }, { TEXT("Settings"), ELOMenuPage::Settings } };
+				{ TEXT("Barter"), ELOMenuPage::Barter }, { TEXT("Wardrobe"), ELOMenuPage::Wardrobe }, { TEXT("Inventory"), ELOMenuPage::Inventory }, { TEXT("Codex"), ELOMenuPage::Codex }, { TEXT("Duty"), ELOMenuPage::Duty }, { TEXT("Stash"), ELOMenuPage::Stash }, { TEXT("Map"), ELOMenuPage::Map }, { TEXT("HousePlan"), ELOMenuPage::HousePlan }, { TEXT("Settings"), ELOMenuPage::Settings },
+				{ TEXT("MapZoom"), ELOMenuPage::Map }, { TEXT("Loot"), ELOMenuPage::Loot }, { TEXT("Shop"), ELOMenuPage::Shop }, { TEXT("ShopSell"), ELOMenuPage::Shop } };
 			for (const FString& Name : Names)
 			{
 				if (const ELOMenuPage* Page = Known.Find(Name))
@@ -303,6 +308,13 @@ void ULOShotTour::Tick(float DeltaTime)
 			// The status chips: a ticket, a cell timer and a drill ringing somewhere in the city.
 			if (Wanted.Contains(TEXT("None")))
 			{
+				FLOAlarm Alarm;
+				Alarm.Id = FGuid::NewGuid();
+				Alarm.Title = FText::FromString(TEXT("Bank vault"));
+				Alarm.Place = FText::FromString(TEXT("Downtown"));
+				Alarm.Location = Player->GetPawn()->GetActorLocation() + FVector(9000, 4000, 0);
+				Alarm.bServerWide = true;
+				Player->ClientAlarm_Implementation(Alarm);
 				PS->Offences = 1;
 				PS->CellSeconds = 95;
 				for (TActorIterator<ALOVaultDoor> It(GetWorld()); It; ++It)
@@ -310,6 +322,18 @@ void ULOShotTour::Tick(float DeltaTime)
 					It->PreviewDrill(GetWorld()->GetTimeSeconds() + 83.0);
 				}
 			}
+		}
+		// -LOHudPages=MapZoom: the map zoomed in on the player with a waypoint set beside them.
+		TArray<FString> PageNames;
+		Wanted.ParseIntoArray(PageNames, TEXT(","));
+		ALOHUD* Hud = Cast<ALOHUD>(Player->GetHUD());
+		if (Index >= 0 && !bTaken && PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("MapZoom") && Hud && !Hud->HasWaypoint())
+		{
+			Hud->MapReset(true);
+			const FVector2D Size = FVector2D(GEngine->GameViewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint(1920, 1080));
+			Hud->MapPoint(FVector2D(Size.X * 0.5f + Size.Y * 0.12f, Size.Y * 0.4f));
+			NextAt = Now + 1.0;
+			return;
 		}
 		if (Index >= 0 && !bTaken)
 		{
@@ -325,6 +349,51 @@ void ULOShotTour::Tick(float DeltaTime)
 			Controller->ConsoleCommand(TEXT("quit"));
 			NextAt = Now + 1000.0;
 			return;
+		}
+		// Loot: the nearest raidable spot, filled with a few things, with the player beside it.
+		if (Pages[Index] == ELOMenuPage::Loot)
+		{
+			ALOSupplyTarget* Best = nullptr;
+			double BestDistance = TNumericLimits<double>::Max();
+			for (TActorIterator<ALOSupplyTarget> It(GetWorld()); It; ++It)
+			{
+				const double Distance = FVector::DistSquared(It->GetActorLocation(), Player->GetPawn()->GetActorLocation());
+				if (Distance < BestDistance && !It->LockedBy)
+				{
+					BestDistance = Distance;
+					Best = *It;
+				}
+			}
+			if (Best)
+			{
+				Best->Contents = FLOInventoryData();
+				Best->Contents.Size = FIntPoint(6, 4);
+				for (const FName Id : { FName("CashBrick"), FName("GoldChain"), FName("MedKit"), FName("AmmoLight"), FName("Wristwatch"), FName("FieldOptics") })
+				{
+					Best->Contents.TryAdd(FLOItemInstance::Make(Id, Id == TEXT("AmmoLight") ? 24 : 1, true));
+				}
+				Player->GetPawn()->SetActorLocation(Best->GetActorLocation() + Best->GetActorForwardVector() * 160.0 + FVector(0, 0, 60));
+				Player->LootSource = Best;
+			}
+		}
+		// Shop: a counter beside the player (GunStore, or the pawn shop's Sell tab for ShopSell).
+		if (Pages[Index] == ELOMenuPage::Shop)
+		{
+			const bool bSell = PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("ShopSell");
+			ALOShopCounter* Counter = ALOShopCounter::FindNear(GetWorld(), Player->GetPawn()->GetActorLocation(), NAME_None, 450.0);
+			if (!Counter)
+			{
+				Counter = GetWorld()->SpawnActor<ALOShopCounter>(Player->GetPawn()->GetActorLocation() + Player->GetPawn()->GetActorForwardVector() * 150.0, FRotator::ZeroRotator);
+			}
+			Counter->ShopId = bSell ? FName("Pawn") : FName("GunStore");
+			if (ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>())
+			{
+				for (const FName Id : { FName("Wristwatch"), FName("Binoculars"), FName("GoldChain") })
+				{
+					PS->Inventory.TryAdd(FLOItemInstance::Make(Id, 1, false));
+				}
+			}
+			SLOMenu::bOpenShopOnSell = bSell;
 		}
 		Player->SetPage(Pages[Index]);
 		NextAt = Now + 3.0;
@@ -398,6 +467,32 @@ void ULOShotTour::Tick(float DeltaTime)
 					Spots.Add(FString::Printf(TEXT("%f,%f,%f,%f,%f"), Eye.X, Eye.Y, Eye.Z, RL.Yaw, RL.Pitch));
 				}
 				break;
+			}
+		}
+		// -LOLootShots=N: N of the building loot spots (Tools/lo_loot_spots.py), spread over the map, each from the room
+		// in front of it, to check the spacing (no two side by side) and what they cost to draw.
+		int32 LootShots = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-LOLootShots="), LootShots) && LootShots > 0)
+		{
+			Spots.Reset();
+			TArray<ALOSupplyTarget*> Fill;
+			for (TActorIterator<ALOSupplyTarget> It(GetWorld()); It; ++It)
+			{
+				if (It->bNearbyOnly)
+				{
+					Fill.Add(*It);
+				}
+			}
+			Fill.Sort([](const ALOSupplyTarget& A, const ALOSupplyTarget& B) { return A.GetName() < B.GetName(); });
+			UE_LOG(LogLastOut, Display, TEXT("LOOTSHOTS %d building loot spots"), Fill.Num());
+			for (int32 K = 0; K < LootShots && Fill.Num() > 0; ++K)
+			{
+				const ALOSupplyTarget* Spot = Fill[K * Fill.Num() / LootShots];
+				const FTransform T(Spot->GetActorRotation(), Spot->GetActorLocation());
+				const FVector Eye = T.TransformPosition(FVector(380, 120, 110));
+				const FRotator R = (Spot->GetActorLocation() - Eye).Rotation();
+				UE_LOG(LogLastOut, Display, TEXT("LOOTSHOT %d %s %s"), K, *Spot->GetActorNameOrLabel(), *Spot->ObjectiveId.ToString());
+				Spots.Add(FString::Printf(TEXT("%f,%f,%f,%f,%f"), Eye.X, Eye.Y, Eye.Z, R.Yaw, R.Pitch));
 			}
 		}
 		Camera = GetWorld()->SpawnActor<ACameraActor>();

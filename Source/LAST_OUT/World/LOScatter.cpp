@@ -1,6 +1,7 @@
 #include "World/LOScatter.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 
@@ -15,6 +16,15 @@ ALOScatter::ALOScatter()
 void ALOScatter::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	if (bCollide)
+	{
+		Copies->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+		Copies->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	}
+	else
+	{
+		Copies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 	Copies->SetStaticMesh(Mesh);
 	for (int32 Slot = 0; Material && Mesh && Slot < Mesh->GetStaticMaterials().Num(); ++Slot)
 	{

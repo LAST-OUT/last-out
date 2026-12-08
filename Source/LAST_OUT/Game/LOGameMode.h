@@ -78,8 +78,23 @@ public:
 	void VaultAlarm(AActor* Door, ALOPlayerState* PS, const FText& Place);
 	/** An officer took the drill off a vault door. */
 	void VaultDrillPulled(AActor* Door, ALOPlayerState* Officer, ALOPlayerState* Driller);
-	void GrantRaidLoot(ALOPlayerState* PS, FName ObjectiveId, const FVector& Location);
-	void RecoverContainer(ALOPlayerState* PS, ALOLootContainer* Container);
+	/** An alarm goes off at Source: a bell there (unless bBell is false) and an alert for everyone nearby, or for the
+	 *  whole server. Ringing again from the same Source refreshes it. RingSeconds > 0 ends it by itself. */
+	void SoundAlarm(AActor* Source, const FText& Title, const FVector& Location, bool bServerWide, float RingSeconds, bool bBell = true);
+	void ClearAlarm(AActor* Source);
+	/** Rolls a raid's loot into Into (the spot's grid), then heat and the alert. */
+	void GrantRaidLoot(ALOPlayerState* PS, FName ObjectiveId, const FVector& Location, FLOInventoryData& Into, float PickScale = 1.f);
+	/** Adds to a container grid, which grows a row at a time to fit. */
+	static void AddGrowing(FLOInventoryData& Into, FLOItemInstance Item);
+	/** Who may take from a loot spot's grid (masked Raiders) or a dropped bag (anyone but Settlers, and its dropper). */
+	static bool CanLootFrom(const ALOPlayerState* PS, const AActor* Source);
+	/** Loot page: one item between the source's grid and the bag (bStore puts contested goods back). */
+	void MoveLootItem(ALOPlayerController* PC, AActor* Source, const FGuid& ItemId, bool bStore);
+	void LootAll(ALOPlayerController* PC, AActor* Source);
+	/** One move; false when refused (bTell: say why). */
+	bool MoveLoot(ALOPlayerController* PC, AActor* Source, const FGuid& ItemId, bool bStore, bool bTell);
+	/** Drops a whole stack from the bag at the player's feet (into their own bag nearby, if there is one). */
+	void DropCarried(ALOPlayerController* PC, const FGuid& ItemId);
 
 	// Combat and death
 	static bool CanDamage(const ALOPlayerState* Attacker, const ALOPlayerState* Victim);
@@ -133,6 +148,15 @@ public:
 	void TravelTo(ALOPlayerController* PC, FName Destination);
 
 private:
+	struct FLORinging
+	{
+		FGuid Id;
+		TWeakObjectPtr<AActor> Bell;
+		FTimerHandle Timer;
+		bool bServerWide = false;
+	};
+	TMap<TWeakObjectPtr<AActor>, FLORinging> RingingAlarms;
+
 	/** Alive and standing at an actor of this class. Used by every request that a menu sends. */
 	bool IsAt(const ALOPlayerController* PC, UClass* ActorClass) const;
 	/** At Rook or on a plot this player may use: research and normal prices. */

@@ -141,6 +141,8 @@ namespace LOSettlement
 	/** Sells everything unsecured, exactly once. Retrying an applied id returns the original payout. */
 	/** Cargo cases: what the smuggler's van buys. */
 	LAST_OUT_API bool IsCargo(FName ItemId);
+	/** True when Item may go into a trunk already holding Trunk: cargo cases count against the vehicle's Limit, anything else always fits here. */
+	LAST_OUT_API bool CargoFits(const FLOInventoryData& Trunk, const FLOItemInstance& Item, int32 Limit);
 	/** Sells every cargo case carried (hot or not, never equipped or police issue), exactly once. Never credits the profile: the payout is a cash pile. */
 	LAST_OUT_API bool Smuggle(FLOProfile& Profile, FLOInventoryData& Inventory, const FGuid& SaleId, float Rate, int64& OutPayout, FString& OutError, bool* bOutRepeat = nullptr);
 	LAST_OUT_API bool Fence(FLOProfile& Profile, FLOInventoryData& Inventory, const FGuid& SaleId, float Rate, FIntPoint BaseSize, int64& OutPayout, FString& OutError, bool bCredit = true, bool* bOutRepeat = nullptr);

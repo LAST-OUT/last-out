@@ -27,3 +27,8 @@ One consistent icon set across inventory, map, roles, actions and status effects
   find. Map and data rebuilt, checked in running-game pictures, unit tests 18/18.
 - 2026-12-05: item pictures for the 83 valuables, 11 cargo cases, new guns, padded vest and expedition pack (small picture
   models in `Tools/lo_items.py`). Unit tests 19/19. Pictures are local only: `Content/Slate` is git-ignored.
+- 2026-12-05: pictures for the remaining kit (ammo, plates, keys, fuses, medical, cash, gold, cases; 33 models), so every
+  item has one; LOGISTICS supply-line cards and the detail panel now show the item picture. Unit tests 19/19.
+- 2026-12-06: street shops (six store pages with own stock, Pawn buys clean goods), interactive map (zoom, drag,
+  waypoint), loot window with Take All, Drop, alarm banners and pins, aim/crouch/sights crosshair. Build OK, unit
+  tests 21/21, HUD shots checked.

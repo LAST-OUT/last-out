@@ -1,4 +1,4 @@
-// LAST OUT - many copies of one mesh, drawn cheaply. Scenery only: nothing here blocks players or shots.
+// LAST OUT - many copies of one mesh, drawn cheaply. Scenery: nothing blocks players or shots unless bCollide is set.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -26,4 +26,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Last Out") TArray<FTransform> Items;
 	/** Not drawn beyond this. 0 = always drawn. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Last Out") float DrawDistance = 6000.f;
+	/** Furniture and props: copies block players and shots (BlockAll). Off for trees and grass. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Last Out") bool bCollide = false;
 };

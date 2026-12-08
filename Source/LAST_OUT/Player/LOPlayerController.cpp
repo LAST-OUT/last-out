@@ -1,7 +1,10 @@
 #include "Player/LOPlayerController.h"
 #include "World/LOCashPile.h"
+#include "Game/LOShops.h"
 
 #include "Camera/CameraComponent.h"
+#include "Engine/DataTable.h"
+#include "Engine/DebugCameraController.h"
 #include "Engine/GameViewportClient.h"
 #include "TimerManager.h"
 #include "Engine/LocalPlayer.h"
@@ -43,6 +46,12 @@ void ALOPlayerController::BeginPlay()
 		if (APawn* Mine = GetPawn())
 		{
 			const float Want = FMath::Clamp(ULOUserSettings::Get().FieldOfView, 70.f, 110.f);
+			if (ALOCharacter* Walker = Cast<ALOCharacter>(Mine))
+			{
+				// Aiming narrows the view from this; the character eases its own camera.
+				Walker->SetBaseFov(Want);
+				return;
+			}
 			TInlineComponentArray<UCameraComponent*> Cameras(Mine);
 			for (UCameraComponent* Camera : Cameras)
 			{
@@ -158,6 +167,36 @@ void ALOPlayerController::SetupInputComponent()
 	Input->BindAction(Sprint, ETriggerEvent::Started, this, &ALOPlayerController::OnSprint);
 	Input->BindAction(Sprint, ETriggerEvent::Completed, this, &ALOPlayerController::OnSprintEnd);
 	Input->BindAction(Fire, ETriggerEvent::Triggered, this, &ALOPlayerController::OnFire);
+	// Hold right mouse to aim over the shoulder; middle mouse switches to the gun's sights while aiming; Ctrl crouches.
+	UInputAction* AimAction = Button(TEXT("IA_Aim"), EKeys::RightMouseButton);
+	Input->BindActionValueLambda(AimAction, ETriggerEvent::Started, [this](const FInputActionValue&)
+	{
+		if (ALOCharacter* Me = GetPawn<ALOCharacter>(); Me && Page == ELOMenuPage::None)
+		{
+			Me->SetAim(true);
+		}
+	});
+	Input->BindActionValueLambda(AimAction, ETriggerEvent::Completed, [this](const FInputActionValue&)
+	{
+		if (ALOCharacter* Me = GetPawn<ALOCharacter>())
+		{
+			Me->SetAim(false);
+		}
+	});
+	Input->BindActionValueLambda(Button(TEXT("IA_Sights"), EKeys::MiddleMouseButton), ETriggerEvent::Started, [this](const FInputActionValue&)
+	{
+		if (ALOCharacter* Me = GetPawn<ALOCharacter>(); Me && Page == ELOMenuPage::None)
+		{
+			Me->ToggleSights();
+		}
+	});
+	Input->BindActionValueLambda(Button(TEXT("IA_Crouch"), EKeys::LeftControl), ETriggerEvent::Started, [this](const FInputActionValue&)
+	{
+		if (ALOCharacter* Me = GetPawn<ALOCharacter>(); Me && Page == ELOMenuPage::None)
+		{
+			Me->ToggleCrouch();
+		}
+	});
 	Input->BindAction(MaskAction, ETriggerEvent::Started, this, &ALOPlayerController::OnMask);
 	Input->BindAction(Surrender, ETriggerEvent::Started, this, &ALOPlayerController::OnSurrender);
 	Input->BindAction(Inventory, ETriggerEvent::Started, this, &ALOPlayerController::OnInventory);
@@ -183,7 +222,7 @@ void ALOPlayerController::ApplyInteractKey()
 
 bool ALOPlayerController::IsReservedKey(const FKey& Key)
 {
-	static const TSet<FKey> Reserved = { EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::SpaceBar, EKeys::LeftShift, EKeys::M, EKeys::G, EKeys::H, EKeys::P, EKeys::T, EKeys::R, EKeys::U, EKeys::K, EKeys::N, EKeys::One, EKeys::Two, EKeys::Tab, EKeys::O, EKeys::Escape, EKeys::LeftMouseButton, EKeys::Tilde, EKeys::Z, EKeys::X, EKeys::C, EKeys::V, EKeys::B };
+	static const TSet<FKey> Reserved = { EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::SpaceBar, EKeys::LeftShift, EKeys::M, EKeys::G, EKeys::H, EKeys::P, EKeys::T, EKeys::R, EKeys::U, EKeys::K, EKeys::N, EKeys::One, EKeys::Two, EKeys::Tab, EKeys::O, EKeys::Escape, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::MiddleMouseButton, EKeys::LeftControl, EKeys::Tilde, EKeys::Z, EKeys::X, EKeys::C, EKeys::V, EKeys::B };
 	return !Key.IsValid() || Reserved.Contains(Key);
 }
 
@@ -409,6 +448,11 @@ void ALOPlayerController::PlayerTick(float DeltaTime)
 	{
 		GuideTarget.Reset();
 	}
+	if (Page == ELOMenuPage::Loot && (!LootSource.IsValid() || LootSource->IsActorBeingDestroyed() || !GetPawn() || FVector::Dist(LootSource->GetActorLocation(), GetPawn()->GetActorLocation()) > 450.0))
+	{
+		LootSource.Reset();
+		SetPage(ELOMenuPage::None);
+	}
 	const double Now = FPlatformTime::Seconds();
 	Messages.RemoveAll([Now](const TPair<double, FText>& M) { return Now - M.Key > 6.0; });
 	if (Menu.IsValid())
@@ -425,6 +469,10 @@ void ALOPlayerController::AddMessage(const FText& Message)
 	{
 		UE_LOG(LogLastOut, Log, TEXT("MSG %s"), *Message.ToString());
 		Messages.Emplace(FPlatformTime::Seconds(), Message);
+		if (Page == ELOMenuPage::Extracted)
+		{
+			ReturnStatus = Message;
+		}
 		while (Messages.Num() > 5)
 		{
 			Messages.RemoveAt(0);
@@ -435,6 +483,16 @@ void ALOPlayerController::AddMessage(const FText& Message)
 void ALOPlayerController::ClientNotify_Implementation(const FText& Message)
 {
 	AddMessage(Message);
+}
+
+void ALOPlayerController::ClientAlarm_Implementation(const FLOAlarm& Alarm)
+{
+	if (Alarm.bClear)
+	{
+		Alarms.Remove(Alarm.Id);
+		return;
+	}
+	Alarms.Add(Alarm.Id, TPair<double, FLOAlarm>(FPlatformTime::Seconds(), Alarm));
 }
 
 void ALOPlayerController::ClientRaidAlert_Implementation(const FLORaidAlert& Alert)
@@ -461,6 +519,7 @@ void ALOPlayerController::ClientRaidAlert_Implementation(const FLORaidAlert& Ale
 void ALOPlayerController::ClientExtracted_Implementation(int32 SecuredCount)
 {
 	LastSecured = SecuredCount;
+	ReturnStatus = FText::GetEmpty();
 	AddMessage(FText::Format(LOCTEXT("Extracted", "Extracted. {0} items secured."), FText::AsNumber(SecuredCount)));
 	SetPage(ELOMenuPage::Extracted);
 }
@@ -606,6 +665,32 @@ void ALOPlayerController::ServerTrunk_Implementation(ALOVehicle* Vehicle, FGuid 
 	}
 }
 
+void ALOPlayerController::ServerShop_Implementation(FGuid TradeId, FName ShopId, FName ItemId, FGuid SellItem) { LOShops::Trade(this, TradeId, ShopId, ItemId, SellItem); }
+
+void ALOPlayerController::ServerLoot_Implementation(AActor* Source, FGuid InstanceId, bool bStore)
+{
+	if (IsValid(Source))
+	{
+		GetWorld()->GetAuthGameMode<ALOGameMode>()->MoveLootItem(this, Source, InstanceId, bStore);
+	}
+}
+
+void ALOPlayerController::ServerLootAll_Implementation(AActor* Source)
+{
+	if (IsValid(Source))
+	{
+		GetWorld()->GetAuthGameMode<ALOGameMode>()->LootAll(this, Source);
+	}
+}
+
+void ALOPlayerController::ServerDropItem_Implementation(FGuid InstanceId) { GetWorld()->GetAuthGameMode<ALOGameMode>()->DropCarried(this, InstanceId); }
+
+void ALOPlayerController::ClientOpenLoot_Implementation(AActor* Source)
+{
+	LootSource = Source;
+	SetPage(ELOMenuPage::Loot);
+}
+
 void ALOPlayerController::ServerCollectDeliveries_Implementation() { GetWorld()->GetAuthGameMode<ALOGameMode>()->CollectDeliveries(this); }
 void ALOPlayerController::ServerFence_Implementation(FGuid SaleId) { GetWorld()->GetAuthGameMode<ALOGameMode>()->Fence(this, SaleId); }
 void ALOPlayerController::ServerSmuggle_Implementation(FGuid SaleId) { GetWorld()->GetAuthGameMode<ALOGameMode>()->Smuggle(this, SaleId); }
@@ -684,10 +769,97 @@ void ALOPlayerController::ServerTestGive_Implementation(FName ItemId, int32 Quan
 		FString Error;
 		PS->Commit([&](FLOProfile& P, FLOInventoryData& Inv)
 		{
-			P.Currency += Money;
-			return Inv.TryAdd(FLOItemInstance::Make(ItemId, Quantity, false));
+			P.Currency = FMath::Max<int64>(0, P.Currency + Money);
+			return ItemId.IsNone() || Inv.TryAdd(FLOItemInstance::Make(ItemId, Quantity, false));
 		}, Error);
 	}
+}
+
+// TEST-ONLY: play-test console commands. The server half (ServerTestGive) checks -LOTestHooks again.
+void ALOPlayerController::Give(FName ItemId, int32 Quantity)
+{
+	if (!AreTestHooksOn())
+	{
+		ClientMessage(TEXT("Give needs -LOTestHooks on the command line."));
+	}
+	else if (!ULOGameSettings::FindItem(ItemId))
+	{
+		ClientMessage(FString::Printf(TEXT("No item '%s'. Type ListItems to see the ids."), *ItemId.ToString()));
+	}
+	else
+	{
+		ServerTestGive(ItemId, FMath::Max(1, Quantity), 0);
+		ClientMessage(FString::Printf(TEXT("Gave %d x %s (if the bag has room)."), FMath::Max(1, Quantity), *ItemId.ToString()));
+	}
+}
+
+void ALOPlayerController::GiveMoney(const FString& AmountText)
+{
+	if (!AreTestHooksOn())
+	{
+		ClientMessage(TEXT("GiveMoney needs -LOTestHooks on the command line."));
+		return;
+	}
+	FString Digits;
+	for (const TCHAR C : AmountText)
+	{
+		if (FChar::IsDigit(C) || (C == TEXT('-') && Digits.IsEmpty()))
+		{
+			Digits.AppendChar(C);
+		}
+	}
+	const int32 Amount = Digits.IsEmpty() || Digits == TEXT("-") ? 100000 : FCString::Atoi(*Digits);
+	ServerTestGive(NAME_None, 0, Amount);
+	ClientMessage(FString::Printf(TEXT("Gave $%d."), Amount));
+}
+
+void ALOPlayerController::TP()
+{
+	if (!AreTestHooksOn())
+	{
+		ClientMessage(TEXT("TP needs -LOTestHooks on the command line."));
+		return;
+	}
+	for (TActorIterator<ADebugCameraController> It(GetWorld()); It; ++It)
+	{
+		if (It->OriginalControllerRef == this)
+		{
+			FVector Eye;
+			FRotator Look;
+			It->GetPlayerViewPoint(Eye, Look);
+			FHitResult Hit;
+			FCollisionQueryParams Params(TEXT("LOTestTP"), false, GetPawn());
+			const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye - FVector(0, 0, 200000), ECC_Visibility, Params);
+			ServerTestTeleport((bGround ? Hit.ImpactPoint : Eye) + FVector(0, 0, 120));
+			ClientMessage(TEXT("Moved to where the debug camera was."));
+			return;
+		}
+	}
+	ClientMessage(TEXT("No debug camera yet: ToggleDebugCamera, fly somewhere, ToggleDebugCamera again, then TP."));
+}
+
+void ALOPlayerController::ListItems(const FString& Filter)
+{
+	const UDataTable* Table = ULOGameSettings::Get().ItemTable.LoadSynchronous();
+	if (!Table)
+	{
+		ClientMessage(TEXT("No item table."));
+		return;
+	}
+	TArray<FString> Ids;
+	for (const FName& Id : Table->GetRowNames())
+	{
+		if (Filter.IsEmpty() || Id.ToString().Contains(Filter))
+		{
+			Ids.Add(Id.ToString());
+		}
+	}
+	Ids.Sort();
+	for (int32 i = 0; i < Ids.Num(); i += 8)
+	{
+		ClientMessage(FString::Join(TArrayView<const FString>(Ids).Mid(i, FMath::Min(8, Ids.Num() - i)), TEXT("  ")));
+	}
+	ClientMessage(FString::Printf(TEXT("%d items."), Ids.Num()));
 }
 
 void ALOPlayerController::ServerTestVehicle_Implementation(FName Kind, FVector Location, float Yaw)

@@ -50,7 +50,11 @@ enum class ELOMenuPage : uint8
 	/** House Plan board: furniture, containers and racks slotted into the house. */
 	HousePlan,
 	/** The whole map, on N. Drawn by the HUD. */
-	Map
+	Map,
+	/** A looted shelf or a dropped bag beside the bag: move items one by one (LootSource). */
+	Loot,
+	/** A street store's counter (ALOShopCounter): its own stock and prices; the pawn shop also buys. */
+	Shop
 };
 
 UCLASS()
@@ -67,6 +71,8 @@ public:
 	// Server -> owner
 	UFUNCTION(Client, Reliable) void ClientNotify(const FText& Message);
 	UFUNCTION(Client, Reliable) void ClientRaidAlert(const FLORaidAlert& Alert);
+	/** An alarm starts or (bClear) stops. The HUD shows a banner, a compass pin and map pins. */
+	UFUNCTION(Client, Reliable) void ClientAlarm(const FLOAlarm& Alarm);
 	UFUNCTION(Client, Reliable) void ClientExtracted(int32 SecuredCount);
 	UFUNCTION(Client, Reliable) void ClientOpenMarket();
 	/** Page is an ELOMenuPage. */
@@ -100,6 +106,15 @@ public:
 	UFUNCTION(Server, Reliable) void ServerPlot(uint8 Action, FName Arg, FGuid ItemId, const FString& Target);
 	UFUNCTION(Server, Reliable) void ServerVehicle(FName Kind, bool bBuy);
 	UFUNCTION(Server, Reliable) void ServerTrunk(class ALOVehicle* Vehicle, FGuid ItemId, bool bStore);
+	/** Loot page: take one item from Source into the bag, or put an unsecured one back (bStore). */
+	UFUNCTION(Server, Reliable) void ServerLoot(AActor* Source, FGuid InstanceId, bool bStore);
+	UFUNCTION(Server, Reliable) void ServerLootAll(AActor* Source);
+	/** Drops a whole stack at your feet. Secured goods dropped become unsecured. */
+	UFUNCTION(Server, Reliable) void ServerDropItem(FGuid InstanceId);
+	/** Street shop: buys ItemId, or sells SellItem when it is set, at the store counter the player stands at. */
+	UFUNCTION(Server, Reliable) void ServerShop(FGuid TradeId, FName ShopId, FName ItemId, FGuid SellItem);
+	/** Opens the Loot page on Source (after a raid, or opening a dropped bag). */
+	UFUNCTION(Client, Reliable) void ClientOpenLoot(AActor* Source);
 	UFUNCTION(Server, Reliable) void ServerCollectDeliveries();
 	UFUNCTION(Server, Reliable) void ServerFence(FGuid SaleId);
 	UFUNCTION(Server, Reliable) void ServerSmuggle(FGuid SaleId);
@@ -132,6 +147,16 @@ public:
 	/** Test hook: make every profile save on this server fail (LO.FailSaves), or work again. */
 	UFUNCTION(Server, Reliable) void ServerTestFailSaves(bool bFail);
 	UFUNCTION(Server, Reliable) void ServerTestGive(FName ItemId, int32 Quantity, int32 Money);
+
+	// TEST-ONLY: play-test console commands (~ key). Work only with -LOTestHooks, never in shipping builds.
+	/** Give <ItemId> [Quantity]: puts an item in your bag. ListItems shows the ids. */
+	UFUNCTION(Exec) void Give(FName ItemId, int32 Quantity = 1);
+	/** GiveMoney [Amount]: adds cash (default 100000; "$50,000" is fine; negative takes it away). */
+	UFUNCTION(Exec) void GiveMoney(const FString& Amount = TEXT(""));
+	/** TP: after flying with ToggleDebugCamera and toggling back, moves your character to the ground under where the camera was. */
+	UFUNCTION(Exec) void TP();
+	/** ListItems [Filter]: prints every item id, or those containing Filter. */
+	UFUNCTION(Exec) void ListItems(const FString& Filter = TEXT(""));
 	/** Tests: a vehicle of this kind, owned by this player, standing here. */
 	UFUNCTION(Server, Reliable) void ServerTestVehicle(FName Kind, FVector Location, float Yaw);
 	UFUNCTION(Server, Reliable) void ServerTestFeat(FName Feat, int32 By);
@@ -147,7 +172,11 @@ public:
 	/** Best interactable in reach of the local player. */
 	TWeakObjectPtr<AActor> Candidate;
 	TWeakObjectPtr<ALOVehicle> TrunkVehicle;
+	/** What the Loot page shows; the page closes when it is gone or out of reach. */
+	TWeakObjectPtr<AActor> LootSource;
 	TMap<FGuid, FLORaidAlert> Alerts;
+	/** Alarms ringing now, with the real time each one started. */
+	TMap<FGuid, TPair<double, FLOAlarm>> Alarms;
 	/** Local marker set by Rook. Cleared on arrival. */
 	TWeakObjectPtr<AActor> GuideTarget;
 	FText GuideLabel;
@@ -156,6 +185,8 @@ public:
 
 	// Last results, also read by the test driver.
 	int32 LastSecured = 0;
+	/** Latest notice while the Extracted page is open (it covers the HUD notices), e.g. while a fresh copy opens. */
+	FText ReturnStatus;
 	FGuid LastSaleId;
 	bool bLastSaleOk = false;
 	int64 LastPayout = 0;

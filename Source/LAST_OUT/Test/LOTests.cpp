@@ -65,6 +65,30 @@ bool FLOSmuggleTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLOCargoTest, "LastOut.Vehicles.CargoCases", LOTestFlags)
+bool FLOCargoTest::RunTest(const FString&)
+{
+	// Cargo cases per vehicle (DefaultGame.ini CargoCases): the buggy carries one, the van about four, the truck about ten.
+	const FLOVehicleRow* Runner = ULOGameSettings::FindVehicle(TEXT("Runner"));
+	const FLOVehicleRow* Hauler = ULOGameSettings::FindVehicle(TEXT("Hauler"));
+	const FLOVehicleRow* Bulwark = ULOGameSettings::FindVehicle(TEXT("Bulwark"));
+	if (!TestNotNull(TEXT("Runner row"), Runner) || !TestNotNull(TEXT("Hauler row"), Hauler) || !TestNotNull(TEXT("Bulwark row"), Bulwark))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Runner < Hauler < Bulwark"), Runner->CargoCases < Hauler->CargoCases && Hauler->CargoCases < Bulwark->CargoCases);
+	const FLOItemInstance Case = FLOItemInstance::Make(TEXT("WeaponCase"), 1, true);
+	FLOInventoryData Trunk;
+	TestTrue(TEXT("Empty buggy takes one case"), LOSettlement::CargoFits(Trunk, Case, Runner->CargoCases));
+	Trunk.Items.Add(Case);
+	TestFalse(TEXT("Buggy with one case refuses a second"), LOSettlement::CargoFits(Trunk, FLOItemInstance::Make(TEXT("MedicalCargo"), 1, true), Runner->CargoCases));
+	TestTrue(TEXT("Non-cargo hot goods still fit"), LOSettlement::CargoFits(Trunk, FLOItemInstance::Make(TEXT("Medkit"), 1, true), Runner->CargoCases));
+	TestTrue(TEXT("Van takes three more"), LOSettlement::CargoFits(Trunk, FLOItemInstance::Make(TEXT("ArmouryCrate"), Hauler->CargoCases - 1, true), Hauler->CargoCases));
+	TestFalse(TEXT("Van refuses one too many"), LOSettlement::CargoFits(Trunk, FLOItemInstance::Make(TEXT("ArmouryCrate"), Hauler->CargoCases, true), Hauler->CargoCases));
+	TestTrue(TEXT("Truck takes a full load"), LOSettlement::CargoFits(FLOInventoryData(), FLOItemInstance::Make(TEXT("WeaponCase"), Bulwark->CargoCases, true), Bulwark->CargoCases));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLOSettlementTest, "LastOut.Profile.Settlement", LOTestFlags)
 bool FLOSettlementTest::RunTest(const FString&)
 {

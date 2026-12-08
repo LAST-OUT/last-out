@@ -33,6 +33,9 @@ namespace LOTest
 	static TArray<FGuid> SoldItems;
 	static int32 Contested = 0;
 	static double StepValue = 0.0;
+	/** A Loot page opened with something in it (a full bag leaves the rest in the spot). */
+	static bool bLootSeen = false;
+	static double LootOpenedAt = 0.0;
 	static FVector CarAt = FVector::ZeroVector;
 }
 
@@ -167,6 +170,7 @@ void ULOTestDriver::BeginPlay()
 	else if (Scenario == TEXT("Cop")) { BuildArrest(false); }
 	else if (Scenario == TEXT("Suspect")) { BuildArrest(true); }
 	else if (Scenario == TEXT("Sneak")) { BuildSneak(); }
+	else if (Scenario == TEXT("Sentry")) { BuildSentry(); }
 	else if (Scenario == TEXT("Settle")) { BuildOutskirts(false); }
 	else if (Scenario == TEXT("Burglar")) { BuildOutskirts(true); }
 	else if (Scenario == TEXT("Gear")) { BuildGear(); }
@@ -200,6 +204,25 @@ void ULOTestDriver::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		{
 			Key(Releases[Index].Value, false);
 			Releases.RemoveAt(Index);
+		}
+	}
+	// The Loot page opens after every raid and on every dropped bag: take everything, as a player in a hurry would.
+	// The page can open before the contents replicate, so give them a moment.
+	if (ALOPlayerController* Looter = PC(); Looter && Looter->GetPage() == ELOMenuPage::Loot)
+	{
+		LOTest::LootOpenedAt = LOTest::LootOpenedAt > 0.0 ? LOTest::LootOpenedAt : Now;
+		const ALOInteractableActor* Source = Cast<ALOInteractableActor>(Looter->LootSource.Get());
+		const bool bFull = Source && Source->GetLootContents() && !Source->GetLootContents()->Items.IsEmpty();
+		if (bFull || Now - LOTest::LootOpenedAt > 3.0)
+		{
+			if (bFull)
+			{
+				LOTest::bLootSeen = true;
+				Looter->ServerLootAll(Looter->LootSource.Get());
+			}
+			LOTest::LootOpenedAt = 0.0;
+			Looter->LootSource.Reset();
+			Looter->SetPage(ELOMenuPage::None);
 		}
 	}
 	const bool bOnline = GetWorld()->GetNetMode() == NM_Client;
@@ -324,8 +347,39 @@ void ULOTestDriver::BuildRaider()
 	GoTo(TEXT("second supply target"), Target2);
 	Step(TEXT("masked again"), [this]() { Tap(EKeys::M); }, [this]() { return PS()->bMaskOn; });
 	Step(TEXT("second raid yields loot"), [this]() { Tap(EKeys::E); }, [this]() { LOTest::Contested = PS()->Inventory.CountContested(); return LOTest::Contested > 0; });
-	GoTo(TEXT("extraction point"), Exit);
-	Step(TEXT("M5 extraction secures every contested item once"), [this]() { Tap(EKeys::E); }, [this]()
+	// Raven's Gate has no extraction truck any more (owner, 2026-12-05): the Raider walks over the fixed East Coast
+	// exit line. Maps that still have a truck use it.
+	Step(TEXT("go to the extraction point, or onto the exit line"), [this, Exit]()
+	{
+		if (const AActor* Truck = Exit())
+		{
+			PC()->ServerTestTeleport(Truck->GetActorLocation() + Truck->GetActorForwardVector() * 190.f + FVector(0, 0, 60));
+		}
+		else if (const AActor* Line = FindNamed(ALOExitLine::StaticClass(), TEXT("ExitLine_EastCoast")))
+		{
+			PC()->ServerTestTeleport(Line->GetActorTransform().TransformPositionNoScale(FVector(0, 0, -200)));
+		}
+	}, [this, Exit]()
+	{
+		const AActor* Truck = Exit();
+		if (!Truck)
+		{
+			return PS()->bExtracted || !Me();
+		}
+		if (!Me() || !ULOInteractionComponent::IsInRange(Me(), Truck, 0.f))
+		{
+			return false;
+		}
+		Face(Truck);
+		return true;
+	});
+	Step(TEXT("M5 extraction secures every contested item once"), [this, Exit]()
+	{
+		if (Exit())
+		{
+			Tap(EKeys::E);
+		}
+	}, [this]()
 	{
 		LOTest::Secured = PS()->Inventory.Items.Num();
 		return PS()->bExtracted && PS()->Inventory.CountContested() == 0 && PC()->LastSecured == LOTest::Contested && LOTest::Secured == LOTest::Contested && PS()->CompletedExtractions == 1;
@@ -793,7 +847,8 @@ void ULOTestDriver::BuildRoutes()
 		return GreenDoor()->bDepleted && PS()->Inventory.Count(TEXT("KeyGreen")) == 0 && LOBoard::Feat(PS()->Feats, LOBoard::KeyRooms) == LOTest::Currency + 1;
 	}, 20.0);
 	GoTo(TEXT("storeroom shelves"), Named(TEXT("UW_StoreRack")));
-	Step(TEXT("K storeroom shelves yield loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	// Loot spots now roll extra valuables; with a full bag the rest stays in the spot. A Loot page with goods in it counts too.
+	Step(TEXT("K storeroom shelves yield loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::bLootSeen = false; Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || LOTest::bLootSeen; }, 25.0);
 	WalkTo(TEXT("back in the tunnel"), FVector(5500, -1200, -600));
 	WalkTo(TEXT("bunker middle"), FVector(5500, 0, -600));
 	WalkTo(TEXT("north tunnel end"), FVector(5500, 3850, -600));
@@ -809,7 +864,7 @@ void ULOTestDriver::BuildRoutes()
 	Step(TEXT("G zone is the Spire"), nullptr, [this]() { return PS()->ZoneId == TEXT("Spire"); });
 	Step(TEXT("G still contested up here"), nullptr, [this]() { return PS()->bIncidentActive && PS()->Inventory.CountContested() > 0; });
 	GoTo(TEXT("signal room"), Named(TEXT("Signal")));
-	Step(TEXT("G signal room yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	Step(TEXT("G signal room yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::bLootSeen = false; Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || LOTest::bLootSeen; }, 25.0);
 
 	Step(TEXT("moved to the east ramp"), [this]() { PC()->ServerTestTeleport(FVector(9100, -3850, 110)); }, [this]() { return Me()->GetActorLocation().X > 9000.0; });
 	WalkTo(TEXT("east ramp top"), FVector(8850, -3850, 0));
@@ -821,7 +876,7 @@ void ULOTestDriver::BuildRoutes()
 	WalkTo(TEXT("round the Post 4 wall"), FVector(7850, -560, 0));
 	WalkTo(TEXT("Post 4"), FVector(7650, -850, 0));
 	GoTo(TEXT("Post 4 supplies"), Named(TEXT("Post")));
-	Step(TEXT("G Post 4 yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	Step(TEXT("G Post 4 yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::bLootSeen = false; Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || LOTest::bLootSeen; }, 25.0);
 
 	Step(TEXT("moved to the power station"), [this]() { PC()->ServerTestTeleport(FVector(-1850, 2700, 110)); }, [this]() { return Me()->GetActorLocation().X < -1700.0; });
 	WalkTo(TEXT("Grid Store gap"), FVector(-1900, 2975, 0));
@@ -837,7 +892,7 @@ void ULOTestDriver::BuildRoutes()
 	WalkTo(TEXT("water edge"), FVector(-10000, 0, -95));
 	WalkTo(TEXT("back on the promenade"), FVector(-8650, 0, 14));
 	GoTo(TEXT("Grid Store supplies"), Named(TEXT("Grid")));
-	Step(TEXT("G Grid Store yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested; }, 25.0);
+	Step(TEXT("G Grid Store yields more loot"), [this]() { LOTest::Contested = PS()->Inventory.CountContested(); LOTest::bLootSeen = false; Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > LOTest::Contested || LOTest::bLootSeen; }, 25.0);
 }
 
 /** The Harbour Exchange: glass case, shut vault, drilled door, gold, and back out on foot. */
@@ -967,6 +1022,32 @@ void ULOTestDriver::BuildRoadOut(bool bOfficer)
 		});
 		Step(TEXT("gets in"), [this, MyVehicle]() { Me()->Interaction->InputPressed(MyVehicle()); }, [this, MyVehicle]() { return Me()->Vehicle && Me()->Vehicle == MyVehicle(); });
 	};
+	// The exits sit on the islands' outer coast (lo_hubs): a car 15 m inland of the named line, facing out over it.
+	auto BoardLine = [this, MyVehicle](FName Line)
+	{
+		Step(TEXT("a car before the state line"), [this, Line]()
+		{
+			const AActor* Found = FindNamed(ALOExitLine::StaticClass(), Line);
+			const FTransform T = Found ? Found->GetActorTransform() : FTransform::Identity;
+			LOTest::CarAt = T.TransformPositionNoScale(FVector(-1500, 0, -180));
+			PC()->ServerTestVehicle(TEXT("Runner"), LOTest::CarAt, T.Rotator().Yaw);
+		}, [this, MyVehicle, Line]()
+		{
+			return FindNamed(ALOExitLine::StaticClass(), Line) && MyVehicle() && FVector::Dist2D(MyVehicle()->GetActorLocation(), LOTest::CarAt) < 300.0;
+		});
+		Step(TEXT("beside it"), [this, MyVehicle]() { PC()->ServerTestTeleport(MyVehicle()->GetActorTransform().TransformPositionNoScale(FVector(0, 190, 60))); }, [this, MyVehicle]()
+		{
+			if (!Me() || !MyVehicle() || !ULOInteractionComponent::IsInRange(Me(), MyVehicle(), 0.f)) { return false; }
+			Face(MyVehicle());
+			return true;
+		});
+		Step(TEXT("gets in"), [this, MyVehicle]() { Me()->Interaction->InputPressed(MyVehicle()); }, [this, MyVehicle]() { return Me()->Vehicle && Me()->Vehicle == MyVehicle(); });
+	};
+	auto Over = [this](FName Line)
+	{
+		const AActor* Found = FindNamed(ALOExitLine::StaticClass(), Line);
+		return Found && Me() && FVector::Dist2D(Found->GetActorLocation(), Me()->GetActorLocation()) < 2500.0;
+	};
 	Step(TEXT("spawned"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; ULOUserSettings::Get().InteractKey = EKeys::E; }, [this]() { return Me() != nullptr; }, 60.0);
 	FString Scenario;
 	FParse::Value(FCommandLine::Get(), TEXT("LOScenario="), Scenario);
@@ -991,13 +1072,13 @@ void ULOTestDriver::BuildRoadOut(bool bOfficer)
 	if (Scenario == TEXT("Coaster"))
 	{
 		StrangersCash(TEXT("K a Settler cannot take someone else's cash"), false, 0);
-		// The coast road leaves the city at both ends of the bay: a Settler crossing either state line gets the travel map.
-		Board(FVector(-8150, 3600, 120), 90.f);
-		Step(TEXT("K drives north out of the bay gate to the state line"), [this]() { Key(EKeys::W, true); }, [this]() { return PC()->GetPage() == ELOMenuPage::Travel && Me()->GetActorLocation().Y > 8000.0; }, 40.0);
+		// The two fixed exits (West Gate, East Coast): a Settler crossing either gets the travel map.
+		BoardLine(TEXT("ExitLine_WestGate"));
+		Step(TEXT("K drives west out of the West Gate"), [this]() { Key(EKeys::W, true); }, [this, Over]() { return PC()->GetPage() == ELOMenuPage::Travel && Over(TEXT("ExitLine_WestGate")); }, 40.0);
 		Step(TEXT("stops"), [this]() { Key(EKeys::W, false); PC()->SetPage(ELOMenuPage::None); }, [this]() { return Me()->Vehicle && FMath::Abs(Me()->Vehicle->GetSpeed()) < 60.f && PC()->GetPage() == ELOMenuPage::None; }, 20.0);
 		Step(TEXT("gets out"), [this]() { Tap(EKeys::E); }, [this]() { return !Me()->Vehicle; });
-		Board(FVector(-8150, -3600, 120), -90.f);
-		Step(TEXT("K drives south out of the bay gate to the state line"), [this]() { Key(EKeys::W, true); }, [this]() { return PC()->GetPage() == ELOMenuPage::Travel && Me()->GetActorLocation().Y < -8000.0; }, 40.0);
+		BoardLine(TEXT("ExitLine_EastCoast"));
+		Step(TEXT("K drives east out of the East Coast exit"), [this]() { Key(EKeys::W, true); }, [this, Over]() { return PC()->GetPage() == ELOMenuPage::Travel && Over(TEXT("ExitLine_EastCoast")); }, 40.0);
 		Step(TEXT("K stops before the end of the road"), [this]() { Key(EKeys::W, false); }, [this]() { return Me()->Vehicle && FMath::Abs(Me()->Vehicle->GetSpeed()) < 60.f; }, 20.0);
 		return;
 	}
@@ -1015,7 +1096,7 @@ void ULOTestDriver::BuildRoadOut(bool bOfficer)
 		Step(TEXT("masked"), [this]() { Tap(EKeys::M); }, [this]() { return PS()->bMaskOn; });
 		Step(TEXT("X raid yields loot"), [this]() { Tap(EKeys::E); }, [this]() { return PS()->Inventory.CountContested() > 0 && PS()->PlayerRole == ELOPlayerRole::Raider; }, 25.0);
 		StrangersCash(TEXT("X a Raider grabs someone else's cash, and gets hotter"), true, 600);
-		Board(FVector(9300, -330, 120));
+		BoardLine(TEXT("ExitLine_EastCoast"));
 		Step(TEXT("X drives over the state line and is extracted"), [this]() { Key(EKeys::W, true); }, [this]() { return PS()->bExtracted && PC()->GetPage() == ELOMenuPage::Extracted; }, 40.0);
 		Step(TEXT("X loot secured"), [this]() { Key(EKeys::W, false); }, [this]() { return PS()->Inventory.CountContested() == 0 && PS()->CompletedExtractions >= 1 && PS()->PlayerRole == ELOPlayerRole::Settler; }, 15.0);
 		return;

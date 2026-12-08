@@ -2,8 +2,8 @@
 
 Kept by the GAME_SYSTEMS session (owner's instruction 2026-12-05: "get all game systems ready"). A system is **ready**
 when it works, an automated test covers it, and nothing in "Known issues" blocks it. Test names below are the step
-text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.ps1`, 335 steps; unit tests:
-`LOTests.cpp`, 18; State: `Tools/RunStateTest.ps1`; downtown doors: `Tools/RunDowntownTest.ps1`).
+text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.ps1`, 579 steps; unit tests:
+`LOTests.cpp`, 19; State: `Tools/RunStateTest.ps1`; downtown doors: `Tools/RunDowntownTest.ps1`).
 
 ## Status
 
@@ -11,6 +11,7 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 |---|---|---|---|
 | Roles: Settler, Raider (mask), BLUEFOR | `LOCharacter`, `LOPlayerState`, `ALOGameMode::CanDamage` | M1 steps; unit `LastOut.Rules.SafeZoneDamage` | - |
 | Robberies, contested loot, extraction | `LOGameMode`, `World/*` | M2-M5, G, H, X; unit "Full grid refuses"; S "a Settler cannot take dropped goods" | - |
+| Building loot spots (shelves, containers in every island building) | `Tools/lo_loot_spots.py`, `ALOSupplyTarget::bNearbyOnly` | `-LOLootShots` shots; Routes loot steps | 2075 spots; looting one in play is covered by the landmark steps only |
 | Death, respawn, kit loss | `LOCharacter`, `LOGameMode` | M4, S ("S dies with the kit and the loot", "S recovers loot and the dropped kit"), W | - |
 | BLUEFOR shifts, evidence, salary | `LOGameMode` | S steps | - |
 | Arrest, cuffs, seizure | `LOCharacter`, `LOGameModeMoney` | A steps | - |
@@ -23,8 +24,10 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 | Disconnect, crash, timeout | `LOGameMode` | M5 rejoin; CrashRejoin (client process killed, server times it out) | - |
 | Parties, clans | `Profile/LOSocial` | G steps; unit `LastOut.Social` (clan create, tag, invite, promote, leave, inherit, plot access) | - |
 | Outskirts: plots, workshop, storage, House Plan, fences, depots | `LOGameModeWorld`, `LOBase`, `LOInfra` | O, R, T steps | - |
-| Vehicles, trunk, run-overs, roadblocks | `LOVehicle`, `LORoadblock` | V, K, C steps | - |
-| Security: cameras, panels, alarms | `LOSecurity` | S camera steps | - |
+| Vehicles, trunk, run-overs, roadblocks | `LOVehicle`, `LORoadblock` | V, K, C steps | Cargo case limit (`CargoCases`) not stepped yet |
+| Security: cameras, panels, alarms | `LOSecurity`, `LOGameModeAlarms`, `ALOAlarmBell` | S camera steps; Sentry "the alarm reaches the player" | Bell sound and local alert on a store robbery not stepped (only logged: "ALARM Freight Cage 7 ... 1 heard") |
+| Guards at vaults and the outpost | `World/LOGuard` | Sentry steps 14-18 (spot, fire, alarm, shot down, drops kit) | Bunker guards and BLUEFOR grudge not stepped; by-eye check of patrols open |
+| Aim, sights, crouch, gun-down rules | `LOCharacter` (`GetSpreadScale`, `CanShootNow`) | Sentry steps 3-13 | Sights need a `Sight` socket on each gun (BOSS) |
 | Mask-up delay, heat | `LOGameMode::RequestMask`, `AddHeat` | M1, heat steps | Mask delay built (`MaskSeconds`, second press cancels); a mask-on animation is art |
 | Weapons, ammo, reload | `LOCharacter`, `LOTestGear` | W steps | Combat feel by hand open |
 | Kit items (Med Kit, Rations) | `LOGameMode::UseItem` | unit test for kit value | Med Kit heals 50; Rations heal 15 (P steps "a ration is refused at full health", "eating a ration heals a little") and make Med Kits at the workshop. Free kit items sell for nothing on purpose. Gear page Use button for Rations added by UI session |
@@ -49,3 +52,10 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 - 2026-12-05: safe-zone damage unit test (9 cases) and the Settler-at-a-ground-container step added, both pass. Re-run on UI_INVENTORY's
   new key rooms: all 22 scenarios, downtown 51/51, unit 19/19. `RunMultiplayerTest.ps1 -Only A,B` used to pass with no clients; fixed.
 - 2026-12-05: save failure and retry tested in P (new `ServerTestFailSaves` hook); timeouts and clans were already covered. Perch 57/57.
+- 2026-12-05: cash pile amount and Return as Settler notice fixed; building loot spots in every island building
+  (2075); Routes counts loot dropped beside a full bag. Multiplayer 579/579, downtown 51/51, unit 19/19.
+- 2026-12-06: hub-start fix (Raider, Shift, ShiftMate green again); aim, sights, crouch, gun-down rules; guards;
+  building alarms; trunk cargo limits; anti-farm off in scripted tests (Sneak green). New Sentry scenario 18/18.
+  Multiplayer 579/579 in the other 22, downtown 51/51, unit 21/21.
+- 2026-12-07: Sentry fights the lone road guard standing (3/3 on the solid-furniture map); cargo limit
+  moved to LOSettlement::CargoFits with unit test Vehicles.CargoCases. Unit 22/22.

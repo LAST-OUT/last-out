@@ -6,6 +6,7 @@
 #include "Core/LOTypes.h"
 
 class ALOPlayerController;
+class ALOShopCounter;
 class SVerticalBox;
 
 /** Flat button that takes its colour from ButtonColorAndOpacity. */
@@ -27,6 +28,8 @@ public:
 	/** Rebuilds only when replicated data changed, so clicks are never lost to a refresh. */
 	void RefreshIfChanged();
 	void OnSaleResult(const FGuid& SaleId);
+	/** Preview shots (-LOHudPages=ShopSell): the next store page opens on its Sell tab. */
+	static inline bool bOpenShopOnSell = false;
 
 private:
 	FString MakeSignature() const;
@@ -48,6 +51,21 @@ private:
 	void BuildWorkshop(TSharedRef<SVerticalBox> Root);
 	void BuildVehicles(TSharedRef<SVerticalBox> Root);
 	void BuildTrunk(TSharedRef<SVerticalBox> Root);
+	/** A raided loot spot or a dropped bag: its grid next to the player's, click to move, Take all. */
+	void BuildLoot(TSharedRef<SVerticalBox> Root);
+	/** The loot container shown and when it opened: an empty grid reads "Searching..." until its contents replicate. */
+	TWeakObjectPtr<AActor> LootShown;
+	double LootOpenedAt = 0.0;
+	bool IsLootSearching(const AActor* Source, const FLOInventoryData& Contents) const;
+	/** A street store's counter (UI/SLOMenuShop.cpp): its stock, or (pawn shop) what it buys from the bag. */
+	void BuildShop(TSharedRef<SVerticalBox> Root);
+	const ALOShopCounter* GetShopCounter() const;
+	FName ShopShown;
+	FName ShopPick;
+	FGuid ShopSellPick;
+	bool bShopSelling = false;
+	/** Space on the map flips between the whole map and a close view of you. */
+	bool bMapOnMe = false;
 	/** Two grids side by side. Move gets the item and whether it goes from carried into the other grid. */
 	void BuildTransfer(TSharedRef<SVerticalBox> Root, const FText& Title, const FText& Help, const FLOInventoryData& Other, TFunction<void(const FGuid&, bool)> Move);
 	TSharedRef<SWidget> MakeWorldMap(bool bShowHere);

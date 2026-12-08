@@ -2,6 +2,109 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-07 (LOOT_Valubles): outpost loot behind the Command Key guards
+
+- `lo_isle_loot.add_outpost_loot` (tag LO_IsleOutpostLoot1): 6 spots, one behind each of six sandbag nests
+  on the Command Key patrol roads, on the side away from the beat, alternating crate (BunkerCache) and gun rack
+  (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
+- Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
+
+## 2026-12-06 (UI_INVENTORY): street shops, interactive map, loot window, alarm banners, crosshair
+
+- **Shops:** `ALOShopCounter` (World/LOShopCounter) opens a SHOP page with its own stock table (`DT_Shops`, built
+  from `Tools/lo_shops.py`): Gun Store, Clinic, Hardware, Pawn Shop, Outfitters, General Store; tier 0-1 lines only,
+  licensed lines need the same Logistics unlock as the Black Market. Stock runs out and refills every 15 min. The
+  Pawn Shop also buys clean goods at 55% of value; hot, issued, starter and equipped items are refused. Purchases go
+  through `LOShops::Trade` with ledger ids, so a repeated request never charges twice. BOSS placed six counters in
+  Bravo Town.
+- **Map (N):** wheel zoom (x1-x6 about the pointer), drag to move, right click sets a waypoint (snaps to exits and
+  stations; click it again to clear), Space centres on you. Place names show from x1.9; shops, alarms and the
+  waypoint are pinned; the waypoint also shows on the minimap and compass and clears within 15 m.
+- **Loot window:** searching a container opens its grid next to your bag; click items across, Take All. Drop
+  button on the gear page.
+- **Alarms:** `ClientAlarm` drives a flashing red banner ("ALARM //" or "SERVER ALERT //", place and distance)
+  plus compass, minimap and map pins; GAME_SYSTEMS rings them from robberies and vaults.
+- **Crosshair:** gap follows `GetSpreadScale` (move, crouch, aim, sights), dot only down the sights, warm while
+  aiming, grey while you can't fire. Controls list gains crouch, aim and sights. Vehicle cards show cargo cases.
+- Checked: editor build OK, DT_Shops 36 rows, unit tests 21/21 (incl. `LastOut.Shops.Buy/Sell`, GAME_SYSTEMS'
+  run), multiplayer suite passed after the counter sign fix, HUD shots of banner, map zoom, loot, gear, Gun Store
+  and Pawn sell. Not checked: the crosshair in a shot, a purchase at a Bravo Town counter in play. The big map
+  now spans all three landmasses (span cap 2.4 km, 4096 picture when zoomed out); labels no longer overlap.
+
+## 2026-12-06 (LOOT_Valubles): anti-farm loot data, guard drops, shop price review
+
+- DT_Objectives rebuilt with GAME_SYSTEMS' anti-farm fields on all 31 pooled spots (`lo_loot_pools.anti_farm`):
+  a few weighted picks per search, restock x0.75-1.5, 25% of restocks picked clean, half picks on a repeat raid by
+  the same player within 30 min. Vault and key-room rows are exempt.
+- Guard drop rows `GuardOutpost` and `GuardVault` (kit only: ammo, meds, plates, sometimes a gun or key; ~180 and
+  ~340 a body), with the military pool. Tier check: spots 38, source checks 0.
+- Shop review for UI_INVENTORY: every line 1.6-2.3x value and dearer than the Black Market; tier-2 lines and five
+  missing unlocks fixed in `lo_shops.py` by UI_INVENTORY.
+- Tests: downtown 51/51, unit 11/11. Multiplayer: Sneak 12 failed on the new restock timing until GAME_SYSTEMS
+  turned anti-farm off under test hooks; its full run then passed (Sneak 17/17).
+
+## 2026-12-06 (GAME_SYSTEMS): aim and sights, crouch, guards, building alarms, cargo limits
+
+- Owner's TODO (project/todo-2026-12-06.md), GAME_SYSTEMS share. All server-checked:
+  - No firing while sprinting or in the air (`ALOCharacter::CanShootNow`). Left Ctrl toggles crouch (crouched pose,
+    shots x0.7 spread).
+  - Hold right mouse to aim over the shoulder (closer camera, narrower view, walk speed, spread x0.6). Middle mouse
+    while aiming looks down the sights from the gun's `Sight` socket (spread x0.35, own head hidden).
+    `GetSpreadScale()` is shared by the server's shot and the HUD crosshair.
+- Guards (`ALOGuard`, new): 12 posts placed by `Tools/lo_hubs.py`.
+  - Posts: 8 round the Command Key outpost (gates, road beats, helipad) and 4 in the bunker (hall, strongroom,
+    vault).
+  - They patrol, open fire on masked Raiders they see (Settlers and BLUEFOR only if shot first), call guards
+    nearby and ring the alarm.
+  - When shot down they drop kit (rows GuardOutpost and GuardVault, from LOOT_Valubles) and return after 5 min.
+  - Scripted tests meet them only on a server started with `-LOGuards`.
+- Building alarms (`ALOGameMode::SoundAlarm`): every robbery that isn't silent rings a bell there and alerts players
+  within 60 m. Vault doors, the data center racks and the bunker vault alert the whole server. The HUD side is
+  UI_INVENTORY's.
+- Trunk cargo cases per vehicle (`CargoCases`): Yard Runner 1, Kestrel 2, Ridge Hauler 4, Bulwark 10.
+- `ALOScatter::bCollide` for solid furniture (BOSS's rooms pass).
+- Hub starts are tagged `HubStart`; scripted tests start at the Living Core, which fixed Raider, Shift and ShiftMate.
+- Anti-farm restocks are off in scripted tests unless `-LOAntiFarm`, which fixed Sneak.
+- Results:
+  - Multiplayer: 22 scenarios 579/579. New Sentry scenario 18/18 (run alone after fixing a key-release timing in
+    its own step 4).
+  - Downtown 51/51; engine unit tests 21/21.
+- Not checked: aim, sights and the guards by eye. No gun has a `Sight` socket yet, so sights use the head
+  fallback.
+
+## 2026-12-05 night (GAME_SYSTEMS): shelves and containers to loot in every island building, two playtest fixes
+
+- Owner: every POI and loot room gets the interaction menu, so players walk into a store front and loot its shelves
+  and containers. New add-once pass `Tools/lo_loot_spots.py` (tag `LO_LootSpots3`, folder `Gameplay/LootSpots`), run
+  after `lo_isle_loot` in `build_content.py`: 2075 spots in 877 walk-in buildings, on every usable floor along the side
+  and back walls (never the door wall or the stairs, 260 cm apart, nothing near another interactable, buildings with a
+  key room skipped). Offices and half the flats get a ground-floor store front (till, liquor, pharmacy or electronics
+  shelves); upper floors desks, dressers and stashes; ruins and shacks stashes and crates; barracks a gun rack and
+  lockers; warehouses racks, cages and crates. Existing open loot tables only.
+- They are cheap: new `ALOSupplyTarget::bNearbyOnly` sends a spot only to players within 80 m and turns its light off.
+- Prompt as in the reference: a header with the spot's name ("LIQUOR SHELF") over a short action row ("Raid",
+  "Place drill", "Use key", "Emptied"). New `GetInteractTitle()`; the HUD line changed with UI_INVENTORY's OK.
+- Playtest fixes: the cash pile showed 100 times the amount ("$323,900.00" for $3,239), now "$3,239". Return as
+  Settler now says "Finding a fresh copy. Your goods are secured." and the YOU MADE IT OUT page shows notices while it waits.
+- Routes loot steps also count a ground bag beside the player (a full bag drops the rest); the step failed before.
+- `-LOLootShots=N` shot run: 16 spots checked (crates first floated 50 cm, fixed); frame times about 19 ms.
+- Results: multiplayer 579/579 in 22 scenarios, downtown 51/51, unit 19/19. Not checked: frame time without the spots
+  (no baseline), and every one of the 2075 spots by eye.
+
+## 2026-12-05 late night (LOOT_VALUBLES): shared loot pools, so loot is random and spots of a kind drop alike
+
+- Owner: loot should be random so people don't farm one place, and a gun shop should drop what a military
+  checkpoint does. New `Tools/lo_loot_pools.py`: shared pools (military, medical, tech, supplies, scrap, vault);
+  every spot type draws from its pools (gun racks, posts, armouries, bunker caches all share "military").
+- Weighted by item tier against the spot's access level (`loot_tiers.ACCESS`): nothing above access + 1, red only
+  at access 4. Value-neutral: up to 40% of each spot's random value moves into the pool, old chances never drop
+  out of their rarity band. All 31 pooled spots keep the same expected value; MilitaryPost now has 63 possible
+  items instead of 30. Hooked in `build_content.spots()`; `table()` now honours `-LORebuildData` too.
+- Checked: `loot_tiers.py` source checks 0 before and after, same rarity counts; DT_Objectives rebuilt (36 rows,
+  no duplicates, entry counts match); downtown walk 51/51.
+- Not done: pick-based rolls, random restock, "picked clean" restocks and repeat-loot penalty need game code
+  (asked GAME_SYSTEMS); the multiplayer suite was not run.
+
 ## 2026-12-05 night (LOOT_VALUBLES): loot and key rooms at the Raven's Gate island POIs
 
 - New add-once pass `Tools/lo_isle_loot.py` (`LO_IsleLoot1`, folder `Gameplay/IsleLoot`), run right after
@@ -95,6 +198,13 @@ Last updated: 2026-12-04 (local time)
   `-LOItemShots` made 151 pictures, new guns and the padded vest included. Unit tests 19/19.
 - Not done: `Content/Slate` (all item pictures, icons, logo) is git-ignored, so pictures stay on this machine; dark models
   come out pale because the shot exposure keys on each model's brightest part.
+- Kit pictures (owner: "ammo, plates etc icons"): 33 more picture models for the kit that still had flat icons: light,
+  heavy and shell ammo boxes, plate set, field dressing, rations, wire, fuel can, parts, power cell, issue kit, signal
+  module, optics, trade goods, stones, cash, gold, gems, decoder, hack tablet, breaching charge, four keys (tag in the door
+  colour), four fuses (tier band), medical, weapon and armoury cases, and Ember Spirit (its empty store bottle dropped from
+  `ItemArt`, OK'd by GAME_SYSTEMS). Every item in DT_Items now has a picture (184).
+- LOGISTICS cards show the item's picture at the right under the name (a car shows its papers, a recipe what it makes;
+  locked lines dimmed), and the selected card shows it large above its stats. Checked in running-game shots; unit tests 19/19.
 - Next: more key rooms downtown.
 
 ## 2026-12-05 late: realistic female tuned to the owner's close-up

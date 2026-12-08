@@ -8,7 +8,7 @@ param(
 )
 # "-File ... -Only A,B" arrives as one string, so split on commas.
 $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-$all = 'Raider', 'Bluefor', 'Perch', 'Shift', 'ShiftMate', 'Cop', 'Suspect', 'Driller', 'Guard', 'Runner', 'Checkpoint', 'Coaster', 'Sneak', 'Settle', 'Burglar', 'Gear', 'Driver', 'Walker', 'Disconnect', 'CrashRejoin', 'Heist', 'Routes'
+$all = 'Raider', 'Bluefor', 'Perch', 'Shift', 'ShiftMate', 'Cop', 'Suspect', 'Driller', 'Guard', 'Runner', 'Checkpoint', 'Coaster', 'Sneak', 'Sentry', 'Settle', 'Burglar', 'Gear', 'Driver', 'Walker', 'Disconnect', 'CrashRejoin', 'Heist', 'Routes'
 $unknown = @($Only | Where-Object { $all -notcontains $_ })
 if ($unknown) { "Unknown scenario: $($unknown -join ', '). Known: $($all -join ', ')"; exit 1 }
 function Want([string[]]$Names) { -not $Only -or @($Names | Where-Object { $Only -contains $_ }).Count -gt 0 }
@@ -47,7 +47,7 @@ try {
     $null = Start-Unreal 'ServerA' "$map -server -port=7777 -LOTestHooks -LOSelf=127.0.0.1:7777 -LOFreshInstance=127.0.0.1:7778 -LOTravelBlackPerch=127.0.0.1:7779"
     $null = Start-Unreal 'ServerB' "$map -server -port=7778 -LOTestHooks -LOSelf=127.0.0.1:7778 -LOTravelBlackPerch=127.0.0.1:7779"
     $null = Start-Unreal 'ServerC' "/Game/LastOut/Maps/L_BlackPerch -server -port=7779 -LOTestHooks -LOSelf=127.0.0.1:7779 -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778"
-    $null = Start-Unreal 'ServerD' "$map -server -port=7780 -LOTestHooks -LOShiftSeconds=60 -LOSelf=127.0.0.1:7780 -LOFreshInstance=127.0.0.1:7778 -LOTravelBlackPerch=127.0.0.1:7779"
+    $null = Start-Unreal 'ServerD' "$map -server -port=7780 -LOTestHooks -LOGuards -LOShiftSeconds=60 -LOSelf=127.0.0.1:7780 -LOFreshInstance=127.0.0.1:7778 -LOTravelBlackPerch=127.0.0.1:7779"
     $null = Start-Unreal 'ServerE' "/Game/LastOut/Maps/L_Outskirts -server -port=7781 -LOTestHooks -LOWorld=Test$stamp -LOInfraSeed=1 -LOCellSeconds=15 -LOSelf=127.0.0.1:7781 -LOTravelBlackPerch=127.0.0.1:7779"
     foreach ($s in 'ServerA', 'ServerB', 'ServerC', 'ServerD', 'ServerE') {
         if (-not (Wait-Log $s 'IpNetDriver listening on port|listening on port' 180)) { throw "$s did not start. See $logs" }
@@ -71,6 +71,8 @@ try {
         @{ Names = 'Runner', 'Checkpoint', 'Coaster'; Ports = 7777, 7777, 7777 },
         # Alarm panel, camera and fence.
         @{ Names = , 'Sneak'; Ports = , 7780 },
+        # Guards (only this server has them): aim, crouch, the gun-down rules, then the Command Key gate guard.
+        @{ Names = , 'Sentry'; Ports = , 7780 },
         # Outskirts: property, party access, a base raid and vehicles.
         @{ Names = 'Settle', 'Burglar'; Ports = 7781, 7781 },
         # Unlock tree, worn gear, ammunition.

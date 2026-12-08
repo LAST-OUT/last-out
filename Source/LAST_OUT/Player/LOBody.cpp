@@ -128,6 +128,8 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 		Ease(Reach, In.bReach && !In.bDead, 8.f);
 		Ease(Masking, In.bMasking && !In.bDead, 8.f);
 		Ease(Cuffed, In.bCuffed && !In.bDead, 6.f);
+		Ease(Crouching, In.bCrouched && !In.bDead && !In.bSeated && !In.bCuffed && !In.bFalling, 10.f);
+		CrouchMove = FMath::Clamp((Speed - 5.f) / 90.f, 0.f, 1.f);
 		const bool bSign = In.Gesture != 0 && !In.bDead && !In.bCuffed && !In.bHandsUp && !In.bReach && !In.bDriving;
 		if (bSign && In.Gesture != Sign)
 		{
@@ -190,6 +192,10 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 			Turn(Pose, TEXT("spine_02"), FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Pitch * 0.45f + Recoil * 3.f) * Aiming));
 			Turn(Pose, TEXT("spine_04"), FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Pitch * 0.45f) * Aiming));
 		}
+		if (Crouching > 0.01f)
+		{
+			Crouch(Pose, Crouching, Stride, CrouchMove);
+		}
 		if (Seated > 0.01f)
 		{
 			for (const float Side : { 1.f, -1.f })
@@ -234,6 +240,23 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 		}
 		Pose.NormalizeRotations();
 		return true;
+	}
+
+	// ------------------------------------------------ Crouching
+
+	/** Knees bent, hips low and back. The movement component keeps the feet on the floor; the legs swing a little
+	 *  with the stride when moving. */
+	static void Crouch(FCompactPose& Pose, float Alpha, float Stride, float Move)
+	{
+		Shift(Pose, TEXT("pelvis"), FVector(0, -14.f, -27.f) * Alpha);
+		for (const float Side : { 1.f, -1.f })
+		{
+			const bool bLeft = Side > 0.f;
+			const TCHAR* S = bLeft ? TEXT("_l") : TEXT("_r");
+			const float Swing = FMath::Sin((Stride + (bLeft ? 0.f : 0.5f)) * UE_TWO_PI) * 0.3f * Move;
+			Point(Pose, *(FString(TEXT("thigh")) + S), *(FString(TEXT("calf")) + S), FVector(0.14f * Side, 0.9f + Swing, -0.35f), Alpha);
+			Point(Pose, *(FString(TEXT("calf")) + S), *(FString(TEXT("foot")) + S), FVector(0.03f * Side, -0.2f - Swing * 0.5f, -0.98f), Alpha);
+		}
 	}
 
 	// ------------------------------------------------ Kneeling, cuffed
@@ -428,6 +451,7 @@ private:
 	const UAnimSequence* Clips[ClipCount] = {};
 	float Weight[ClipCount] = {};
 	float Stride = 0.f, Idle = 0.f, Dying = 0.f, Recoil = 0.f, Pitch = 0.f;
+	float Crouching = 0.f, CrouchMove = 0.f;
 	float Seated = 0.f, Driving = 0.f, HandsUp = 0.f, Reach = 0.f, Masking = 0.f, Aiming = 0.f, Cuffed = 0.f, Signing = 0.f, SignClock = 0.f;
 	uint8 Sign = 0;
 	bool bFirst = true;
@@ -565,7 +589,7 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 				Parts[Index]->SetSkeletalMesh(Model);
 				Parts[Index]->EmptyOverrideMaterials();
 			}
-			Parts[Index]->SetOwnerNoSee(bOwnerNoSee);
+			Parts[Index]->SetOwnerNoSee(bOwnerNoSee || (bFirstPerson && Index == HeadPart));
 			Parts[Index]->SetVisibility(bOn && IsVisible());
 		}
 	}
@@ -758,7 +782,7 @@ void ULOBodyComponent::Wear(int32 Slot, FName MeshName, FName Bone, const FLOOut
 		Worn[Slot] = Item;
 	}
 	UStaticMeshComponent* Item = Worn[Slot];
-	Item->SetOwnerNoSee(bOwnerNoSee);
+	Item->SetOwnerNoSee(bOwnerNoSee || (bFirstPerson && IsHeadSlot(Slot)));
 	Item->SetVisibility(IsVisible());
 	if (Slot == 4)
 	{
@@ -838,6 +862,39 @@ void ULOBodyComponent::Kick()
 	if (ULOAnimInstance* Anim = Cast<ULOAnimInstance>(GetAnimInstance()))
 	{
 		Anim->Recoil = 1.f;
+	}
+}
+
+void ULOBodyComponent::SetFirstPerson(bool bOn)
+{
+	if (bFirstPerson == bOn)
+	{
+		return;
+	}
+	bFirstPerson = bOn;
+	for (int32 Slot = 0; Slot < Worn.Num(); ++Slot)
+	{
+		if (Worn[Slot] && IsHeadSlot(Slot))
+		{
+			Worn[Slot]->SetOwnerNoSee(bOwnerNoSee || bOn);
+		}
+	}
+	if (Parts.IsValidIndex(HeadPart) && Parts[HeadPart])
+	{
+		Parts[HeadPart]->SetOwnerNoSee(bOwnerNoSee || bOn);
+	}
+	// Bodies that carry their own head (the realistic female) hide it by bone. Only this machine's copy changes,
+	// and this is only called for the locally controlled pawn.
+	if (GetBoneIndex(TEXT("head")) != INDEX_NONE)
+	{
+		if (bOn)
+		{
+			HideBoneByName(TEXT("head"), EPhysBodyOp::PBO_None);
+		}
+		else
+		{
+			UnHideBoneByName(TEXT("head"));
+		}
 	}
 }
 

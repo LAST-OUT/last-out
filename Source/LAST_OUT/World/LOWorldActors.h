@@ -44,6 +44,11 @@ public:
 	virtual FText GetInteractPrompt(const ALOCharacter* User) const override { return FText::GetEmpty(); }
 	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override { return false; }
 	virtual void OnInteractCompleted(ALOCharacter* User) override {}
+	/** Header of the interaction prompt: the object's name. Defaults to the floating sign. */
+	virtual FText GetInteractTitle() const;
+	/** Goods inside that a player moves item by item on the Loot page (a looted shelf, a dropped bag). Null: none. */
+	virtual FLOInventoryData* GetLootContents() { return nullptr; }
+	const FLOInventoryData* GetLootContents() const { return const_cast<ALOInteractableActor*>(this)->GetLootContents(); }
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<UStaticMeshComponent> Mesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<UTextRenderComponent> Sign;
@@ -76,7 +81,9 @@ public:
 	virtual void BeginPlay() override;
 
 	virtual FText GetInteractPrompt(const ALOCharacter* User) const override;
+	virtual FText GetInteractTitle() const override;
 	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override;
+	virtual FLOInventoryData* GetLootContents() override { return &Contents; }
 	virtual float GetInteractSeconds() const override;
 	virtual float GetInteractSecondsFor(const ALOCharacter* User) const override;
 	virtual void OnInteractStarted(ALOCharacter* User) override;
@@ -84,8 +91,13 @@ public:
 	virtual void OnInteractCompleted(ALOCharacter* User) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") FName ObjectiveId;
+	/** A major target (the data center, the bunker vault): its alarm is heard by the whole server. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") bool bServerAlarm = false;
 	/** Candelas. Lower it indoors. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") float StatusBrightness = 12.f;
+	/** One of the many building fill spots (Tools/lo_loot_spots.py): sent only to players nearby and no status light, so
+	 *  thousands of them cost little. Landmark spots stay always relevant (the tests and alerts find them from afar). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") bool bNearbyOnly = false;
 	/** Key item used up to open this (green Storeroom Key, purple Strongroom Key, gold Vault Key). None = no key. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") FName RequiredKey;
 	/** A safe: refuses unless the raider carries a Yard Drill (not used up). */
@@ -94,12 +106,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<ALOVaultDoor> LockedBy;
 	/** For a vault door this means open. */
 	UPROPERTY(ReplicatedUsing = OnRep_State, BlueprintReadOnly, Category = "Last Out") bool bDepleted = false;
+	/** What the last raid turned up and nobody has taken yet; emptied on restock. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") FLOInventoryData Contents;
+	/** Opening it again after the raid: only a look through what is left. */
+	bool IsSearch() const;
 	UPROPERTY(ReplicatedUsing = OnRep_State, BlueprintReadOnly, Category = "Last Out") TObjectPtr<ALOCharacter> ActiveRaider;
+	/** A restock left it picked clean (the row's PickedOverChance); it rolls again at the next one. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") bool bPickedOver = false;
 
 protected:
 	UFUNCTION() virtual void OnRep_State();
 	virtual void Restock();
+	/** Server: RestockSeconds, or a random 0.75..1.5 of it when the row asks. */
+	float RestockDelay(float Fallback) const;
 	FTimerHandle RestockTimer;
+	/** Server: when each player (by player id) last raided this spot, for the row's RepeatSeconds. */
+	TMap<int32, double> LastRaidBy;
 };
 
 /**
@@ -178,17 +200,20 @@ public:
 
 	virtual FText GetInteractPrompt(const ALOCharacter* User) const override;
 	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override;
-	virtual float GetInteractSeconds() const override { return 2.f; }
+	virtual float GetInteractSeconds() const override { return 1.f; }
 	virtual void OnInteractCompleted(ALOCharacter* User) override;
+	virtual FLOInventoryData* GetLootContents() override { return &Contents; }
 
-	void SetItems(TArray<FLOItemInstance>&& InItems);
+	/** Adds to what is inside; the grid grows to fit. */
+	void AddItems(TArray<FLOItemInstance>&& InItems);
 	/** Moves the contents out, leaving the container empty, so nothing can be taken twice. */
 	TArray<FLOItemInstance> TakeAll();
+	int32 Num() const { return Contents.Items.Num(); }
 
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") int32 ItemCount = 0;
-
-private:
-	TArray<FLOItemInstance> Items;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") FLOInventoryData Contents;
+	/** Who dropped it on purpose: their own drops merge into it, and they may open it anywhere (replicated so the
+	 *  client's prompt agrees, a Settler in a safe zone included). */
+	UPROPERTY(Replicated) TObjectPtr<APlayerState> Dropper;
 };
 
 UCLASS()

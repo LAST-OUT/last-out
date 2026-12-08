@@ -14,6 +14,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -31,6 +32,15 @@ static FText GetItemName(FName Id)
 {
 	const FLOItemRow* Row = ULOGameSettings::FindItem(Id);
 	return Row ? Row->DisplayName : FText::FromName(Id);
+}
+
+/** The item whose picture stands for a supply line: its gear, the car's papers, or what its recipe makes. */
+static FName UnlockPictureItem(const FLOUnlockRow& Row)
+{
+	if (!Row.ItemId.IsNone()) { return Row.ItemId; }
+	if (!Row.VehicleId.IsNone()) { return FName(*(TEXT("Papers") + Row.VehicleId.ToString())); }
+	const FLORecipe* Recipe = Row.RecipeId.IsNone() ? nullptr : ULOGameSettings::FindRecipe(Row.RecipeId);
+	return Recipe ? Recipe->OutputId : NAME_None;
 }
 
 /** What a piece of gear does, in a few lines. */
@@ -170,6 +180,11 @@ void SLOMenu::BuildInventory(TSharedRef<SVerticalBox> Root)
 			const bool bRotate = !Item->bRotated;
 			Info->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(LOCTEXT("Rotate", "Rotate"), [this, Id, Pos, bRotate]() { Controller->ServerMoveItem(Id, Pos, bRotate); bSelectedRotated = bRotate; })];
 		}
+		if (!Item->bEquipped && !Item->bFactionIssue)
+		{
+			// Into a bag at your feet; anyone can take it from there, and secured goods turn contested.
+			Info->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(LOCTEXT("Drop", "Drop"), [this, Id]() { Controller->ServerDropItem(Id); Selected.Invalidate(); })];
+		}
 	}
 	Info->AddSlot().AutoHeight().Padding(0, 14, 0, 0)[MakeButton(LOCTEXT("Close", "Close"), [this]() { Controller->SetPage(ELOMenuPage::None); })];
 }
@@ -269,15 +284,33 @@ void SLOMenu::BuildUnlocks(TSharedRef<SVerticalBox> Root)
 		FString Why;
 		const bool bCan = LOSettlement::CanResearch(Id, PS->Unlocks, PS->Currency, PS->HomeTier, PS->CompletedExtractions, Why);
 		const FLinearColor Base = ULOGameSettings::GetTierColor(Item ? Item->Tier : FMath::Max(1, Row.District));
+		const FName Shown = UnlockPictureItem(Row);
+		const FSlateBrush* Picture = LOStyle::ItemPicture(Shown);
 		Put(CardAt(Row), FVector2D(CardW, CardH),
 			SNew(SBorder).BorderImage(White()).Padding(2.f).BorderBackgroundColor(Id == SelectedUnlock ? FLinearColor::White : bOpen ? Amber : FLinearColor(0.1f, 0.11f, 0.12f))
 			[
-				SNew(SButton).IsFocusable(false).ButtonStyle(&GetMenuButtonStyle()).ContentPadding(FMargin(9.f, 6.f)).ButtonColorAndOpacity(bOpen ? Base : bCan ? Base * 0.6f : FLinearColor(0.022f, 0.024f, 0.027f))
+				SNew(SButton).IsFocusable(false).ButtonStyle(&GetMenuButtonStyle()).ContentPadding(FMargin(9.f, 6.f, 4.f, 6.f)).ButtonColorAndOpacity(bOpen ? Base : bCan ? Base * 0.6f : FLinearColor(0.022f, 0.024f, 0.027f))
 				.OnClicked_Lambda([this, Id]() { SelectedUnlock = Id; Rebuild(); return FReply::Handled(); })
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().FillHeight(1.f)[MakeMenuText(Row.DisplayName, 12, bOpen || bCan ? FLinearColor::White : FLinearColor(0.42f, 0.43f, 0.45f))]
-					+ SVerticalBox::Slot().AutoHeight()[MakeMenuText(bOpen ? LOCTEXT("CardOpen", "UNLOCKED") : FText::Format(LOCTEXT("CardCost", "{0} scrip"), FText::AsNumber(Row.Cost)), 10, bOpen ? Amber : bCan ? FLinearColor(0.75f, 1.f, 0.7f) : FLinearColor(0.5f, 0.26f, 0.2f))]
+					SNew(SOverlay)
+					// The item's picture (its icon if it has none) sits at the right, under the text; locked lines show it dimmed.
+					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Center)
+					[
+						SNew(SBox).WidthOverride(58.f).HeightOverride(58.f)
+						[
+							SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
+							[
+								SNew(SImage).Image(Picture ? Picture : LOStyle::Icon(LOStyle::ItemIcon(Shown)))
+								.ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, bOpen || bCan ? (Picture ? 1.f : 0.8f) : 0.4f))
+							]
+						]
+					]
+					+ SOverlay::Slot()
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().FillHeight(1.f)[MakeMenuText(Row.DisplayName, 12, bOpen || bCan ? FLinearColor::White : FLinearColor(0.42f, 0.43f, 0.45f))]
+						+ SVerticalBox::Slot().AutoHeight()[MakeMenuText(bOpen ? LOCTEXT("CardOpen", "UNLOCKED") : FText::Format(LOCTEXT("CardCost", "{0} scrip"), FText::AsNumber(Row.Cost)), 10, bOpen ? Amber : bCan ? FLinearColor(0.75f, 1.f, 0.7f) : FLinearColor(0.5f, 0.26f, 0.2f))]
+					]
 				]
 			]);
 	}
@@ -291,7 +324,7 @@ void SLOMenu::BuildUnlocks(TSharedRef<SVerticalBox> Root)
 		FString Text = Item ? Describe(*Item) : FString();
 		if (const FLOVehicleRow* Car = Row->VehicleId.IsNone() ? nullptr : ULOGameSettings::FindVehicle(Row->VehicleId))
 		{
-			Text = FString::Printf(TEXT("%d km/h\nHull %d\n%d seats\nTrunk %d x %d\n%s scrip at a motor pool"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y, *FText::AsNumber(Car->Price).ToString());
+			Text = FString::Printf(TEXT("%d km/h\nHull %d\n%d seats\nTrunk %d x %d, %d %s\n%s scrip at a motor pool"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y, Car->CargoCases, Car->CargoCases == 1 ? TEXT("case") : TEXT("cases"),*FText::AsNumber(Car->Price).ToString());
 		}
 		if (const FLORecipe* Recipe = Row->RecipeId.IsNone() ? nullptr : ULOGameSettings::FindRecipe(Row->RecipeId))
 		{
@@ -300,6 +333,13 @@ void SLOMenu::BuildUnlocks(TSharedRef<SVerticalBox> Root)
 			{
 				Text += FString::Printf(TEXT("\n  %s x%d"), *GetItemName(Input.ItemId).ToString(), Input.MinQuantity);
 			}
+		}
+		if (const FSlateBrush* Picture = LOStyle::ItemPicture(UnlockPictureItem(*Row)))
+		{
+			Right->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 8)
+			[
+				SNew(SBox).WidthOverride(150.f).HeightOverride(150.f)[SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SNew(SImage).Image(Picture)]]
+			];
 		}
 		Right->AddSlot().AutoHeight().Padding(0, 0, 0, 10)[SNew(SBorder).BorderImage(White()).BorderBackgroundColor(ULOGameSettings::GetTierColor(Item ? Item->Tier : FMath::Max(1, Row->District))).Padding(10.f)[MakeMenuText(FText::FromString(Text), 11)]];
 		if (!PS->Unlocks.Contains(Id))
@@ -445,7 +485,7 @@ void SLOMenu::BuildOutfitter(TSharedRef<SVerticalBox> Root)
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()[LOStyle::HeadingText(Row.DisplayName, 22, LOStyle::Text)]
-						+ SVerticalBox::Slot().AutoHeight()[LOStyle::Label(FText::FromString(FString::Printf(TEXT("%d km/h   //   hull %d   //   %d seats   //   trunk %d x %d"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y)), 11, LOStyle::Dim)]
+						+ SVerticalBox::Slot().AutoHeight()[LOStyle::Label(FText::FromString(FString::Printf(TEXT("%d km/h   //   hull %d   //   %d seats   //   trunk %d x %d, %d %s"), FMath::RoundToInt(Car->MaxSpeed * 0.036f), FMath::RoundToInt(Car->Health), Car->Seats, Car->TrunkSize.X, Car->TrunkSize.Y, Car->CargoCases, Car->CargoCases == 1 ? TEXT("case") : TEXT("cases"))), 11, LOStyle::Dim)]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[LOStyle::HeadingText(bOwned ? LOCTEXT("CarOwned", "In your garage") : bOpen ? FText::Format(LOCTEXT("CarPrice", "${0} at a motor pool"), FText::AsNumber(Car->Price)) : LOCTEXT("CarLocked", "Locked - Logistics"), 16, bOwned ? LOStyle::Money : bOpen ? LOStyle::Accent : LOStyle::Dim)],
 					FLinearColor(-1, -1, -1), 12.f)

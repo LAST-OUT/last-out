@@ -58,14 +58,26 @@ class LAST_OUT_API ALOExitLine : public AActor
 
 public:
 	ALOExitLine();
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<UBoxComponent> Box;
+	/** Shown on the map and compass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") FText ExitName;
+	/** One of the map's random exits: each server opens 1 or 2 of them when it starts, for its whole life. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") bool bRandom = false;
+	/** Actors carrying this tag are the exit's gantry and signs: hidden while the exit is shut. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") FName ArtTag;
+	UPROPERTY(ReplicatedUsing = OnRep_Open, BlueprintReadOnly, Category = "Last Out") bool bOpen = true;
 
-	/** On or right beside an exit line: travel works from here as from a travel terminal. */
+	/** On or right beside an open exit line: travel works from here as from a travel terminal. */
 	static bool IsNear(const UWorld* World, const FVector& Location);
 
 private:
+	UFUNCTION() void OnRep_Open();
+	/** Server: picks this server's random exits once, for every line in the world. */
+	static void ChooseRandomExits(UWorld* World);
 	/** Server: who was inside last check, so a Settler gets the map once per crossing. */
 	TSet<TWeakObjectPtr<ALOCharacter>> Inside;
 	float Wait = 0.f;

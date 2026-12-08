@@ -32,3 +32,20 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   yard sheds and crates, and a four-room bunker whose doorways wait for green, purple and gold key doors.
 - 2026-12-05: island POI loot by the key ladder (Tools/lo_isle_loot.py): key doors on the bunker rooms, the
   data center (purple) and a new BLUEFOR gold vault; checkpoint, helipad, police, clinic and yard loot spots.
+- 2026-12-05: shared loot pools (Tools/lo_loot_pools.py): spots of a kind drop the same gear by access tier,
+  value-neutral, loot tier checks still 0.
+- 2026-12-05: shelves, counters and containers to loot in every walk-in island building (Tools/lo_loot_spots.py,
+  2075 spots, sent only to nearby players); loot prompts show the spot's name over the action.
+- 2026-12-06: island dressing: North Woods forest, Boat Exfil deck and boat, Convoy Exfil trucks
+  (Tools/lo_isle_dress.py); Command Key outpost booths, searchlights, nests and alarm beacons clear of
+  the guard beats (lo_isle_outpost.py); Bravo Town street with six shops (lo_isle_town.py); 808 solid
+  furniture pieces in island rooms (lo_isle_rooms.py).
+- 2026-12-06: anti-farm loot data on 31 spots (random picks, restock times and picked-clean restocks,
+  less for repeat raids); guard drop rows GuardOutpost and GuardVault; shop prices checked against loot values.
+- 2026-12-06: shoulder aim and sights, crouch, no fire while sprinting or airborne; 12 guards at the
+  Command Key outpost and bunker; building alarms (server-wide for vaults and the data center); trunk
+  cargo case limits. Multiplayer 579/579 + Sentry 18/18, downtown 51/51, unit 21/21.
+- 2026-12-07: outpost loot: six crates and gun racks behind the Command Key sandbag nests, past the
+  guard beats (lo_isle_loot.add_outpost_loot).
+- 2026-12-07: island flats: the sofa faces the TV on every ground floor (118), and 38 get a kitchen
+  on a free wall; most small houses have no wall free (stairs, door lane, loot spots).
