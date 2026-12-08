@@ -47,3 +47,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   cargo case limits. Multiplayer 579/579 + Sentry 18/18, downtown 51/51, unit 21/21.
 - 2026-12-07: outpost loot: six crates and gun racks behind the Command Key sandbag nests, past the
   guard beats (lo_isle_loot.add_outpost_loot).
+- 2026-12-07: island flats: the sofa faces the TV on every ground floor (118), and 38 get a kitchen
+  on a free wall; most small houses have no wall free (stairs, door lane, loot spots).
