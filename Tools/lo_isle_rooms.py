@@ -5,7 +5,7 @@ of pieces stay cheap. Loot spots stand along the side and back walls; furniture 
 ROOM_PAD from every wall, off the stairs and out of the door lane, so the spots stay clear to use.
 
     office      lobby sofa and planters on the ground floor (the store front keeps its shelves); desks above
-    flat        sofa, TV and kitchen on the ground floor; beds and a sofa above
+    flat        TV facing a sofa and a kitchen against a wall on the ground floor; beds and a sofa above
     ruin        rubble, dead lamps and a crate; the open top storey stays empty
     shack       a bed and a crate
     barracks    a row of bunks along the front wall, each with a footlocker
@@ -23,13 +23,13 @@ from lo_materials import EAL, log
 import lo_islands as isl
 import lo_isle_kit as kit
 
-TAG = "LO_IsleRooms2"
+TAG = "LO_IsleRooms4"
 F = "Islands/Rooms"
 ROOT = "/Game/LastOut/Meshes/"
 ROOM_PAD = 260                 # from the inside of each wall: loot spots and their use space live there
 STAIR_X = 2 * kit.LANE + 60    # same stair box as lo_loot_spots
 STAIR_Y1 = 200 + kit.RUN + 120
-DOOR_LANE = 380                # half-width of the walk-in lane from the front door
+DOOR_LANE = 220                # half-width of the walk-in lane from the front door (4.4 m clear)
 GAP = 110                      # between two pieces
 
 
@@ -106,6 +106,40 @@ def pack(name, items, meshes, rng):
     return out
 
 
+def clear_of(used, x, y, hx, hy, pad=160):
+    """True if no interactable (building space) is within pad of the box at (x, y)."""
+    return all(abs(ux - x) > hx + pad or abs(uy - y) > hy + pad for ux, uy in used)
+
+
+def flat_ground(name, used):
+    """Living room: TV on the -Y side facing a sofa 2.6 m away, and a kitchen with its back to a wall.
+
+    Both face +X in mesh space (the sofa's back and the TV's screen are on -X/+X). The kitchen is 66 deep and runs
+    -151..+223 on its own Y (fridge at +Y); it tries the +Y wall, the back wall, then the -Y wall."""
+    w, d = kit.size(name)
+    x0, x1, y0, y1 = -w / 2 + kit.T, w / 2 - kit.T, -d / 2 + kit.T, d / 2 - kit.T
+    out = []
+    mx = (x0 + STAIR_X + 80 + x1 - 150) / 2
+    ty, sy = y0 + 250, y0 + 510
+    if not blocked(name, mx, sy, 107, 45) and clear_of(used, mx, ty, 90, 22) and clear_of(used, mx, sy, 107, 45):
+        out += [("SM_LO_TVUnit", mx, ty, 90), ("SM_LO_Sofa", mx, sy, -90)]
+    walls = (
+        (x0 + 171, y1 - 38, -90, 187, 33),   # +Y wall, front faces -Y, fridge towards the door wall
+        (x0 + 38, y1 - 243, 0, 33, 187),     # back wall, front faces +X, fridge in the +Y corner
+        (x1 - 243, y0 + 38, 90, 187, 33),    # -Y wall, front faces +Y, fridge towards the stairs
+    )
+    for kx, ky, kyaw, hx, hy in walls:
+        cx = kx + (36 if kyaw == -90 else -36 if kyaw == 90 else 0)  # centre of the footprint, not the mesh origin
+        cy = ky + (36 if kyaw == 0 else 0)
+        if blocked(name, cx, cy, hx, hy) or not clear_of(used, cx, cy, hx, hy):
+            continue
+        if any(abs(cx - ox) < hx + 160 and abs(cy - oy) < hy + 160 for _, ox, oy, _ in out):
+            continue
+        out.append(("SM_LO_Kitchen", kx, ky, kyaw))
+        break
+    return out
+
+
 def barracks(name):
     """Bunks along the inside of the front wall, heads to the wall, each with a footlocker; aisles at the doors."""
     w, d = kit.size(name)
@@ -145,6 +179,7 @@ def add_rooms(b):
     meshes = {}
     items = {}
     count, rooms = 0, 0
+    spots = [a.get_actor_location() for a in everything if isinstance(a, (unreal.LOInteractableActor, unreal.LODoor))]
     for a in everything:
         if not isinstance(a, unreal.StaticMeshActor):
             continue
@@ -162,6 +197,13 @@ def add_rooms(b):
             per_floor = [warehouse(name, rng)]
         else:
             for f in range(floors):
+                if kind == "flat" and f == 0:
+                    used = []  # loot spots and doors on this floor, in building space
+                    for u in spots:
+                        if abs(u.z - p.z - kit.floor_z(0)) < 200 and abs(u.x - p.x) < 1500 and abs(u.y - p.y) < 1500:
+                            used.append(isl.turn(u.x - p.x, u.y - p.y, -byaw))
+                    per_floor.append(flat_ground(name, used))
+                    continue
                 want = plan(kind, f, floors, rng)
                 for m in want:
                     if m not in meshes:
