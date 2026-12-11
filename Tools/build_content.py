@@ -312,6 +312,7 @@ class MapBuilder:
         c.set_intensity(intensity / 200.0)  # callers pass relative brightness
         c.set_attenuation_radius(radius)
         c.set_cast_shadows(shadows)
+        return a
 
     def prop(self, name, x, y, z=0.0, yaw=0.0, folder="Props", scale=1.0, pitch=0.0, roll=0.0, paint=None, world=None, solid=True):
         """A modelled prop, standing on z. paint swaps its first material, world swaps all of them for a world-fixed one."""

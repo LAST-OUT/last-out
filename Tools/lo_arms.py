@@ -4,8 +4,11 @@ Weapon models: grip at the origin, barrel along +Y, up is +Z (same as the templa
 """
 import math
 
+import unreal
+
 import lo_gear
 import lo_real
+from lo_materials import log
 from lo_model import Model, wanted
 
 
@@ -187,6 +190,45 @@ def meshes(mats):
                 m.save_real(mesh, mats, False) if isinstance(m, lo_real.Real) else m.save(mesh, mats, False, 35)
 
 
+# Where the eye sits when aiming down the sights, in mesh space (barrel along +Y): (y, z) with iron sights, then
+# (y, z) once mark 2 adds its red dot or scope. y is a few cm behind the rear sight; z is the sight line.
+# None means: measure it from the mesh (the template-based pistol and rifle).
+SIGHTS = {
+    "Latch": (None, (-6, 13.8)), "Wasp": ((-8, 9.4), (0, 10.8)), "Dockhammer": ((-6, 9.0), (-6, 9.0)),
+    "Corvid": (None, None), "Ridgeline": ((-12, 14.0), (-12, 14.0)), "Breakwater": ((-4, 15.5), (8, 14.4)),
+    "Warden": ((-6, 9.2), (5, 9.6)), "Hornet": ((-4, 11.8), (1, 13.8)), "Bullhorn": ((-6, 9.6), (3, 11.0)),
+    "Longhand": ((-6, 13.4), (-6, 13.4)), "Rampart": ((-4, 12.0), (3, 14.0)),
+}
+
+
+def sights():
+    """A "Sight" socket on every gun, X along the barrel, Z up. The character puts the camera there in sights view."""
+    done = []
+    for name, (iron, optic) in SIGHTS.items():
+        for mark in (1, 2, 3):
+            path = "/Game/LastOut/Meshes/SM_LO_{}{}".format(name, mark)
+            mesh = unreal.EditorAssetLibrary.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+            if not mesh:
+                continue
+            at = optic if mark > 1 and optic else iron
+            if at is None:  # template gun: the sight line is near the top of the receiver, behind its middle
+                bb = mesh.get_bounding_box()
+                at = (bb.min.y + (bb.max.y - bb.min.y) * 0.3, bb.max.z - 1.0)
+            old = mesh.find_socket("Sight")  # the socket list itself is protected from Python
+            while old:
+                mesh.remove_socket(old)
+                old = mesh.find_socket("Sight")
+            mesh.modify()
+            s = unreal.StaticMeshSocket(mesh)  # outer = the mesh, or the socket is dropped on save
+            s.set_editor_property("socket_name", "Sight")
+            s.set_editor_property("relative_location", unreal.Vector(0, at[0], at[1]))
+            s.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=90))  # X along the barrel (+Y)
+            mesh.add_socket(s)
+            unreal.EditorAssetLibrary.save_loaded_asset(mesh, False)
+            done.append("{}{} {:.0f},{:.1f}".format(name, mark, at[0], at[1]))
+    log("gun sights: {} ({})".format(len(done), "; ".join(done)))
+
+
 def armor(mats, f):
     """Four vests and three helmets, cut from the same body as the older clothing."""
     y, rx, ry, top, front, back, chest = f["y"], f["rx"], f["ry"], f["top"], f["front"], f["back"], f["chest"]
@@ -260,6 +302,12 @@ PACK_GUNS = {
     "Wasp1": _PACK + "SMG11/SM_SMG11_Nostock_Y", "Wasp2": _PACK + "SMG11/SM_SMG11_Y", "Wasp3": _PACK + "KA74U/SM_KA74U_Y",
     "Corvid1": _PACK + "Ka47/SM_KA47", "Corvid2": _PACK + "AR4/SM_AR4", "Corvid3": _PACK + "KA_Val/SM_KA_Val_Y",
 }
+# Eye point for sights on the pack meshes, which are kept out of git and carry no Sight socket: (along the barrel, up),
+# a few cm behind the rear sight at the sight line, measured from each mesh's top profile (2026-12-11).
+PACK_SIGHTS = {
+    "Wasp1": (-11, 12.3), "Wasp2": (-3, 12.6), "Wasp3": (8, 14.0),
+    "Corvid1": (16, 13.8), "Corvid2": (-3, 17.8), "Corvid3": (24, 13.0),
+}
 
 
 def items():
@@ -306,7 +354,9 @@ def items():
         for i, (tier, value, damage, interval, magazine, reach, reload, spread) in enumerate(marks):
             gun_id = "{}{}".format(gid, i + 1)
             worn = PACK_GUNS.get(gun_id, "SM_LO_" + gun_id)
-            rows.append(gear_item(gun_id, name + MARKS[i], w, h, value, tier, Mark=i + 1, Slot=slot, WornMesh=worn, AmmoId=ammo,
+            sight = PACK_SIGHTS.get(gun_id)
+            more = {"SightOffset": {"X": 0, "Y": sight[0], "Z": sight[1]}} if sight else {}
+            rows.append(gear_item(gun_id, name + MARKS[i], w, h, value, tier, Mark=i + 1, Slot=slot, WornMesh=worn, AmmoId=ammo, **more,
                                   IconName=GUN_ICONS.get(gid, "Pistol" if slot == "Sidearm" else "Rifle"),
                                   Damage=damage, Interval=interval, Pellets=pellets, Spread=spread, Range=reach, Magazine=magazine, ReloadSeconds=reload))
     # Five vests, common to legendary (round 36). The common Padded Vest wears the Canvas Rig's model for now.

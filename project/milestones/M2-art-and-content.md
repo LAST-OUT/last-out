@@ -49,3 +49,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   guard beats (lo_isle_loot.add_outpost_loot).
 - 2026-12-07: island flats: the sofa faces the TV on every ground floor (118), and 38 get a kitchen
   on a free wall; most small houses have no wall free (stairs, door lane, loot spots).
+- 2026-12-11: a "Sight" socket on all 33 SM_LO guns and measured sight offsets for the 6 pack guns
+  (lo_arms.sights, PACK_SIGHTS); outpost beacons tagged AlarmBeacon so the alarm bells flash them.

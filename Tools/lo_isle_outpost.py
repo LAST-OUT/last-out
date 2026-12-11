@@ -17,7 +17,7 @@ from lo_materials import log
 import lo_islands as isl
 from lo_isle_dress import Blocked
 
-TAG = "LO_IsleOutpost1"
+TAG = "LO_IsleOutpost2"
 F = "Islands/Outpost"
 
 # Command Key, from lo_islands.add_fortress
@@ -77,7 +77,8 @@ def beacon(b, x, y, z, f):
     """Alarm beacon: an amber dome on a short stem with a faint glow."""
     b.box(x, y, z + 15, 14, 14, 30, "Steel", f, shape="Cylinder", solid=False)
     b.box(x, y, z + 45, 40, 40, 40, "GlowEmber", f, shape="Sphere", solid=False)
-    b.point(x, y, z + 60, (1.0, 0.45, 0.15), 600, 500, f)
+    light = b.point(x, y, z + 60, (1.0, 0.45, 0.15), 600, 500, f)
+    light.tags = ["AlarmBeacon"]  # GAME_SYSTEMS' ALOAlarmBell strobes tagged lights red while it rings
 
 
 def gates(b, blocked):
