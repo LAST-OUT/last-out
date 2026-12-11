@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-11 (LOOT_Valubles): a back-room safe in each Bravo Town shop
+
+- Owner OK'd robbing the safe-zone shops. `lo_loot_pools.TOWN_SAFES`: six rows TownSafeGun/Pawn/Clinic/Hardware/
+  Clothes/Food, cash in each plus the shop's trade; average raid Pawn $570, Gun $545, Hardware $299, Clothes $254,
+  Clinic $228, Food $140. Pools and anti-farm apply.
+- `lo_isle_loot.add_town_safes` (tag LO_IsleTownSafes1): against each shop's back wall, 544 cm from the counter,
+  clear of the stairs and shelves, facing the door. A raid rings the shop's local alarm (existing supply-target bell).
+- Tests: build_content -LORebuildData clean (DT_Objectives 44 rows), downtown 51/51, unit 11/11, tier check 0.
+
 ## 2026-12-07 (LOOT_Valubles): outpost loot behind the Command Key guards
 
 - `lo_isle_loot.add_outpost_loot` (tag LO_IsleOutpostLoot1): 6 spots, one behind each of six sandbag nests

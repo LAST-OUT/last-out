@@ -81,6 +81,35 @@ def guard_rows(loot):
     return [{"Name": n, "DisplayName": d, "RaidSeconds": 2.5, "RestockSeconds": 600.0,
              "Loot": [loot(i, lo, hi, c) for i, lo, hi, c in items]} for n, (d, items) in GUARDS.items()]
 
+
+# Bravo Town back-room safes (BOSS's job from the owner's list, 2026-12-11): one per shop, valuables scaled to the
+# store. Gun store and pawn shop richest, food store poorest. Cash in every one; the rest follows the shop's trade.
+TOWN_SAFES = {
+    "TownSafeGun": ("Gun Store Safe", 2, ("military", "vault"),
+                    [("CashBrick", 1, 2, 0.6), ("CashDuffel", 1, 1, 0.3), ("AmmoCrate", 1, 1, 0.25), ("WeaponCase", 1, 1, 0.12),
+                     ("Corvid1", 1, 1, 0.1), ("KeyBlue", 1, 1, 0.06)]),
+    "TownSafePawn": ("Pawn Shop Safe", 2, ("vault",),
+                     [("CashBrick", 1, 2, 0.6), ("Jewellery", 1, 2, 0.5), ("Wristwatch", 1, 1, 0.3), ("CashDuffel", 1, 1, 0.25),
+                      ("GoldBar", 1, 1, 0.1), ("CutGems", 1, 1, 0.05)]),
+    "TownSafeClinic": ("Clinic Safe", 1, ("medical", "supplies"),
+                       [("CashBrick", 1, 1, 0.5), ("MedKit", 1, 3, 0.6), ("MedicalCargo", 1, 1, 0.2), ("Jewellery", 1, 1, 0.1)]),
+    "TownSafeHardware": ("Hardware Safe", 1, ("tech", "scrap"),
+                         [("CashBrick", 1, 1, 0.5), ("Wire", 1, 3, 0.5), ("PowerCell", 1, 1, 0.25), ("SparesCrate", 1, 1, 0.1),
+                          ("Decoder", 1, 1, 0.08)]),
+    "TownSafeClothes": ("Outfitters Safe", 1, ("supplies",),
+                        [("CashBrick", 1, 1, 0.5), ("Perfume", 1, 2, 0.3), ("Jewellery", 1, 1, 0.25), ("TradeGoods", 1, 1, 0.2)]),
+    "TownSafeFood": ("General Store Safe", 0, ("supplies",),
+                     [("CashBrick", 1, 1, 0.45), ("Rations", 1, 3, 0.6), ("LiquorCrate", 1, 1, 0.06)]),
+}
+TOWN_SAFES_ON = True  # the owner OK'd robbing the safe-zone shops (2026-12-11)
+TOWN_ACCESS = {n: a for n, (_, a, _, _) in TOWN_SAFES.items()}
+SPOT_POOLS.update({n: p for n, (_, _, p, _) in TOWN_SAFES.items()})
+
+
+def town_safe_rows(loot):
+    return [{"Name": n, "DisplayName": d, "RaidSeconds": 12.0, "RestockSeconds": 900.0,
+             "Loot": [loot(i, lo, hi, c) for i, lo, hi, c in items]} for n, (d, _, _, items) in TOWN_SAFES.items()]
+
 # Weight by (item tier - spot access): the same curve as lo_loot.ROLL, plus a floor for things well below the spot.
 # Nothing more than one tier above the spot.
 WEIGHT = {-4: 0.15, -3: 0.15, -2: 0.25, -1: 0.45, 0: 0.35, 1: 0.1}
@@ -109,7 +138,7 @@ def values():
 
 def weights(spot):
     """The raw pool for one spot: {item: (min, max, weight)}."""
-    access = ACCESS.get(spot, GUARD_ACCESS.get(spot, 1))
+    access = ACCESS.get(spot, GUARD_ACCESS.get(spot, TOWN_ACCESS.get(spot, 1)))
     out = {}
     for pool in SPOT_POOLS.get(spot, ()):
         for item, tier, low, high in POOLS[pool]:
@@ -150,7 +179,7 @@ def apply(rows, loot):
     """Moves up to SHARE of each pooled spot's random value into its shared pool. Guaranteed (chance 1) entries stay;
     other chances drop by SHARE but never below the bottom of their band. The pool gets exactly the value freed."""
     names = {r["Name"] for r in rows}
-    rows += [r for r in guard_rows(loot) if r["Name"] not in names]
+    rows += [r for r in guard_rows(loot) + (town_safe_rows(loot) if TOWN_SAFES_ON else []) if r["Name"] not in names]
     for row in rows:
         if row["Name"] not in SPOT_POOLS:
             continue
