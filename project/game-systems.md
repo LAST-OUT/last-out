@@ -71,3 +71,4 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
 - 2026-12-11: background people can be shot (60 hp; safe ground and Settlers as for players). A kill adds Heat
   (1.5 bystander, 1.0 security), drops the "Npc<Kind>" loot bag, the body lies 60 s, back on the route after
   5 min. NPCs replicate dormant and always relevant. NpcKill 14/14; Raider, Bluefor, Sentry, Swim, Walker, Heist green.
+- 2026-12-11: screenshot runs (-LOShots=) without a PlayerKey use the shot_preview profile, never Guest1.

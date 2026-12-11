@@ -152,7 +152,9 @@ FString ALOGameMode::InitNewPlayer(APlayerController* NewPlayer, const FUniqueNe
 	FString Key = ResolvePlayerKey(Options);
 	if (Key.IsEmpty())
 	{
-		Key = FString::Printf(TEXT("Guest%d"), ++GuestCount);
+		// Screenshot runs (-LOShots=...) play on a profile of their own, so what the tour hands out never reaches the
+		// Guest1 profile a local play test uses.
+		Key = FCString::Strifind(FCommandLine::Get(), TEXT("-LOShots=")) ? FString(TEXT("shot_preview")) : FString::Printf(TEXT("Guest%d"), ++GuestCount);
 	}
 	FLOProfile Profile;
 	ULOProfileSubsystem* Profiles = GetGameInstance()->GetSubsystem<ULOProfileSubsystem>();
