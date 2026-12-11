@@ -12,7 +12,9 @@ param(
     # Checks travel between every map with a scripted client instead of opening game windows.
     [switch]$Test,
     # Old setup: four fixed servers, no State service.
-    [switch]$Classic
+    [switch]$Classic,
+    # TEST-ONLY: turns on the play-test console commands (Give, GiveMoney, TP, ListItems) in servers and windows.
+    [switch]$Hooks
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -29,7 +31,7 @@ try {
                 @(7778, "-LOFreshInstance=127.0.0.1:7777 $home1", 'L_RavensGate_Slice'),
                 @(7781, '-LOWorld=Cinder -LOTravelBlackPerch=127.0.0.1:7779 -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778', 'L_Outskirts'),
                 @(7779, '-LOWorld=Cinder -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778 -LOTravelOutskirts=127.0.0.1:7781', 'L_BlackPerch'))) {
-            $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/$($s[2]) -server -port=$($s[0]) -LOSelf=127.0.0.1:$($s[0]) -LOShiftSeconds=$($ShiftMinutes * 60) $($s[1]) $(if ($Test) { '-LOTestHooks' }) -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\LocalServer$($s[0]).log`"" -PassThru -WindowStyle Hidden
+            $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/$($s[2]) -server -port=$($s[0]) -LOSelf=127.0.0.1:$($s[0]) -LOShiftSeconds=$($ShiftMinutes * 60) $($s[1]) $(if ($Test -or $Hooks) { '-LOTestHooks' }) -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\LocalServer$($s[0]).log`"" -PassThru -WindowStyle Hidden
         }
         'Waiting for servers...'
         $end = (Get-Date).AddSeconds(180)
@@ -40,7 +42,7 @@ try {
         $first = '127.0.0.1:7779'
     }
     else {
-        $spawn = "-LOShiftSeconds=$($ShiftMinutes * 60)$(if ($Test) { ' -LOTestHooks' })"
+        $spawn = "-LOShiftSeconds=$($ShiftMinutes * 60)$(if ($Test -or $Hooks) { ' -LOTestHooks' })"
         # A fresh key each run: only the copies this State starts can reach its saves.
         $stateKey = [guid]::NewGuid().ToString('N')
         $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/L_FrontEnd -server -port=7690 -LOStateService -LOStateKey=$stateKey -LOStateName=Cinder -LOStatePort=7700 -LOFirstPort=7800 `"-LOSpawnArgs=$spawn`" -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\State_Cinder.log`"" -PassThru -WindowStyle Hidden
@@ -69,7 +71,7 @@ try {
     }
     for ($i = 1; $i -le $Players; $i++) {
         $x = 40 + (($i - 1) % 2) * 980
-        $clients += Start-Process (Join-Path $bin 'UnrealEditor.exe') -ArgumentList "`"$project`" /Game/LastOut/Maps/L_FrontEnd -game -LOPlayer=local_player$i $join -windowed -ResX=960 -ResY=540 -WinX=$x -WinY=80 -abslog=`"$root\Saved\Logs\LocalClient$i.log`"" -PassThru
+        $clients += Start-Process (Join-Path $bin 'UnrealEditor.exe') -ArgumentList "`"$project`" /Game/LastOut/Maps/L_FrontEnd -game -LOPlayer=local_player$i $join $(if ($Hooks) { '-LOTestHooks' }) -windowed -ResX=960 -ResY=540 -WinX=$x -WinY=80 -abslog=`"$root\Saved\Logs\LocalClient$i.log`"" -PassThru
     }
     "Playing with $Players windows. Close them to finish."
     $clients | Wait-Process
