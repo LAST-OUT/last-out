@@ -53,3 +53,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   on a free wall; most small houses have no wall free (stairs, door lane, loot spots).
 - 2026-12-11: a "Sight" socket on all 33 SM_LO guns and measured sight offsets for the 6 pack guns
   (lo_arms.sights, PACK_SIGHTS); outpost beacons tagged AlarmBeacon so the alarm bells flash them.
+- 2026-12-11: alarm bells strobe the outpost beacons red; down the sights the gun is held up to the eye
+  (sight on the centre dot); item rows carry SightOffset; new IsleLoot test 15/15, Gear 50/50, Sentry 20/20.

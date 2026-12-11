@@ -59,3 +59,9 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
   Multiplayer 579/579 in the other 22, downtown 51/51, unit 21/21.
 - 2026-12-07: Sentry fights the lone road guard standing (3/3 on the solid-furniture map); cargo limit
   moved to LOSettlement::CargoFits with unit test Vehicles.CargoCases. Unit 22/22.
+- 2026-12-11: alarm bells strobe the tagged Command Key beacons red until the last bell stops; new IsleLoot
+  scenario (bunker green key door, outpost crate) 12/12; Sentry 20/20 with the beacon check.
+- 2026-12-11: sights eye falls back to just over a gun without a Sight socket (stock sidearm, the six
+  weapon-pack SMGs and rifles); Gear checks sights with a real Wasp1 in hand, 47/47.
+- 2026-12-11: down the sights the gun is held up to the camera (sight point ahead of the eye, barrel along the
+  view, body hidden for the owner; sidearm 40 cm, long gun 18 cm); item row SightOffset for weapon-pack guns; Gear checks the sight against the rendered view (<0.1 deg), 50/50.

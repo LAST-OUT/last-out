@@ -589,7 +589,7 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 				Parts[Index]->SetSkeletalMesh(Model);
 				Parts[Index]->EmptyOverrideMaterials();
 			}
-			Parts[Index]->SetOwnerNoSee(bOwnerNoSee || (bFirstPerson && Index == HeadPart));
+			Parts[Index]->SetOwnerNoSee(BaseNoSee() || bFirstPerson);
 			Parts[Index]->SetVisibility(bOn && IsVisible());
 		}
 	}
@@ -782,7 +782,7 @@ void ULOBodyComponent::Wear(int32 Slot, FName MeshName, FName Bone, const FLOOut
 		Worn[Slot] = Item;
 	}
 	UStaticMeshComponent* Item = Worn[Slot];
-	Item->SetOwnerNoSee(bOwnerNoSee || (bFirstPerson && IsHeadSlot(Slot)));
+	Item->SetOwnerNoSee(BaseNoSee() || (bFirstPerson && Slot != 4));
 	Item->SetVisibility(IsVisible());
 	if (Slot == 4)
 	{
@@ -802,11 +802,17 @@ void ULOBodyComponent::Wear(int32 Slot, FName MeshName, FName Bone, const FLOOut
 				Grip = FTransform(Socket->RelativeRotation, Socket->RelativeLocation, Socket->RelativeScale);
 			}
 		}
-		if (Item->GetAttachParent() != this || Item->GetAttachSocketName() != Parent)
+		GunParent = Parent;
+		GunGrip = Grip;
+		// Down the sights the gun rides the camera (HoldGunToView); it comes back to this grip after.
+		if (!GunView.IsValid())
 		{
-			Item->AttachToComponent(this, FAttachmentTransformRules::KeepRelativeTransform, Parent);
+			if (Item->GetAttachParent() != this || Item->GetAttachSocketName() != Parent)
+			{
+				Item->AttachToComponent(this, FAttachmentTransformRules::KeepRelativeTransform, Parent);
+			}
+			Item->SetRelativeTransform(Grip);
 		}
-		Item->SetRelativeTransform(Grip);
 	}
 	if (Item->GetStaticMesh() == Model)
 	{
@@ -871,31 +877,57 @@ void ULOBodyComponent::SetFirstPerson(bool bOn)
 	{
 		return;
 	}
+	// Only this machine's copy changes, and this is only called for the locally controlled pawn. The camera sits in
+	// the head and the gun is held up to it, so the body, its parts and everything worn but the gun go out of sight.
+	if (bOn)
+	{
+		bSavedNoSee = bOwnerNoSee;
+	}
+	const bool bBase = bSavedNoSee;
 	bFirstPerson = bOn;
+	SetOwnerNoSee(bBase || bOn);
 	for (int32 Slot = 0; Slot < Worn.Num(); ++Slot)
 	{
-		if (Worn[Slot] && IsHeadSlot(Slot))
+		if (Worn[Slot])
 		{
-			Worn[Slot]->SetOwnerNoSee(bOwnerNoSee || bOn);
+			Worn[Slot]->SetOwnerNoSee(bBase || (bOn && Slot != 4));
 		}
 	}
-	if (Parts.IsValidIndex(HeadPart) && Parts[HeadPart])
+	for (USkeletalMeshComponent* Part : Parts)
 	{
-		Parts[HeadPart]->SetOwnerNoSee(bOwnerNoSee || bOn);
+		if (Part)
+		{
+			Part->SetOwnerNoSee(bBase || bOn);
+		}
 	}
-	// Bodies that carry their own head (the realistic female) hide it by bone. Only this machine's copy changes,
-	// and this is only called for the locally controlled pawn.
-	if (GetBoneIndex(TEXT("head")) != INDEX_NONE)
+	if (Cuffs)
 	{
-		if (bOn)
-		{
-			HideBoneByName(TEXT("head"), EPhysBodyOp::PBO_None);
-		}
-		else
-		{
-			UnHideBoneByName(TEXT("head"));
-		}
+		Cuffs->SetOwnerNoSee(bBase || bOn);
 	}
+}
+
+void ULOBodyComponent::HoldGunToView(USceneComponent* View, const FVector& SightLocal, float Ahead)
+{
+	UStaticMeshComponent* Gun = GetWeaponComponent();
+	if (!Gun || !View)
+	{
+		if (Gun && (GunView.IsValid() || Gun->GetAttachParent() != this))
+		{
+			Gun->AttachToComponent(this, FAttachmentTransformRules::KeepRelativeTransform, GunParent);
+			Gun->SetRelativeTransform(GunGrip);
+		}
+		GunView = nullptr;
+		return;
+	}
+	if (Gun->GetAttachParent() != View)
+	{
+		Gun->AttachToComponent(View, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+	GunView = View;
+	// Gun meshes point the barrel along +Y with +Z up; the view looks along +X.
+	const FQuat Turn = FRotator(0.f, -90.f, 0.f).Quaternion();
+	const FVector Scale = GunGrip.GetScale3D();
+	Gun->SetRelativeTransform(FTransform(Turn, FVector(Ahead, 0.f, 0.f) - Turn.RotateVector(SightLocal * Scale), Scale));
 }
 
 FName ULOBodyComponent::GetWeaponName() const

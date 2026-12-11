@@ -150,6 +150,9 @@ struct FLOItemRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gear") ELOGearSlot Slot = ELOGearSlot::None;
 	/** Mesh in /Game/LastOut/Meshes, or a full path. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gear") FName WornMesh;
+	/** Eye point down the sights, in the worn gun mesh's space (0, along the barrel, up), for a mesh without a "Sight"
+	 *  socket (the weapon-pack guns in Tools/lo_arms.py). Zero: unset, the eye sits just over the gun. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") FVector SightOffset = FVector::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") FName AmmoId;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") float Damage = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") float Interval = 0.25f;

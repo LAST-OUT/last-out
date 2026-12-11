@@ -2,6 +2,8 @@
 
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/PointLight.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -427,10 +429,21 @@ void ALOGuard::TickLook()
 
 // ---------------------------------------------------------------- Alarm bell
 
+const FName ALOAlarmBell::BeaconTag(TEXT("AlarmBeacon"));
+
+namespace LOBeacons
+{
+	// A beacon's own look, kept while any bell drives it, so overlapping alarms restore it correctly.
+	struct FOriginal { FLinearColor Color; float Intensity = 0.f; int32 Bells = 0; };
+	static TMap<TWeakObjectPtr<UPointLightComponent>, FOriginal> Driven;
+}
+
 ALOAlarmBell::ALOAlarmBell()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	bReplicates = true;
-	SetNetCullDistanceSquared(FMath::Square(9000.0));
+	SetNetCullDistanceSquared(FMath::Square(ALOAlarmBell::BeaconReach));
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
@@ -451,6 +464,22 @@ void ALOAlarmBell::BeginPlay()
 	{
 		return;
 	}
+	// The bell drives the beacon lights around it (the whole Command Key outpost) until it stops ringing.
+	for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
+	{
+		UPointLightComponent* Light = Cast<UPointLightComponent>(It->GetLightComponent());
+		if (Light && It->ActorHasTag(BeaconTag) && Light->Mobility == EComponentMobility::Movable && FVector::Dist(It->GetActorLocation(), GetActorLocation()) < BeaconReach)
+		{
+			LOBeacons::FOriginal& Original = LOBeacons::Driven.FindOrAdd(Light);
+			if (Original.Bells++ == 0)
+			{
+				Original.Color = Light->GetLightColor();
+				Original.Intensity = Light->Intensity;
+			}
+			Beacons.Add(Light);
+		}
+	}
+	SetActorTickEnabled(!Beacons.IsEmpty());
 	USoundBase* Bell = LoadObject<USoundBase>(nullptr, TEXT("/Game/LastOut/Audio/S_LO_Alarm.S_LO_Alarm"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!Bell)
 	{
@@ -469,4 +498,39 @@ void ALOAlarmBell::BeginPlay()
 	Sound->SetupAttachment(RootComponent);
 	Sound->RegisterComponent();
 	Sound->Play();
+}
+
+void ALOAlarmBell::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// A quick red strobe, bright enough to read from the next rooftop.
+	const float Pulse = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 8.f);
+	for (const TWeakObjectPtr<UPointLightComponent>& Beacon : Beacons)
+	{
+		const LOBeacons::FOriginal* Original = LOBeacons::Driven.Find(Beacon);
+		if (UPointLightComponent* Light = Beacon.Get(); Light && Original)
+		{
+			Light->SetLightColor(FLinearColor(1.f, 0.06f, 0.02f));
+			Light->SetIntensity(FMath::Max(Original->Intensity, 4.f) * (0.15f + 2.4f * Pulse));
+		}
+	}
+}
+
+void ALOAlarmBell::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (const TWeakObjectPtr<UPointLightComponent>& Beacon : Beacons)
+	{
+		LOBeacons::FOriginal* Original = LOBeacons::Driven.Find(Beacon);
+		if (Original && --Original->Bells <= 0)
+		{
+			if (UPointLightComponent* Light = Beacon.Get())
+			{
+				Light->SetLightColor(Original->Color);
+				Light->SetIntensity(Original->Intensity);
+			}
+			LOBeacons::Driven.Remove(Beacon);
+		}
+	}
+	Beacons.Reset();
+	Super::EndPlay(Reason);
 }

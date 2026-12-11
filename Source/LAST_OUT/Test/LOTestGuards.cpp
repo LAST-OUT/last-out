@@ -2,6 +2,8 @@
 // spots a masked Raider, opens fire, rings the alarm and is shot down. Needs a server started with -LOGuards.
 #include "Test/LOTestDriver.h"
 
+#include "Components/PointLightComponent.h"
+#include "Engine/PointLight.h"
 #include "EngineUtils.h"
 #include "Player/LOCharacter.h"
 #include "Player/LOPlayerController.h"
@@ -62,6 +64,25 @@ void ULOTestDriver::BuildSentry()
 		return Sentry() && Sentry()->Target == Me() && Me()->Health < Me()->GetMaxHealth();
 	}, 25.0);
 	Step(TEXT("S the alarm reaches the player"), nullptr, [this]() { return PC()->Alarms.Num() > 0; }, 15.0);
+	// The outpost's amber beacons (tagged by Tools/lo_isle_outpost.py) strobe red while the bell rings.
+	Step(TEXT("S the outpost beacons flash red"), nullptr, [this]()
+	{
+		int32 Tagged = 0, Red = 0;
+		for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
+		{
+			const UPointLightComponent* Light = Cast<UPointLightComponent>(It->GetLightComponent());
+			if (Light && It->ActorHasTag(ALOAlarmBell::BeaconTag) && FVector::Dist(It->GetActorLocation(), Me()->GetActorLocation()) < ALOAlarmBell::BeaconReach)
+			{
+				++Tagged;
+				Red += Light->GetLightColor().G < 0.2f ? 1 : 0;
+			}
+		}
+		if (Tagged == 0)
+		{
+			UE_LOG(LogLastOut, Display, TEXT("TEST note: no tagged alarm beacons in this map build, beacon check skipped"));
+		}
+		return Tagged == 0 || Red == Tagged;
+	}, 5.0);
 	// Stand and shoot down the sights: crouched behind the road sandbags neither side can hit.
 	Step(TEXT("aiming down the sights"), [this]() { Key(EKeys::RightMouseButton, true); }, [this, Sentry]()
 	{

@@ -90,10 +90,20 @@ public:
 	ALOAlarmBell();
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	/** Heard across the city instead of the block. */
 	UPROPERTY(Replicated) bool bMajor = false;
 
+	/** Point lights with this actor tag (Tools/lo_isle_outpost.py beacon()) flash red while a bell rings near them. */
+	static const FName BeaconTag;
+	/** How far a bell's beacons reach; also how far the bell replicates. Covers the whole outpost from any guard. */
+	static constexpr double BeaconReach = 20000.0;
+
 private:
 	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> Sound;
+
+	/** The beacon lights this bell drives; their own colour is kept in LOGuard.cpp until the last bell near them stops. */
+	TArray<TWeakObjectPtr<class UPointLightComponent>> Beacons;
 };

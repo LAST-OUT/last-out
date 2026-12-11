@@ -19,6 +19,7 @@
 #include "Player/LOBody.h"
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Player/LOSounds.h"
 #include "TimerManager.h"
 #include "World/LOGuard.h"
@@ -489,12 +490,9 @@ void ALOCharacter::TickCamera(float DeltaSeconds)
 	Camera->SetFieldOfView(FMath::Lerp(Camera->FieldOfView, WantFov, Pace));
 	if (SightsBlend > 0.01f)
 	{
-		// The eye sits on the gun's Sight socket; a gun without one falls back to just in front of the head.
-		const UStaticMeshComponent* Gun = Body ? Body->GetWeaponComponent() : nullptr;
-		const FVector Eye = Gun && Gun->GetStaticMesh() && Gun->DoesSocketExist(SightSocket)
-			? Gun->GetSocketLocation(SightSocket)
-			: (Body && Body->GetBoneIndex(TEXT("head")) != INDEX_NONE ? Body->GetBoneLocation(TEXT("head")) : GetPawnViewLocation()) + GetControlRotation().Vector() * 12.f;
-		Camera->SetWorldLocation(FMath::Lerp(Boom->GetSocketLocation(USpringArmComponent::SocketName), Eye, SightsBlend));
+		// The camera moves into the head. Halfway there the body goes out of the owner's sight and the gun is held up
+		// to the camera (ULOBodyComponent::HoldGunToView), its sight point on the centre line just ahead of the eye.
+		Camera->SetWorldLocation(FMath::Lerp(Boom->GetSocketLocation(USpringArmComponent::SocketName), GetPawnViewLocation(), SightsBlend));
 	}
 	else if (!Camera->GetRelativeLocation().IsNearlyZero())
 	{
@@ -502,8 +500,54 @@ void ALOCharacter::TickCamera(float DeltaSeconds)
 	}
 	if (Body)
 	{
-		Body->SetFirstPerson(SightsBlend > 0.5f);
+		const bool bFirstPerson = SightsBlend > 0.5f;
+		const TCHAR* From = TEXT("none");
+		const FVector Sight = GetSightPoint(&From);
+		Body->SetFirstPerson(bFirstPerson);
+		Body->HoldGunToView(bFirstPerson ? Camera.Get() : nullptr, Sight, GetSightAhead());
+		if (bFirstPerson && !bGunAtEye)
+		{
+			const UStaticMeshComponent* Gun = Body->GetWeaponComponent();
+			UE_LOG(LogLastOut, Log, TEXT("SIGHTS %s holds %s up, sight %s from the %s, %.0f cm out"), *GetNameSafe(GetPlayerState()),
+				Gun && Gun->GetStaticMesh() ? *Gun->GetStaticMesh()->GetName() : TEXT("no gun"), *Sight.ToCompactString(), From, GetSightAhead());
+		}
+		bGunAtEye = bFirstPerson;
 	}
+}
+
+float ALOCharacter::GetSightAhead() const
+{
+	const ALOPlayerState* Holder = GetPlayerState<ALOPlayerState>();
+	const FLOItemRow* Row = Holder && !Holder->ShownWeapon.IsNone() ? ULOGameSettings::FindItem(Holder->ShownWeapon) : nullptr;
+	return Row && Row->Slot == ELOGearSlot::Primary ? 18.f : 40.f;
+}
+
+FVector ALOCharacter::GetSightPoint(const TCHAR** OutFrom) const
+{
+	const ULOBodyComponent* Worn = GetBody();
+	const UStaticMeshComponent* Gun = Worn ? Worn->GetWeaponComponent() : nullptr;
+	const UStaticMesh* GunMesh = Gun ? Gun->GetStaticMesh() : nullptr;
+	if (!GunMesh)
+	{
+		return FVector::ZeroVector;
+	}
+	if (const UStaticMeshSocket* Socket = GunMesh->FindSocket(SightSocket))
+	{
+		if (OutFrom) { *OutFrom = TEXT("Sight socket"); }
+		return Socket->RelativeLocation;
+	}
+	const ALOPlayerState* Holder = GetPlayerState<ALOPlayerState>();
+	const FLOItemRow* Row = Holder && !Holder->ShownWeapon.IsNone() ? ULOGameSettings::FindItem(Holder->ShownWeapon) : nullptr;
+	if (Row && !Row->SightOffset.IsZero())
+	{
+		if (OutFrom) { *OutFrom = TEXT("item row"); }
+		return Row->SightOffset;
+	}
+	// No sight on record (the stock sidearm and rifle): level with the top of the gun, towards its back end (barrel
+	// along +Y), where the notch usually is.
+	if (OutFrom) { *OutFrom = TEXT("top of the gun"); }
+	const FBox Box = GunMesh->GetBoundingBox();
+	return FVector(Box.GetCenter().X, Box.Min.Y + (Box.Max.Y - Box.Min.Y) * 0.3f, Box.Max.Z);
 }
 
 void ALOCharacter::TryFire(const FVector& AimPoint)
