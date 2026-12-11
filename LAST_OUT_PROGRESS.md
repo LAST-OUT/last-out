@@ -9,6 +9,16 @@ Last updated: 2026-12-04 (local time)
   (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
 - Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
 
+## 2026-12-11 (UI_INVENTORY): crosshair and Bravo Town purchase checked in play
+
+- Shot tour pages `Hip`, `Aim`, `Sights` (Raider, gun held each way) and `ShopBuy` (walk to the map-placed Bravo Town
+  Gun Store counter and buy gun oil through `ServerShop`).
+- Checked: hip ticks, tighter warm ticks while aiming, dot only down the sights. The sights dot was 1-2 px at 720p,
+  so it is now about 2.5x larger with a dark rim. Purchase: `SHOP BUY Guest1 GunStore GunOil ok=1`, $150 taken,
+  counter stock 4 -> 3, Gun Store page open at the counter. Build OK.
+- Not fixed here: down the sights the character's hands hold no gun (BOSS and GAME_SYSTEMS are on it with the
+  Sight sockets).
+
 ## 2026-12-06 (UI_INVENTORY): street shops, interactive map, loot window, alarm banners, crosshair
 
 - **Shops:** `ALOShopCounter` (World/LOShopCounter) opens a SHOP page with its own stock table (`DT_Shops`, built

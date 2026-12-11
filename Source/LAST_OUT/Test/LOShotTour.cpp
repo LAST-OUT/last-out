@@ -254,7 +254,8 @@ void ULOShotTour::Tick(float DeltaTime)
 			Wanted.ParseIntoArray(Names, TEXT(","));
 			const TMap<FString, ELOMenuPage> Known = { { TEXT("None"), ELOMenuPage::None }, { TEXT("Board"), ELOMenuPage::Board }, { TEXT("Blackjack"), ELOMenuPage::Blackjack },
 				{ TEXT("Barter"), ELOMenuPage::Barter }, { TEXT("Wardrobe"), ELOMenuPage::Wardrobe }, { TEXT("Inventory"), ELOMenuPage::Inventory }, { TEXT("Codex"), ELOMenuPage::Codex }, { TEXT("Duty"), ELOMenuPage::Duty }, { TEXT("Stash"), ELOMenuPage::Stash }, { TEXT("Map"), ELOMenuPage::Map }, { TEXT("HousePlan"), ELOMenuPage::HousePlan }, { TEXT("Settings"), ELOMenuPage::Settings },
-				{ TEXT("MapZoom"), ELOMenuPage::Map }, { TEXT("Loot"), ELOMenuPage::Loot }, { TEXT("Shop"), ELOMenuPage::Shop }, { TEXT("ShopSell"), ELOMenuPage::Shop } };
+				{ TEXT("MapZoom"), ELOMenuPage::Map }, { TEXT("Loot"), ELOMenuPage::Loot }, { TEXT("Shop"), ELOMenuPage::Shop }, { TEXT("ShopSell"), ELOMenuPage::Shop },
+				{ TEXT("ShopBuy"), ELOMenuPage::Shop }, { TEXT("Hip"), ELOMenuPage::None }, { TEXT("Aim"), ELOMenuPage::None }, { TEXT("Sights"), ELOMenuPage::None } };
 			for (const FString& Name : Names)
 			{
 				if (const ELOMenuPage* Page = Known.Find(Name))
@@ -377,7 +378,27 @@ void ULOShotTour::Tick(float DeltaTime)
 			}
 		}
 		// Shop: a counter beside the player (GunStore, or the pawn shop's Sell tab for ShopSell).
-		if (Pages[Index] == ELOMenuPage::Shop)
+		// ShopBuy: walk up to a real map-placed Gun Store counter (Bravo Town) and buy gun oil through the normal
+		// server path (range check, stock, ledger); the log shows "SHOP BUY ... ok=1" and the page shows stock 3 of 4.
+		const bool bShopBuy = PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("ShopBuy");
+		if (bShopBuy)
+		{
+			for (TActorIterator<ALOShopCounter> It(GetWorld()); It; ++It)
+			{
+				if (It->ShopId == TEXT("GunStore"))
+				{
+					Player->GetPawn()->SetActorLocation(It->GetActorLocation() + It->GetActorForwardVector() * 150.0 + FVector(0, 0, 60));
+					Player->GetPawn()->SetActorRotation((-It->GetActorForwardVector()).Rotation());
+					Player->SetControlRotation((-It->GetActorForwardVector()).Rotation());
+					const ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>();
+					const int64 Before = PS ? PS->Currency : 0;
+					Player->ServerShop_Implementation(FGuid::NewGuid(), TEXT("GunStore"), TEXT("GunOil"), FGuid());
+					UE_LOG(LogLastOut, Display, TEXT("SHOPBUY counter %s at %s cash %lld -> %lld oil left %d"), *It->GetName(), *It->GetActorLocation().ToCompactString(), Before, PS ? PS->Currency : 0, It->GetLeft(TEXT("GunOil")));
+					break;
+				}
+			}
+		}
+		if (Pages[Index] == ELOMenuPage::Shop && !bShopBuy)
 		{
 			const bool bSell = PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("ShopSell");
 			ALOShopCounter* Counter = ALOShopCounter::FindNear(GetWorld(), Player->GetPawn()->GetActorLocation(), NAME_None, 450.0);
@@ -394,6 +415,19 @@ void ULOShotTour::Tick(float DeltaTime)
 				}
 			}
 			SLOMenu::bOpenShopOnSell = bSell;
+		}
+		// Hip / Aim / Sights: a Raider (Settlers carry no crosshair) with the gun held each way, to check the crosshair.
+		if (PageNames.IsValidIndex(Index) && (PageNames[Index] == TEXT("Hip") || PageNames[Index] == TEXT("Aim") || PageNames[Index] == TEXT("Sights")))
+		{
+			if (ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>())
+			{
+				PS->PlayerRole = ELOPlayerRole::Raider;
+			}
+			if (ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn()))
+			{
+				Character->bAiming = PageNames[Index] != TEXT("Hip");
+				Character->bSights = PageNames[Index] == TEXT("Sights");
+			}
 		}
 		Player->SetPage(Pages[Index]);
 		NextAt = Now + 3.0;

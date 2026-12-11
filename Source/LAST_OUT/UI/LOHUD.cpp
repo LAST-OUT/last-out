@@ -1101,8 +1101,10 @@ void ALOHUD::DrawCrosshair(const ALOPlayerController* PC, const ALOPlayerState* 
 			Stroke(C + Dir * Gap, C + Dir * (Gap + Long), Thin, Tick);
 		}
 	}
-	Box(Shade, C.X - 2.f * U, C.Y - 2.f * U, 4.f * U, 4.f * U);
-	Box(Tick, C.X - 1.f * U, C.Y - 1.f * U, 2.f * U, 2.f * U);
+	// The dot is the only mark down the sights, so it is larger there (readable at 720p over bright sand).
+	const float Dot = FMath::Max(bSights ? 3.f : 1.f, (bSights ? 2.5f : 1.f) * U);
+	Box(Shade, C.X - Dot - 1.f * U, C.Y - Dot - 1.f * U, 2.f * (Dot + 1.f * U), 2.f * (Dot + 1.f * U));
+	Box(Tick, C.X - Dot, C.Y - Dot, 2.f * Dot, 2.f * Dot);
 
 	// Reload: a ring filling clockwise.
 	if (Character->ReloadUntil > 0.0 && GetWorld()->GetGameState())

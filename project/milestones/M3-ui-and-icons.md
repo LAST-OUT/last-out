@@ -32,3 +32,5 @@ One consistent icon set across inventory, map, roles, actions and status effects
 - 2026-12-06: street shops (six store pages with own stock, Pawn buys clean goods), interactive map (zoom, drag,
   waypoint), loot window with Take All, Drop, alarm banners and pins, aim/crouch/sights crosshair. Build OK, unit
   tests 21/21, HUD shots checked.
+- 2026-12-11: crosshair (hip, aim, sights) and a Bravo Town Gun Store purchase checked in running-game shots; sights
+  dot enlarged. Build OK.
