@@ -34,3 +34,4 @@ One consistent icon set across inventory, map, roles, actions and status effects
   tests 21/21, HUD shots checked.
 - 2026-12-11: crosshair (hip, aim, sights) and a Bravo Town Gun Store purchase checked in running-game shots; sights
   dot enlarged. Build OK.
+- 2026-12-11: breath bar (air squares over the hotbar while diving or recovering). Build OK, shot checked.

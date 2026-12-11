@@ -25,6 +25,12 @@ Last updated: 2026-12-04 (local time)
   (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
 - Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
 
+## 2026-12-11 (UI_INVENTORY): breath bar for swimming
+
+- Ten air squares over the hotbar, shown only while `ALOCharacter::Breath` is below `MaxBreath` (GAME_SYSTEMS'
+  swimming): "AIR" under water, "BREATHING" while it refills, red and blinking under 25%. Shot tour page `Breath`.
+- Checked: build OK, shot at 20% air. Not checked: the bar during a real dive.
+
 ## 2026-12-11 (UI_INVENTORY): crosshair and Bravo Town purchase checked in play
 
 - Shot tour pages `Hip`, `Aim`, `Sights` (Raider, gun held each way) and `ShopBuy` (walk to the map-placed Bravo Town

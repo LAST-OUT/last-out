@@ -255,7 +255,7 @@ void ULOShotTour::Tick(float DeltaTime)
 			const TMap<FString, ELOMenuPage> Known = { { TEXT("None"), ELOMenuPage::None }, { TEXT("Board"), ELOMenuPage::Board }, { TEXT("Blackjack"), ELOMenuPage::Blackjack },
 				{ TEXT("Barter"), ELOMenuPage::Barter }, { TEXT("Wardrobe"), ELOMenuPage::Wardrobe }, { TEXT("Inventory"), ELOMenuPage::Inventory }, { TEXT("Codex"), ELOMenuPage::Codex }, { TEXT("Duty"), ELOMenuPage::Duty }, { TEXT("Stash"), ELOMenuPage::Stash }, { TEXT("Map"), ELOMenuPage::Map }, { TEXT("HousePlan"), ELOMenuPage::HousePlan }, { TEXT("Settings"), ELOMenuPage::Settings },
 				{ TEXT("MapZoom"), ELOMenuPage::Map }, { TEXT("Loot"), ELOMenuPage::Loot }, { TEXT("Shop"), ELOMenuPage::Shop }, { TEXT("ShopSell"), ELOMenuPage::Shop },
-				{ TEXT("ShopBuy"), ELOMenuPage::Shop }, { TEXT("Hip"), ELOMenuPage::None }, { TEXT("Aim"), ELOMenuPage::None }, { TEXT("Sights"), ELOMenuPage::None } };
+				{ TEXT("ShopBuy"), ELOMenuPage::Shop }, { TEXT("Breath"), ELOMenuPage::None }, { TEXT("Hip"), ELOMenuPage::None }, { TEXT("Aim"), ELOMenuPage::None }, { TEXT("Sights"), ELOMenuPage::None } };
 			for (const FString& Name : Names)
 			{
 				if (const ELOMenuPage* Page = Known.Find(Name))
@@ -371,6 +371,14 @@ void ULOShotTour::Tick(float DeltaTime)
 			if (bGunPage)
 			{
 				HoldGun();
+			}
+			// Breath: the air bubbles, nearly out (set just before the shot; out of water it refills again).
+			if (PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("Breath"))
+			{
+				if (ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn()))
+				{
+					Character->Breath = ALOCharacter::MaxBreath * 0.2f;
+				}
 			}
 			bTaken = true;
 			NextAt = Now + 1.0;

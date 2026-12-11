@@ -954,6 +954,27 @@ void ALOHUD::DrawCrew(const ALOPlayerState* PS, const ALOCharacter* Character)
 	Box(FLinearColor(0.3f, 0.55f, 0.95f), BX, Y + 52.f * U, BW * Wear, 7.f * U);
 	Box(FLinearColor(0.85f, 0.9f, 1.f), BX, Y + 52.f * U, BW * Plate01, 3.f * U);
 
+	// Air: ten bubbles over the hotbar, shown only while holding your breath or getting it back; red when nearly out.
+	if (Character->Breath < ALOCharacter::MaxBreath - 0.05f)
+	{
+		const float Air = FMath::Clamp(Character->Breath / ALOCharacter::MaxBreath, 0.f, 1.f);
+		const bool bLow = Air < 0.25f;
+		const bool bBlink = bLow && FMath::Fmod(GetWorld()->GetRealTimeSeconds(), 0.5) < 0.25;
+		const FLinearColor Fill = bLow ? (bBlink ? Hot : Hot * 0.6f) : FLinearColor(0.45f, 0.85f, 1.f);
+		const float Mid = Canvas->ClipX * 0.5f, AY = H - 150.f * U, Dot = 16.f * U, Gap = 6.f * U;
+		const int32 Bubbles = 10;
+		const float Row = Bubbles * Dot + (Bubbles - 1) * Gap;
+		Plate(Mid - Row * 0.5f - 12.f * U, AY - 24.f * U, Row + 24.f * U, Dot + 34.f * U, 0.6f);
+		Put(Character->IsUnderWater() ? TEXT("AIR") : TEXT("BREATHING"), bLow ? Hot : HudInk, Mid, AY - 22.f * U, 13.f, 0.5f, 1);
+		for (int32 Index = 0; Index < Bubbles; ++Index)
+		{
+			const float Left = FMath::Clamp(Air * Bubbles - Index, 0.f, 1.f);
+			const float BubbleX = Mid - Row * 0.5f + Index * (Dot + Gap);
+			Box(FLinearColor(0.f, 0.f, 0.f, 0.55f), BubbleX, AY, Dot, Dot);
+			Box(Fill, BubbleX + Dot * 0.5f * (1.f - Left), AY + Dot * 0.5f * (1.f - Left), Dot * Left, Dot * Left);
+		}
+	}
+
 	Y -= 10.f * U;
 	for (TActorIterator<ALOCharacter> It(GetWorld()); It; ++It)
 	{
