@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-11 (LOOT_Valubles): loot on dead NPCs
+
+- Owner: "add so NPC are killable and lootable". Body rows in `lo_loot_pools.GUARDS`, named "Npc" + ALOAmbientNpc Kind
+  (agreed with GAME_SYSTEMS, NpcSettler the fallback): NpcSettler ~$80 (pocket items, rare watch or notes), NpcWorker
+  ~$77 (tools and parts), NpcGuard ~$56 (ammo, meds). Kept well under a raid. Guard rows checked: $183 / $336.
+- Tests: build_content -LORebuildData clean (DT_Objectives 47 rows), downtown 51/51, unit OK, tier check 0.
+
 ## 2026-12-11 (LOOT_Valubles): a back-room safe in each Bravo Town shop
 
 - Owner OK'd robbing the safe-zone shops. `lo_loot_pools.TOWN_SAFES`: six rows TownSafeGun/Pawn/Clinic/Hardware/

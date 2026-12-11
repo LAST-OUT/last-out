@@ -74,6 +74,16 @@ GUARDS = {
                                        ("PlateSet", 1, 1, 0.15), ("Corvid1", 1, 1, 0.12), ("KeyBlue", 1, 1, 0.05)]),
     "GuardVault": ("Vault Guard", [("AmmoHeavy", 15, 30, 0.6), ("AmmoLight", 15, 30, 0.4), ("MedKit", 1, 2, 0.4),
                                    ("PlateSet", 1, 1, 0.25), ("Helm2", 1, 1, 0.1), ("Corvid2", 1, 1, 0.1), ("KeyGreen", 1, 1, 0.08)]),
+    # Ambient NPCs' bodies (owner, 2026-12-11: "add so NPC are killable and lootable"): "Npc" + ALOAmbientNpc::Kind.
+    # Pocket loot only, well under a raid (about $80 / $75 / $55 a body) so killing passers-by never beats robbing.
+    "NpcSettler": ("Settler", [("Lighter", 1, 1, 0.3), ("CardDeck", 1, 1, 0.15), ("CigCarton", 1, 1, 0.15),
+                               ("Smartphone", 1, 1, 0.1), ("PasteJewels", 1, 1, 0.12), ("Painkillers", 1, 1, 0.1),
+                               ("CrackedTablet", 1, 1, 0.1), ("SilverRing", 1, 1, 0.06), ("CashBrick", 1, 1, 0.06),
+                               ("Wristwatch", 1, 1, 0.03)]),
+    "NpcWorker": ("Worker", [("SparkPlugs", 1, 2, 0.25), ("Wire", 1, 1, 0.2), ("BatteryPack", 1, 1, 0.2), ("ScrapBrass", 1, 1, 0.2),
+                             ("Lighter", 1, 1, 0.2), ("Multitool", 1, 1, 0.1), ("Smartphone", 1, 1, 0.06), ("CashBrick", 1, 1, 0.05)]),
+    "NpcGuard": ("Guard", [("AmmoLight", 10, 20, 0.5), ("MedKit", 1, 1, 0.3), ("Painkillers", 1, 1, 0.2), ("Armor0", 1, 1, 0.1),
+                           ("Latch1", 1, 1, 0.08), ("CashBrick", 1, 1, 0.05), ("KeyGreen", 1, 1, 0.02)]),
 }
 
 

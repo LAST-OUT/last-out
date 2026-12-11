@@ -116,7 +116,7 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Surgical Kit | `SurgicalKit` | $360 | 2x1 | Epic | found: Storeroom Locker 8%, Bunker Cache 3%, Cold Store 2%, Pharmacy Shelf 2% |
 | Yard Drill | `Drill` | $350 | 2x1 | Rare | workbench L2 from 2 PartsCrate + 1 PowerCell; shop $480 after 1600 rep, district 1 |
 | Gold Earrings | `GoldEarrings` | $340 | 1x1 | Epic | found: Strongroom Boxes 13%, Strongroom Safe 10%, Deposit Boxes 9%, Exchange Jewellers 8% +3 more |
-| Wristwatch | `Wristwatch` | $330 | 1x1 | Rare | found: Pawn Shop Safe 27%, Strongroom Boxes 13%, Strongroom Safe 10%, Deposit Boxes 9% +4 more; cracked CashDuffel 10%; cracked CourierCase 80% |
+| Wristwatch | `Wristwatch` | $330 | 1x1 | Rare | found: Pawn Shop Safe 27%, Strongroom Boxes 13%, Strongroom Safe 10%, Deposit Boxes 9% +5 more; cracked CashDuffel 10%; cracked CourierCase 80% |
 | Haul Pack | `HaulPack` | $320 | 2x3 | Rare | found: Storeroom Locker 9%; shop $420 after 900 rep, district 1 |
 | Aged Whisky | `AgedWhisky` | $320 | 1x2 | Rare | found: Back Room Safe 4%, Liquor Shelf 2%, Till 1%; cracked LiquorCrate 50% |
 | Signed Trading Card | `SignedCard` | $320 | 1x1 | Epic | found: Strongroom Boxes 13%, Strongroom Safe 10%, Deposit Boxes 9%, Stall Cashbox 2% +2 more |
@@ -159,17 +159,17 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Comms Headset | `Headset` | $170 | 2x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +2 more; cracked ElectronicsCrate 80% |
 | Handheld Console | `Console` | $160 | 2x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +2 more |
 | Field Binoculars | `Binoculars` | $160 | 2x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
-| Storeroom Key | `KeyGreen` | $150 | 1x1 | Rare | found: Grid Store 21%, Back Room Safe 12%, Storeroom Shelves 8%, Vault Guard 8% +1 more |
+| Storeroom Key | `KeyGreen` | $150 | 1x1 | Rare | found: Grid Store 21%, Back Room Safe 12%, Storeroom Shelves 8%, Vault Guard 8% +2 more |
 | Antibiotics | `Antibiotics` | $150 | 1x1 | Rare | found: Bunker Cache 12%, Storeroom Locker 9%, Cold Store 9%, Pharmacy Shelf 9% |
 | Car Stereo | `CarStereo` | $150 | 2x1 | Rare | found: Grid Store 11%, Fuel Depot 8%, Freight Cage 7 8% |
-| Smartphone | `Smartphone` | $140 | 1x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +2 more |
-| Silver Ring | `SilverRing` | $140 | 1x1 | Rare | found: Exchange Jewellers 22%, Strongroom Safe 12%, Back Room Safe 12%, Jeweller's Case 8% +1 more; cracked CashDuffel 30%; cracked Footlocker 40% |
+| Smartphone | `Smartphone` | $140 | 1x1 | Rare | found: Stock Cage 22%, Spire Signal Room 22%, Server Room 21%, Grid Store 11% +4 more |
+| Silver Ring | `SilverRing` | $140 | 1x1 | Rare | found: Exchange Jewellers 22%, Strongroom Safe 12%, Back Room Safe 12%, Jeweller's Case 8% +2 more; cracked CashDuffel 30%; cracked Footlocker 40% |
 | Brass Compass | `Compass` | $140 | 1x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
 | Cigar Box | `CigarBox` | $130 | 1x1 | Rare | found: Back Room Safe 12%, Liquor Shelf 9%, Till 4%; cracked Footlocker 50%; cracked LiquorCrate 60% |
 | Pocket Camera | `PocketCamera` | $130 | 1x1 | Rare | found: Strongroom Safe 12%, Stall Cashbox 8%, Stash 5%, Till 4% |
 | Silver Earrings | `SilverEarrings` | $130 | 1x1 | Rare | found: Exchange Jewellers 22%, Strongroom Safe 12%, Back Room Safe 12%, Jeweller's Case 8% +1 more |
 | Perfume | `Perfume` | $120 | 1x1 | Rare | found: Outfitters Safe 24%, Exchange Jewellers 22%, Strongroom Safe 12%, Back Room Safe 12% +2 more |
-| Pocket Multitool | `Multitool` | $120 | 1x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
+| Pocket Multitool | `Multitool` | $120 | 1x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Worker 10% +3 more |
 | Canvas Rig | `Armor1` | $110 | 2x2 | Uncommon | found: Post 4 3%, Bunker Cache 2%, Armoury Locker 2%, Storeroom Locker 2% +7 more; shop $140 after 200 rep |
 | Bottle of Rye | `RyeBottle` | $110 | 1x2 | Rare | found: Back Room Safe 12%, Liquor Shelf 9%, Till 4%; cracked from LiquorCrate |
 | Gun Cleaning Kit | `CleaningKit` | $110 | 2x1 | Rare | found: Post 4 14%, Bunker Cache 12%, Armoury Locker 12%, Storeroom Locker 9% +2 more |
@@ -190,37 +190,37 @@ Underworks storeroom), 3 purple-key room or the Exchange vault heist, 4 gold-key
 | Bullhorn Auto Shotgun | `Bullhorn1` | $300 | 4x1 | Uncommon | found: Bunker Cache 8%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +7 more; shop $420 after 840 rep |
 | Trade Goods | `TradeGoods` | $260 | 2x2 | Common | found: Liquor Shelf 100%, Liquor Shelf 23%, Outfitters Safe 20%, Back Room Safe 11% +6 more; workbench L1 from 1 FuelCan + 1 Wire |
 | Hornet PDW | `Hornet1` | $240 | 3x1 | Uncommon | found: Bunker Cache 10%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +7 more; shop $340 after 680 rep |
-| Bundled Notes | `CashBrick` | $210 | 1x1 | Common | found: Strongroom Safe 100%, Strongroom Boxes 100%, Bullion Cash Table 100%, Till 100% +20 more; cracked from CashDuffel; cracked CashDuffel 60%; cracked from FieldSafe |
+| Bundled Notes | `CashBrick` | $210 | 1x1 | Common | found: Strongroom Safe 100%, Strongroom Boxes 100%, Bullion Cash Table 100%, Till 100% +23 more; cracked from CashDuffel; cracked CashDuffel 60%; cracked from FieldSafe |
 | Dockhammer | `Dockhammer1` | $190 | 4x1 | Uncommon | found: Bunker Cache 21%, Freight Cage 7 2%, Post 4 2%, Armoury Locker 1% +7 more; shop $250 after 500 rep |
 | Warden Revolver | `Warden1` | $180 | 2x1 | Uncommon | found: Back Room Safe 11%, Strongroom Safe 11%, Stall Cashbox 10%, Stash 8% +16 more; shop $260 after 520 rep |
 | Wasp SMG | `Wasp1` | $160 | 3x1 | Uncommon | found: Stash 8%, Bunker Cache 3%, Freight Cage 7 2%, Post 4 2% +8 more; shop $210 after 400 rep |
 | Machine Parts | `PartsCrate` | $140 | 2x2 | Common | found: Freight Cage 7 100%, Storeroom Shelves 50%, Grid Store 9%, Fuel Depot 4% +1 more; cracked from WeaponCase; cracked from SparesCrate |
 | Field Pack | `FieldPack` | $90 | 2x2 | Uncommon | found: Bunker Cache 22%, Freight Cage 7 21%, Cold Store 16%, Pharmacy Shelf 12% +3 more; shop $130 after 150 rep |
 | Fuel Can | `FuelCan` | $80 | 1x2 | Common | found: Fuel Depot 100%, Fuel Depot 100%, Grid Store 9%, Freight Cage 7 2% +1 more |
-| Latch P9 | `Latch1` | $70 | 2x1 | Uncommon | found: Back Room Safe 22%, Stash 20%, Strongroom Safe 11%, Stall Cashbox 10% +16 more; cracked Footlocker 30%; shop $90 after 150 rep |
-| Copper Spool | `Wire` | $60 | 2x1 | Common | found: Storeroom Shelves 100%, Electronics Shelf 100%, Grid Store 100%, Freight Cage 7 100% +6 more; cracked SparesCrate 100% |
-| Paste Jewellery | `PasteJewels` | $60 | 1x1 | Uncommon | found: Exchange Jewellers 26%, Jeweller's Case 23%, Stash 21%, Back Room Safe 20% |
-| Painkillers | `Painkillers` | $55 | 1x1 | Uncommon | found: Cold Store 28%, Pharmacy Shelf 28%, Bunker Cache 21% |
-| Padded Vest | `Armor0` | $50 | 2x2 | Uncommon | found: Stash 13%, Back Room Safe 11%, Strongroom Safe 11%, Stall Cashbox 10% +16 more; shop $70 after 80 rep |
+| Latch P9 | `Latch1` | $70 | 2x1 | Uncommon | found: Back Room Safe 22%, Stash 20%, Strongroom Safe 11%, Stall Cashbox 10% +17 more; cracked Footlocker 30%; shop $90 after 150 rep |
+| Copper Spool | `Wire` | $60 | 2x1 | Common | found: Storeroom Shelves 100%, Electronics Shelf 100%, Grid Store 100%, Freight Cage 7 100% +7 more; cracked SparesCrate 100% |
+| Paste Jewellery | `PasteJewels` | $60 | 1x1 | Uncommon | found: Exchange Jewellers 26%, Jeweller's Case 23%, Stash 21%, Back Room Safe 20% +1 more |
+| Painkillers | `Painkillers` | $55 | 1x1 | Uncommon | found: Cold Store 28%, Pharmacy Shelf 28%, Bunker Cache 21%, Guard 20% +1 more |
+| Padded Vest | `Armor0` | $50 | 2x2 | Uncommon | found: Stash 13%, Back Room Safe 11%, Strongroom Safe 11%, Guard 10% +17 more; shop $70 after 80 rep |
 | Old Coins | `OldCoins` | $50 | 1x1 | Uncommon | found: Exchange Jewellers 26%, Jeweller's Case 23%, Stash 21%, Back Room Safe 20% |
-| Field Dressing Kit | `MedKit` | $45 | 1x1 | Common | found: Storeroom Locker 100%, Pharmacy Shelf 100%, Cold Store 100%, Bunker Cache 100% +20 more; cracked from MedicalCargo; cracked RationCrate 60%; workbench L1 from 3 Rations; shop $60 after 80 rep |
-| Battery Pack | `BatteryPack` | $45 | 1x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +1 more; cracked ElectronicsCrate 100% |
-| Cigarette Carton | `CigCarton` | $40 | 1x1 | Uncommon | found: Liquor Shelf 25%, Till 20%, Back Room Safe 20%; cracked RationCrate 50% |
-| Spent Brass | `ScrapBrass` | $35 | 1x1 | Uncommon | found: Fuel Depot 24%, Freight Cage 7 22%, Grid Store 14%; cracked SparesCrate 80% |
-| Petrol Lighter | `Lighter` | $35 | 1x1 | Uncommon | found: Liquor Shelf 25%, Till 20%, Back Room Safe 20% |
-| Cracked Tablet | `CrackedTablet` | $30 | 2x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +1 more |
+| Field Dressing Kit | `MedKit` | $45 | 1x1 | Common | found: Storeroom Locker 100%, Pharmacy Shelf 100%, Cold Store 100%, Bunker Cache 100% +21 more; cracked from MedicalCargo; cracked RationCrate 60%; workbench L1 from 3 Rations; shop $60 after 80 rep |
+| Battery Pack | `BatteryPack` | $45 | 1x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +2 more; cracked ElectronicsCrate 100% |
+| Cigarette Carton | `CigCarton` | $40 | 1x1 | Uncommon | found: Liquor Shelf 25%, Till 20%, Back Room Safe 20%, Settler 15%; cracked RationCrate 50% |
+| Spent Brass | `ScrapBrass` | $35 | 1x1 | Uncommon | found: Fuel Depot 24%, Freight Cage 7 22%, Worker 20%, Grid Store 14%; cracked SparesCrate 80% |
+| Petrol Lighter | `Lighter` | $35 | 1x1 | Uncommon | found: Settler 30%, Liquor Shelf 25%, Till 20%, Back Room Safe 20% +1 more |
+| Cracked Tablet | `CrackedTablet` | $30 | 2x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +2 more |
 | Coffee Tin | `CoffeeTin` | $30 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20%; cracked RationCrate 80% |
-| Spark Plugs | `SparkPlugs` | $30 | 1x1 | Uncommon | found: Fuel Depot 24%, Freight Cage 7 22%, Grid Store 14% |
+| Spark Plugs | `SparkPlugs` | $30 | 1x1 | Uncommon | found: Worker 25%, Fuel Depot 24%, Freight Cage 7 22%, Grid Store 14% |
 | Glossy Magazines | `Magazines` | $25 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20%; cracked from Footlocker |
 | Bag of Scrap | `ScrapBag` | $20 | 2x2 | Uncommon | found: Fuel Depot 24%, Freight Cage 7 22%, Grid Store 14% |
 | Dented Kettle | `Kettle` | $20 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20% |
-| Deck of Cards | `CardDeck` | $20 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20% |
+| Deck of Cards | `CardDeck` | $20 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20%, Settler 15% |
 | Ration Tins | `Rations` | $15 | 1x1 | Common | found: Cold Store 100%, Bunker Cache 100%, General Store Safe 52%, Stall Cashbox 52% +11 more; cracked MedicalCargo 100%; cracked from RationCrate |
 | Dead Radio | `DeadRadio` | $15 | 1x1 | Uncommon | found: Electronics Shelf 31%, Stock Cage 26%, Spire Signal Room 25%, Server Room 24% +1 more |
 | Paperback Novel | `Paperback` | $15 | 1x1 | Uncommon | found: Stall Cashbox 23%, Stash 21%, Till 20% |
 | Shells | `AmmoShell` | $3 | 1x1 | Common | found: Armoury Rack 54%, Bunker Cache 3%, Freight Cage 7 2%, Post 4 2% +7 more; cracked AmmoCrate 80%; shop $30 after 120 rep |
 | Heavy rounds | `AmmoHeavy` | $2 | 1x1 | Common | found: Armoury Rack 100%, Post 4 53%, Vault Guard 52%, Outpost Guard 30% +8 more; cracked WeaponCase 100%; cracked from AmmoCrate; workbench L2 from 1 Wire + 1 PartsCrate (unlock, district 2); shop $50 after 700 rep |
-| Light rounds | `AmmoLight` | $1 | 1x1 | Common | found: Outpost Guard 54%, Bunker Cache 52%, Storeroom Shelves 50%, Vault Guard 28% +17 more; cracked Footlocker 60%; cracked AmmoCrate 100%; workbench L1 from 1 Wire (unlock, district 1); shop $20 after 50 rep |
+| Light rounds | `AmmoLight` | $1 | 1x1 | Common | found: Outpost Guard 54%, Bunker Cache 52%, Storeroom Shelves 50%, Guard 50% +18 more; cracked Footlocker 60%; cracked AmmoCrate 100%; workbench L1 from 1 Wire (unlock, district 1); shop $20 after 50 rep |
 
 ## Not loot
 
