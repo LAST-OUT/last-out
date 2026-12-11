@@ -336,8 +336,42 @@ void ULOShotTour::Tick(float DeltaTime)
 			NextAt = Now + 1.0;
 			return;
 		}
+		// Hip / Aim / Sights: a Raider (Settlers carry no crosshair) really holding Latch P9 Mk2, one of our own SM_LO guns,
+		// so the sights view also checks its Sight socket. Equipped in the sidearm slot, because the shown gun is rebuilt
+		// from the held item (RefreshShown); run again just before the shot in case the saved profile loaded since.
+		const bool bGunPage = PageNames.IsValidIndex(Index) && (PageNames[Index] == TEXT("Hip") || PageNames[Index] == TEXT("Aim") || PageNames[Index] == TEXT("Sights"));
+		auto HoldGun = [&]()
+		{
+			ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>();
+			ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn());
+			if (!PS || !Character)
+			{
+				return;
+			}
+			PS->PlayerRole = ELOPlayerRole::Raider;
+			const FLOItemInstance* Held = PS->GetHeldItem();
+			if (!Held || Held->ItemId != TEXT("Latch2"))
+			{
+				const FLOItemInstance Gun = FLOItemInstance::Make(TEXT("Latch2"), 1, false);
+				if (PS->Inventory.TryAdd(Gun))
+				{
+					PS->Inventory.TryEquipGear(Gun.InstanceId);
+				}
+			}
+			PS->bSidearm = true;
+			PS->RefreshShown();
+			Character->RefreshLook();
+			Character->bAiming = PageNames[Index] != TEXT("Hip");
+			Character->bSights = PageNames[Index] == TEXT("Sights");
+			const FLOItemRow* Row = ULOGameSettings::FindItem(PS->ShownWeapon);
+			UE_LOG(LogLastOut, Display, TEXT("SHOTGUN %s held %s worn mesh %s"), *PageNames[Index], *PS->ShownWeapon.ToString(), Row ? *Row->WornMesh.ToString() : TEXT("-"));
+		};
 		if (Index >= 0 && !bTaken)
 		{
+			if (bGunPage)
+			{
+				HoldGun();
+			}
 			bTaken = true;
 			NextAt = Now + 1.0;
 			FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%sLastOut/Preview/HUD_%d.png"), *FPaths::ProjectSavedDir(), Index), true, false);
@@ -416,20 +450,9 @@ void ULOShotTour::Tick(float DeltaTime)
 			}
 			SLOMenu::bOpenShopOnSell = bSell;
 		}
-		// Hip / Aim / Sights: a Raider (Settlers carry no crosshair) with the gun held each way, to check the crosshair.
 		if (PageNames.IsValidIndex(Index) && (PageNames[Index] == TEXT("Hip") || PageNames[Index] == TEXT("Aim") || PageNames[Index] == TEXT("Sights")))
 		{
-			if (ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>())
-			{
-				PS->PlayerRole = ELOPlayerRole::Raider;
-				PS->ShownWeapon = TEXT("Latch2");  // one of our own SM_LO guns, so the sights view also checks its Sight socket
-			}
-			if (ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn()))
-			{
-				Character->RefreshLook();  // the role and gun changed here, not through replication
-				Character->bAiming = PageNames[Index] != TEXT("Hip");
-				Character->bSights = PageNames[Index] == TEXT("Sights");
-			}
+			HoldGun();
 		}
 		Player->SetPage(Pages[Index]);
 		NextAt = Now + 3.0;
