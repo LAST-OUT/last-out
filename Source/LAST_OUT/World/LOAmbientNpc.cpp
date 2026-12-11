@@ -1,6 +1,12 @@
 #include "World/LOAmbientNpc.h"
 
+#include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
+#include "Game/LOGameMode.h"
+#include "Net/UnrealNetwork.h"
+#include "Player/LOPlayerState.h"
+#include "TimerManager.h"
+#include "World/LOWorldActors.h"
 #include "Core/LOTypes.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
@@ -13,6 +19,110 @@ ALOAmbientNpc::ALOAmbientNpc()
 	RootComponent->SetMobility(EComponentMobility::Movable);
 	Person = CreateDefaultSubobject<ULOBodyComponent>(TEXT("Person"));
 	Person->SetupAttachment(RootComponent);
+	// The root stands on the floor.
+	Hitbox = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Hitbox"));
+	Hitbox->SetupAttachment(RootComponent);
+	Hitbox->InitCapsuleSize(34.f, 88.f);
+	Hitbox->SetRelativeLocation(FVector(0, 0, 90.f));
+	Hitbox->SetCollisionObjectType(ECC_Pawn);
+	Hitbox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Hitbox->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Hitbox->SetGenerateOverlapEvents(false);
+	Hitbox->SetCanEverAffectNavigation(false);
+	bReplicates = true;
+	SetReplicatingMovement(false);
+	// Every client keeps every person (they are part of the map) and nothing is sent until one dies or comes back.
+	bAlwaysRelevant = true;
+	NetDormancy = DORM_Initial;
+}
+
+void ALOAmbientNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ALOAmbientNpc, State);
+	DOREPLIFETIME(ALOAmbientNpc, DeadAt);
+	DOREPLIFETIME(ALOAmbientNpc, DeadYaw);
+}
+
+FName ALOAmbientNpc::GetLootId() const
+{
+	const FName Row(*(TEXT("Npc") + Kind.ToString()));
+	return ULOGameSettings::FindObjective(Row) ? Row : FName(TEXT("NpcSettler"));
+}
+
+bool ALOAmbientNpc::CanBeHurtBy(const ALOPlayerState* By) const
+{
+	if (!IsAlive() || !By || By->PlayerRole == ELOPlayerRole::Settler || By->CellSeconds > 0)
+	{
+		return false;
+	}
+	return ULOGameSettings::FindZone(ALOZoneVolume::GetZoneAt(GetWorld(), GetActorLocation())).bAllowPvP;
+}
+
+bool ALOAmbientNpc::Hurt(ALOPlayerState* By, float Amount, bool bHead)
+{
+	if (!HasAuthority() || Amount <= 0.f || !CanBeHurtBy(By))
+	{
+		return false;
+	}
+	Health = FMath::Max(0.f, Health - Amount * (bHead ? ULOGameSettings::Get().HeadshotScale : 1.f));
+	if (Health <= 0.f)
+	{
+		Die(By);
+	}
+	return true;
+}
+
+void ALOAmbientNpc::Die(ALOPlayerState* By)
+{
+	State = ELONpcState::Dead;
+	DeadAt = GetActorLocation();
+	DeadYaw = GetActorRotation().Yaw;
+	OnRep_State();
+	FlushNetDormancy();
+	if (ALOGameMode* GameMode = GetWorld()->GetAuthGameMode<ALOGameMode>())
+	{
+		// Killing a bystander is a crime like killing a player who is not a Raider; a security guard like a guard.
+		GameMode->AddHeat(By, Kind == TEXT("Guard") ? 1.f : 1.5f);
+		FLOInventoryData Bag;
+		GameMode->GrantRaidLoot(By, GetLootId(), DeadAt, Bag);
+		GameMode->DropItems(Bag.Items, DeadAt, ALOZoneVolume::GetZoneAt(GetWorld(), DeadAt));
+	}
+	UE_LOG(LogLastOut, Log, TEXT("NPC down %s (%s) by %s"), *GetName(), *Kind.ToString(), By ? *By->GetPlayerName() : TEXT("?"));
+	GetWorldTimerManager().SetTimer(StateTimer, this, &ALOAmbientNpc::RemoveBody, FMath::Max(1.f, BodySeconds), false);
+}
+
+void ALOAmbientNpc::RemoveBody()
+{
+	State = ELONpcState::Gone;
+	OnRep_State();
+	FlushNetDormancy();
+	GetWorldTimerManager().SetTimer(StateTimer, this, &ALOAmbientNpc::Revive, FMath::Max(1.f, RespawnSeconds - BodySeconds), false);
+}
+
+void ALOAmbientNpc::Revive()
+{
+	Health = MaxHealth;
+	State = ELONpcState::Alive;
+	OnRep_State();
+	FlushNetDormancy();
+}
+
+void ALOAmbientNpc::OnRep_State()
+{
+	Hitbox->SetCollisionEnabled(IsAlive() ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+	Person->SetHiddenInGame(State == ELONpcState::Gone, true);
+	if (State == ELONpcState::Dead)
+	{
+		SetActorLocationAndRotation(FVector(DeadAt), FRotator(0.0, DeadYaw, 0.0));
+		FLOPose Pose;
+		Pose.bDead = true;
+		Person->SetPose(Pose);
+	}
+	else if (IsAlive())
+	{
+		Person->SetPose(FLOPose());
+	}
 }
 
 void ALOAmbientNpc::BeginPlay()
@@ -56,12 +166,18 @@ void ALOAmbientNpc::BeginPlay()
 		Outfit.Pack = (Seed >> 7) % 3 == 0 ? FName(TEXT("SM_LO_Pack")) : FName();
 	}
 	Person->Dress(Outfit);
-	SetActorTickEnabled(Points.Num() > 1 && LoopSeconds > 0.0 && GetNetMode() != NM_DedicatedServer);
+	Health = MaxHealth;
+	// The server walks the route too, so shots land where the clients see the person.
+	SetActorTickEnabled(Points.Num() > 1 && LoopSeconds > 0.0);
 }
 
 void ALOAmbientNpc::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (!IsAlive())
+	{
+		return;
+	}
 	const AGameStateBase* GameState = GetWorld()->GetGameState();
 	double Time = FMath::Fmod((GameState ? GameState->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds()) + TimeOffset, LoopSeconds);
 	for (int32 Index = 0; Index < Points.Num(); ++Index)

@@ -59,6 +59,15 @@ public:
 	/** Server. False when they cannot be knocked down right now. */
 	bool KnockDown(const FVector& Velocity, ALOVehicle* By);
 	virtual bool CanJumpInternal_Implementation() const override { return !Knock.bDown && Super::CanJumpInternal_Implementation(); }
+	/** In the water jump stops a dive and lets the swimmer float back up. */
+	virtual void Jump() override;
+
+	/** Seconds of air left under water. Refills at the surface; at zero the swimmer drowns slowly. */
+	static constexpr float MaxBreath = 20.f;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") float Breath = MaxBreath;
+	bool IsSwimming() const;
+	/** True when the eyes are under the sea surface. */
+	bool IsUnderWater() const;
 
 	TWeakObjectPtr<ALOPlayerState> LastAttacker;
 	UPROPERTY(ReplicatedUsing = OnRep_Dead, BlueprintReadOnly, Category = "Last Out") bool bDead = false;
@@ -144,6 +153,7 @@ private:
 	UFUNCTION(Server, Reliable) void ServerSetAim(bool bAim, bool bSightsOn);
 	bool CanAim() const;
 	void ApplySpeed();
+	void TickBreath(float DeltaSeconds);
 	void TickCamera(float DeltaSeconds);
 	bool bSprintHeld = false;
 	float SightsBlend = 0.f;

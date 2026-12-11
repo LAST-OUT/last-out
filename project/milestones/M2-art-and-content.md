@@ -58,3 +58,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   (sight on the centre dot); item rows carry SightOffset; new IsleLoot test 15/15, Gear 50/50, Sentry 20/20.
 - 2026-12-11: see-through red dots and open scope tubes on the SM_LO guns, all 33 rebuilt from current code;
   Sight sockets taken from the code (the red dot sits on the crosshair in a Latch2 sights shot).
+- 2026-12-11: swimming in the sea (dive, breath, drowning, swim pose; Swim 15/15) and background people can
+  be shot and looted (NpcKill 14/14, loot rows by LOOT in f9ec050).

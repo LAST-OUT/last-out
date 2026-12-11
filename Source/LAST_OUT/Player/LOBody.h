@@ -30,6 +30,7 @@ struct FLOPose
 	/** On the knees, hands cuffed behind the back. */
 	bool bCuffed = false;
 	bool bCrouched = false;
+	bool bSwimming = false;
 	/** ELOGesture. 0 = none. */
 	uint8 Gesture = 0;
 };

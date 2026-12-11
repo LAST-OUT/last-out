@@ -47,6 +47,8 @@ private:
 	void BuildSneak();
 	void BuildSentry();
 	void BuildIsleLoot();
+	void BuildSwim();
+	void BuildNpcKill();
 	void BuildGear();
 	void BuildRoad(bool bDriver);
 	void BuildPerch();
