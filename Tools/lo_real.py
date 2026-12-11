@@ -143,7 +143,8 @@ def build(mats):
 def pistol(mark):
     m = Real().add("/Game/Weapons/Pistol/Meshes/SM_Pistol", place(0, 0, 0))
     if mark > 1:
-        m.box(0, 2, 13.6, 2.2, 4, 2.2, "Char", bevel=0.4).box(0, 2.1, 13.8, 1.4, 4.2, 1.4, "GlowBlue", bevel=0)
+        from lo_arms import reddot  # lo_arms imports this module, so import at call time
+        reddot(m, 3, 13.8, 2.2, 4, 3.4)  # open red dot on the slide (top 12.1), its window clear of the rear sight (12.4)
     if mark > 2:
         m.cyl(0, 26, 9.5, 1.6, 12, "Char", axis="y", seg=20)
     return m
