@@ -422,9 +422,11 @@ void ULOShotTour::Tick(float DeltaTime)
 			if (ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>())
 			{
 				PS->PlayerRole = ELOPlayerRole::Raider;
+				PS->ShownWeapon = TEXT("Latch2");  // one of our own SM_LO guns, so the sights view also checks its Sight socket
 			}
 			if (ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn()))
 			{
+				Character->RefreshLook();  // the role and gun changed here, not through replication
 				Character->bAiming = PageNames[Index] != TEXT("Hip");
 				Character->bSights = PageNames[Index] == TEXT("Sights");
 			}
