@@ -211,40 +211,37 @@ def add_outpost_loot(b):
     return True
 
 
-TOWN_TAG = "LO_IsleTownSafes1"
-TOWN_SAFES = {"GunStore": "TownSafeGun", "Pawn": "TownSafePawn", "Clinic": "TownSafeClinic",
-              "Hardware": "TownSafeHardware", "Clothes": "TownSafeClothes", "Food": "TownSafeFood"}
-# In the shop building's frame (front on +X, lo_isle_kit): against the back wall, past the stair lanes (x -466..-226,
-# y -476..64) and short of the shelves on the +Y wall; 540 from the counter at (40, 60), front clear towards the door.
-TOWN_SAFE_AT = (-400, 380)
+# Bravo Town shop safes, placed 2026-12-11 and taken out the same day: the town is inside the safe area, and the owner
+# keeps the safe area fully safe (robbing happens outside the wall). remove_town_safes clears them from older builds.
+OLD_TOWN_TAG = "LO_IsleTownSafes1"
+OLD_TOWN_ROWS = ("TownSafeGun", "TownSafePawn", "TownSafeClinic", "TownSafeHardware", "TownSafeClothes", "TownSafeFood")
 
 
-def add_town_safes(b):
-    """After lo_isle_town: a back-room safe in each Bravo Town shop, its loot scaled to the store (lo_loot_pools
-    TOWN_SAFES). Raiding one rings that shop's own alarm (ALOSupplyTarget). Bump TOWN_TAG to redo."""
-    import math
-    import lo_isle_town as town
-    everything = list(b.actors.get_all_level_actors())
-    if any(a.actor_has_tag(TOWN_TAG) for a in everything) or not any(a.actor_has_tag(town.TAG) for a in everything):
-        return False
-    for a in everything:
-        if str(a.get_folder_path()) == F and a.get_actor_label().startswith("IsleTownSafe"):
-            b.actors.destroy_actor(a)
-    placed = 0
-    for kind, objective in TOWN_SAFES.items():
-        shells = [a for a in everything if isinstance(a, unreal.StaticMeshActor) and a.actor_has_tag("Shop_" + kind)
-                  and str(a.get_folder_path()) == town.F + "/Shops/" + kind]
-        if not shells:
-            log("isle town safes: no {} building".format(kind))
-            continue
-        shell = max(shells, key=lambda a: a.get_actor_bounds(True)[1].x + a.get_actor_bounds(True)[1].y)
-        p, yaw = shell.get_actor_location(), shell.get_actor_rotation().yaw
-        wx, wy = isl.turn(TOWN_SAFE_AT[0], TOWN_SAFE_AT[1], yaw)
-        spot(b, "IsleTownSafe_" + kind, objective, "SM_LO_Safe", p.x + wx, p.y + wy, kit.FLOOR, yaw)
-        placed += 1
-    b.box(0, 0, -3250, 10, 10, 10, "Concrete", "Backdrop", solid=False).tags = [TOWN_TAG]
-    log("isle town safes: {} placed".format(placed))
-    return True
+def drop_town_rows():
+    """Takes the old TownSafe* rows out of DT_Objectives (a data rebuild keeps rows it no longer makes)."""
+    import json
+    lib = unreal.DataTableFunctionLibrary
+    dt = EAL.load_asset("/Game/LastOut/Data/DT_Objectives")
+    if not dt or not any(str(n) in OLD_TOWN_ROWS for n in lib.get_data_table_row_names(dt)):
+        return 0
+    rows = json.loads(lib.export_data_table_to_json_string(dt))
+    kept = [r for r in rows if r["Name"] not in OLD_TOWN_ROWS]
+    if not lib.fill_data_table_from_json_string(dt, json.dumps(kept)):
+        raise RuntimeError("could not drop the town safe rows")
+    EAL.save_loaded_asset(dt)
+    return len(rows) - len(kept)
+
+
+def remove_town_safes(b):
+    """Removes the six Bravo Town shop safes, their marker and their rows. Returns False once they are gone."""
+    rows = drop_town_rows()
+    gone = [a for a in b.actors.get_all_level_actors()
+            if a.get_actor_label().startswith("IsleTownSafe_") or a.actor_has_tag(OLD_TOWN_TAG)]
+    for a in gone:
+        b.actors.destroy_actor(a)
+    if gone or rows:
+        log("isle town safes removed: {} actors, {} rows".format(len(gone), rows))
+    return bool(gone)
 
 
 def add_loot(b):

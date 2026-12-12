@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-11 (LOOT_Valubles): Bravo Town shop safes taken out
+
+- Bravo Town is now inside the safe area (no masks), so the safes could not be robbed. The owner chose to take them
+  out: the safe area stays fully safe and robbing happens outside the wall. `lo_isle_loot.remove_town_safes` replaces
+  add_town_safes: it removed the 6 safes and their marker and dropped the 6 TownSafe* rows from DT_Objectives
+  (BOSS's build_content run: "7 actors, 6 rows"). `lo_loot_pools.TOWN_SAFES` is gone. Tier check: 41 spots, 0 issues.
+
 ## 2026-12-12 (BOSS): real buildings at FOB Bravo
 
 - New `Tools/lo_fob.py` (`LO_FobBravo2`, folder Islands/FOBBuildings), meshes from `build_art.py`, placed by

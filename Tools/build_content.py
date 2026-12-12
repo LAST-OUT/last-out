@@ -880,6 +880,6 @@ add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key
 add_city(materials, blueprints, MAP, lo_isle_loot.add_outpost_loot)  # crates and racks behind the outpost nests
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
 add_city(materials, blueprints, MAP, lo_fob.add_fob_buildings)  # real FOB Bravo armory, command post, hangars
-add_city(materials, blueprints, MAP, lo_isle_loot.add_town_safes)  # a back-room safe in each Bravo Town shop
+add_city(materials, blueprints, MAP, lo_isle_loot.remove_town_safes)  # the shop safes are gone: safe area stays safe
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")
