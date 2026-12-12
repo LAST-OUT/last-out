@@ -1,4 +1,4 @@
-// LAST OUT - the barter door page (Black Perch): goods plus cash in, heist tools out.
+// LAST OUT - the barter door page (North Plaza, safe area): goods plus cash in, heist tools out.
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
 #include "Profile/LOProfile.h"

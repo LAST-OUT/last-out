@@ -26,6 +26,8 @@ public:
 	/** FLOStyle::Pack(): face, hair, eyes, beard and clothing colours. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Last Out") int32 Style = 0;
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Last Out") bool bCharacterMade = false;
+	/** The tattoo picked at the end of the intake cutscene; sent as ?Tattoo= and worn as a patch (PatchRaven etc). */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Last Out") FName IntakeTattoo;
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Last Out") FName LastServer;
 
 	// Look settings the engine does not keep itself (see ApplyLook).

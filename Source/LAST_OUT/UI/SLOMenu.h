@@ -69,7 +69,7 @@ private:
 	/** Two grids side by side. Move gets the item and whether it goes from carried into the other grid. */
 	void BuildTransfer(TSharedRef<SVerticalBox> Root, const FText& Title, const FText& Help, const FLOInventoryData& Other, TFunction<void(const FGuid&, bool)> Move);
 	TSharedRef<SWidget> MakeWorldMap(bool bShowHere);
-	void BuildRook(TSharedRef<SVerticalBox> Root);
+	void BuildKit(TSharedRef<SVerticalBox> Root);
 	void BuildLocker(TSharedRef<SVerticalBox> Root);
 	void BuildTravel(TSharedRef<SVerticalBox> Root);
 	void BuildKeyBox(TSharedRef<SVerticalBox> Root, const class ALOPlot* Plot);

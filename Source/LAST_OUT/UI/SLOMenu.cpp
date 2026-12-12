@@ -247,7 +247,7 @@ void SLOMenu::Rebuild()
 	case ELOMenuPage::Outfitter: BuildOutfitter(Root); break;
 	case ELOMenuPage::Market: BuildMarket(Root); break;
 	case ELOMenuPage::Settings: BuildSettings(Root); break;
-	case ELOMenuPage::Rook: BuildRook(Root); break;
+	case ELOMenuPage::Kit: BuildKit(Root); break;
 	case ELOMenuPage::Locker: BuildLocker(Root); break;
 	case ELOMenuPage::Travel: BuildTravel(Root); break;
 	case ELOMenuPage::ShiftOver: BuildShiftOver(Root); break;
@@ -571,29 +571,25 @@ FReply SLOMenu::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	return FReply::Unhandled();
 }
 
-void SLOMenu::BuildRook(TSharedRef<SVerticalBox> Root)
+void SLOMenu::BuildKit(TSharedRef<SVerticalBox> Root)
 {
+	// The supply terminal in the safe area: the one-time starter kit, plus directions to the locker and the board.
 	const ALOPlayerState* PS = Controller->GetPlayerState<ALOPlayerState>();
-	Root->AddSlot().AutoHeight()[MakeMenuText(LOCTEXT("RookTitle", "ROOK"), 20)];
+	Root->AddSlot().AutoHeight()[MakeMenuText(LOCTEXT("KitTitle", "SUPPLY TERMINAL"), 20)];
 	Root->AddSlot().AutoHeight().Padding(0, 6, 0, 14)[MakeMenuText(PS->bStarterKitClaimed
-		? LOCTEXT("RookBack", "Still in one piece. Your locker is where you left it, and the board is lit.")
-		: LOCTEXT("RookHello", "First time at the Perch? Grab a kit. Ashford Reach can wait."), 14)];
+		? LOCTEXT("KitBack", "Starter kit already issued. Your locker is in the North Plaza, and the board is lit.")
+		: LOCTEXT("KitHello", "New arrival. One starter kit per person: take it before you head out the gate."), 14)];
 	if (!PS->bStarterKitClaimed)
 	{
-		Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("RookKit", "Grab a kit"), [this]() { Controller->ServerClaimKit(); })];
+		Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("KitClaim", "Take the starter kit"), [this]() { Controller->ServerClaimKit(); })];
 	}
-	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("RookLocker", "Where is my locker?"), [this]()
+	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("KitLocker", "Show me my locker"), [this]()
 	{
 		Controller->GuideTo(ALOLocker::StaticClass(), LOCTEXT("GuideLocker", "LOCKER"));
 		Controller->SetPage(ELOMenuPage::None);
 	})];
-	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("RookTravel", "Where can I go from here?"), [this]()
-	{
-		Controller->GuideTo(ALOTravelTerminal::StaticClass(), LOCTEXT("GuideTravel", "TRAVEL BOARD"));
-		Controller->SetPage(ELOMenuPage::None);
-	})];
-	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("RookBoard", "Show me the board"), [this]() { Controller->SetPage(ELOMenuPage::Unlocks); })];
-	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(FText::Format(LOCTEXT("RookStash", "Cash Stash ({0})"), FText::Format(LOCTEXT("RookStashSum", "${0}"), FText::AsNumber(PS->Stash))), [this]() { Controller->SetPage(ELOMenuPage::Stash); })];
+	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("KitBoard", "Open the board"), [this]() { Controller->SetPage(ELOMenuPage::Unlocks); })];
+	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(FText::Format(LOCTEXT("KitStash", "Cash Stash ({0})"), FText::Format(LOCTEXT("KitStashSum", "${0}"), FText::AsNumber(PS->Stash))), [this]() { Controller->SetPage(ELOMenuPage::Stash); })];
 	Root->AddSlot().AutoHeight().Padding(0, 4)[MakeButton(LOCTEXT("Leave", "Leave"), [this]() { Controller->SetPage(ELOMenuPage::None); })];
 }
 

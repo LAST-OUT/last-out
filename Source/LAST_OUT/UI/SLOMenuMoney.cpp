@@ -1,4 +1,4 @@
-// LAST OUT - the money page: laundering desk (house), bank counter and ATMs (Black Perch, Ashford Reach).
+// LAST OUT - the money page: laundering desk (house), bank counter and ATMs (safe area, Ashford Reach).
 #include "GameFramework/GameStateBase.h"
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"

@@ -36,7 +36,7 @@ namespace
 			{ "Gold", LOCTEXT("BoGold", "Those shiny bars..."), LOCTEXT("BoGoldT", "Open the gold key room."), LOCTEXT("BoGoldR", "INGOT vehicle livery") },
 			{ "Washer", LOCTEXT("BoDebt", "Clean money"), LOCTEXT("BoDebtT", "Launder $100,000 in total."), LOCTEXT("BoDebtR", "LEDGER tattoo") },
 			{ "Handcuffs", LOCTEXT("BoTime", "Do the time"), LOCTEXT("BoTimeT", "Spend an hour in the holding cell, all told."), LOCTEXT("BoTimeR", "SILENCE mask") },
-			{ "Roulette", LOCTEXT("BoLuck", "Lucky night"), LOCTEXT("BoLuckT", "Win 10 rounds at the Black Perch casino: roulette or blackjack."), LOCTEXT("BoLuckR", "LOADED DICE charm") },
+			{ "Roulette", LOCTEXT("BoLuck", "Lucky night"), LOCTEXT("BoLuckT", "Win 10 rounds at the North Plaza casino: roulette or blackjack."), LOCTEXT("BoLuckR", "LOADED DICE charm") },
 			{ "Mask", LOCTEXT("BoBoss", "Who runs the city now?"), LOCTEXT("BoBossT", "Claim every other step on this board."), LOCTEXT("BoBossR", "LAST OUT signature mask") },
 		};
 		return Texts.IsValidIndex(Step) ? Texts[Step] : Texts.Last();

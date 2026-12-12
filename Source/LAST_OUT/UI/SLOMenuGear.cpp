@@ -348,7 +348,7 @@ void SLOMenu::BuildUnlocks(TSharedRef<SVerticalBox> Root)
 			if (LOSettlement::CanResearch(Id, PS->Unlocks, PS->Currency, PS->HomeTier, PS->CompletedExtractions, Why))
 			{
 				Right->AddSlot().AutoHeight().Padding(0, 3)[MakeButton(FText::Format(LOCTEXT("DoUnlock", "Unlock for {0}"), FText::AsNumber(Row->Cost)), [this, Id]() { Controller->ServerResearch(Id); })];
-				Right->AddSlot().AutoHeight().Padding(0, 4)[MakeMenuText(LOCTEXT("UnlockPlace", "With Rook, or at a base you can use."), 10, DimText)];
+				Right->AddSlot().AutoHeight().Padding(0, 4)[MakeMenuText(LOCTEXT("UnlockPlace", "At the board terminal in the safe area, or at a base you can use."), 10, DimText)];
 			}
 			else
 			{

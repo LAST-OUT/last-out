@@ -1,4 +1,4 @@
-// LAST OUT - the Cash Stash page at Rook in Black Perch: a grid of $25k stacks, one row open to start.
+// LAST OUT - the Cash Stash page at the safe-area stash terminal: a grid of $25k stacks, one row open to start.
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
 #include "Profile/LOProfile.h"
@@ -91,7 +91,7 @@ void SLOMenu::BuildStash(TSharedRef<SVerticalBox> Root)
 	{
 		Root->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[LOStyle::Label(LOCTEXT("StFull", "Every row is open."), 11, LOStyle::Dim)];
 	}
-	Root->AddSlot().AutoHeight().Padding(0, 10, 0, 0)[MakeButton(LOCTEXT("StBack", "Back to Rook"), [this]() { Controller->SetPage(ELOMenuPage::Rook); })];
+	Root->AddSlot().AutoHeight().Padding(0, 10, 0, 0)[MakeButton(LOCTEXT("StBack", "Leave"), [this]() { Controller->SetPage(ELOMenuPage::None); })];
 }
 
 #undef LOCTEXT_NAMESPACE

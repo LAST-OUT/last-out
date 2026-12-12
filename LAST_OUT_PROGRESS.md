@@ -40,6 +40,18 @@ Last updated: 2026-12-04 (local time)
   (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
 - Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
 
+## 2026-12-12 (UI_INVENTORY): safe-area UI, intake cutscene and tattoo pick
+
+- Rook's page is now the safe area's supply terminal page (starter kit, locker, board, Cash Stash); "Back to Rook"
+  is "Leave". Black Perch is off the travel board, and menu text points to North Plaza / the safe area. The State
+  join asks for "RavensGate".
+- Big map: NORTH GATE / SOUTH GATE labels at every zoom; marks for the supply desks, lockers, casino tables and
+  barter door.
+- L_Opening plays itself as a cutscene (Space skips) and ends on four tattoo cards from LOBoard::IntakeTattoos. The
+  pick is saved as IntakeTattoo and sent as ?Tattoo= on join. Tools/loot_tiers.py now loads lo_safe.
+- Checked: build OK; -LOFrontAuto run picked PatchKey, join URL carried it; map shots. Not checked: a real join
+  wearing the patch (GAME_SYSTEMS' Safe test); cards show an initial, not patch art.
+
 ## 2026-12-11 (UI_INVENTORY): breath bar for swimming
 
 - Ten air squares over the hotbar, shown only while `ALOCharacter::Breath` is below `MaxBreath` (GAME_SYSTEMS'

@@ -29,6 +29,7 @@
 #include "World/LOInfra.h"
 #include "World/LORoadblock.h"
 #include "World/LOShopCounter.h"
+#include "World/LOSafeArea.h"
 #include "Game/LOShops.h"
 
 static const FLinearColor Amber(0.80f, 0.56f, 0.06f);
@@ -260,6 +261,24 @@ bool ALOHUD::GetMapMark(const AActor* Place, const ALOPlayerState* PS, FLOMapMar
 		const FLOShopRow* Store = LOShops::FindStore(Shop->ShopId);
 		return Store && Set(Store->IconName.IsNone() ? FName("Cash") : Store->IconName, FLinearColor(1.f, 0.78f, 0.35f));
 	}
+	// Safe area (North Plaza): supply terminals, lockers, the casino tables and the barter door.
+	if (const ALOSafeDesk* Desk = Cast<ALOSafeDesk>(Place))
+	{
+		const FLinearColor Safe(0.45f, 0.95f, 0.75f);
+		return Set(Desk->Service == ELODeskService::Stash ? FName("Atm") : Desk->Service == ELODeskService::Board ? FName("Board") : FName("Crate"), Safe);
+	}
+	if (Place->IsA<ALOLocker>())
+	{
+		return Set("Key", Plain);
+	}
+	if (Place->IsA<ALORouletteTable>())
+	{
+		return Set("Roulette", FLinearColor(1.f, 0.78f, 0.35f));
+	}
+	if (Place->IsA<ALOBarterDoor>())
+	{
+		return Set("Door", Plain);
+	}
 	if (Place->IsA<ALOOutfitter>())
 	{
 		return Set("Rifle", Plain);
@@ -389,6 +408,21 @@ void ALOHUD::DrawBigMap(const ALOPlayerController* PC, const ALOPlayerState* PS,
 		{
 			Badge(It->GetActorLocation(), ExitGreen, 13.f, "Flag");
 			Put(It->ExitName.ToString().ToUpper(), ExitGreen, P.X, P.Y + 16.f * U, 15.f, 0.5f, 1);
+		}
+	}
+	// Safe-area gates: always named, at every zoom, because they are the way in and out.
+	for (TActorIterator<ALOSafeGate> It(GetWorld()); It; ++It)
+	{
+		const FLinearColor Gate(0.45f, 0.95f, 0.75f);
+		Badge(It->GetActorLocation(), Gate, 12.f, "Door");
+		const FVector2D P = ToScreen(It->GetActorLocation());
+		if (Inside(P))
+		{
+			const FString Name = FString::Printf(TEXT("%s GATE"), *It->GateName.ToString().ToUpper());
+			const float TextW = Put(Name, FLinearColor::Transparent, -10000.f, 0.f, 13.f, 0.f, 1);
+			Named.Add(FBox2D(FVector2D(P.X - TextW * 0.5f - 4.f * U, P.Y + 14.f * U), FVector2D(P.X + TextW * 0.5f + 4.f * U, P.Y + 32.f * U)));
+			Box(FLinearColor(0.f, 0.f, 0.f, 0.7f), P.X - TextW * 0.5f - 4.f * U, P.Y + 14.f * U, TextW + 8.f * U, 18.f * U);
+			Put(Name, Gate, P.X, P.Y + 14.f * U, 13.f, 0.5f, 1);
 		}
 	}
 	for (TActorIterator<ALOInteractableActor> It(GetWorld()); It; ++It)
