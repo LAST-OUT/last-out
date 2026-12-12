@@ -1424,6 +1424,27 @@ FName LOBoard::Shown(const TArray<FName>& Worn, const TCHAR* Kind)
 	return NAME_None;
 }
 
+const TArray<FName>& LOBoard::IntakeTattoos()
+{
+	static const TArray<FName> Ids = { TEXT("PatchRaven"), TEXT("PatchKey"), TEXT("PatchCompass"), TEXT("PatchSerpent") };
+	return Ids;
+}
+
+bool LOBoard::GiveIntakeTattoo(FLOProfile& Profile, FName Id)
+{
+	if (!Profile.IntakeTattoo.IsNone() || !IntakeTattoos().Contains(Id))
+	{
+		return false;
+	}
+	Profile.IntakeTattoo = Id;
+	Profile.Cosmetics.AddUnique(Id);
+	if (Shown(Profile.WornExtras, TEXT("Patch")).IsNone())
+	{
+		Profile.WornExtras.Add(Id);
+	}
+	return true;
+}
+
 bool LOBoard::ToggleExtra(FLOProfile& Profile, FName Cosmetic, FString& OutError)
 {
 	const FString Kind = ExtraKind(Cosmetic);

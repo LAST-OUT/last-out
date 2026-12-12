@@ -529,6 +529,23 @@ void ALOPlayerController::ClientOpenMarket_Implementation()
 	SetPage(ELOMenuPage::Market);
 }
 
+void ALOPlayerController::ClientGateFade_Implementation(float Seconds)
+{
+	if (!PlayerCameraManager)
+	{
+		return;
+	}
+	PlayerCameraManager->StartCameraFade(0.f, 1.f, Seconds, FLinearColor::Black, false, true);
+	FTimerHandle Timer;
+	GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateWeakLambda(this, [this, Seconds]()
+	{
+		if (PlayerCameraManager)
+		{
+			PlayerCameraManager->StartCameraFade(1.f, 0.f, Seconds, FLinearColor::Black, false, false);
+		}
+	}), Seconds + 0.35f, false);
+}
+
 void ALOPlayerController::ClientOpenPage_Implementation(uint8 NewPage)
 {
 	SetPage(ELOMenuPage(NewPage));

@@ -95,6 +95,8 @@ struct FLOProfile
 	UPROPERTY() FName WornMask;
 	/** Other board rewards on show: at most one of each kind (Charm, Patch, Tattoo, Livery). */
 	UPROPERTY() TArray<FName> WornExtras;
+	/** The tattoo picked at the end of the intake cutscene, given once as a Patch cosmetic. None until picked. */
+	UPROPERTY() FName IntakeTattoo;
 
 	bool HasSalary() const { return PendingSalary > 0 || !PendingSalaryItems.IsEmpty(); }
 
@@ -381,6 +383,11 @@ namespace LOBoard
 	LAST_OUT_API FName Shown(const TArray<FName>& Worn, const TCHAR* Kind);
 	/** Puts an owned charm, patch, tattoo or livery on show (replacing one of the same kind), or takes it off. */
 	LAST_OUT_API bool ToggleExtra(FLOProfile& Profile, FName Cosmetic, FString& OutError);
+	/** The tattoos offered at the end of the intake cutscene. Each is worn as a Patch: SM_LO_<Id>. */
+	LAST_OUT_API const TArray<FName>& IntakeTattoos();
+	/** Gives the picked intake tattoo once: owned, and worn unless a patch is already on show. False when the id is
+	 *  not on offer or a tattoo was already given. */
+	LAST_OUT_API bool GiveIntakeTattoo(FLOProfile& Profile, FName Id);
 }
 
 /** Server-side owner of the profile store and the session lease. */

@@ -112,7 +112,7 @@ public:
 	void OpenMoney(ALOPlayerController* PC, ELOMoneyPlace Place);
 	/** Action is an ELOMoneyAction. Amount <= 0 means all. */
 	void Money(ALOPlayerController* PC, uint8 Action, int64 Amount);
-	/** Cash Stash at Rook. Action is an ELOStashAction; Amount <= 0 means all of it (or as much as fits). */
+	/** Cash Stash at the safe area terminal. Action is an ELOStashAction; Amount <= 0 means all of it (or as much as fits). */
 	void CashStash(ALOPlayerController* PC, uint8 Action, int64 Amount);
 	/** One roulette spin. Bet is an ELORouletteBet. */
 	void Roulette(ALOPlayerController* PC, uint8 Bet, int32 Pick, int64 Stake);
@@ -159,7 +159,7 @@ private:
 
 	/** Alive and standing at an actor of this class. Used by every request that a menu sends. */
 	bool IsAt(const ALOPlayerController* PC, UClass* ActorClass) const;
-	/** At Rook or on a plot this player may use: research and normal prices. */
+	/** At a safe area terminal or on a plot this player may use: research and normal prices. */
 	bool IsAtHomeTrader(const ALOPlayerController* PC) const;
 	void AddOffence(ALOPlayerState* PS);
 	void TickCell(ALOPlayerState* PS);

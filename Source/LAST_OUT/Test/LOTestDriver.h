@@ -51,7 +51,7 @@ private:
 	void BuildNpcKill();
 	void BuildGear();
 	void BuildRoad(bool bDriver);
-	void BuildPerch();
+	void BuildSafe();
 	void BuildRoutes();
 	void BuildDowntown();
 	void BuildHeist();
@@ -65,6 +65,10 @@ private:
 	ALOPlayerState* PS() const;
 	ALOCharacter* Me() const;
 	AActor* FindNamed(UClass* Class, FName Tag) const;
+	/** The safe area terminal for a service (uint8 ELODeskService). */
+	AActor* FindDesk(uint8 Service) const;
+	/** Standing on safe ground: no fighting, no masks. */
+	bool InSafeArea() const;
 	ALOCharacter* FindRaider() const;
 	int32 CountContainers(double Within = 0.0) const;
 	void Key(const FKey& InKey, bool bDown) const;

@@ -1,5 +1,5 @@
 # LAST OUT: play locally.
-# Default: starts the Cinder State service, which opens Black Perch, Raven's Gate and Outskirts copies itself
+# Default: starts the Cinder State service, which opens Raven's Gate (safe area and city) and Outskirts copies itself
 # and opens more as they fill (see LAST_OUT_SERVER_DESIGN.md). -Classic runs the old fixed set of four servers.
 # Players begin at the main menu. Only Cinder runs here; Saltline is listed but needs its own servers.
 # Close the game windows to stop; the servers are shut down for you.
@@ -26,20 +26,19 @@ $clients = @()
 $join = ''
 try {
     if ($Classic) {
-        $home1 = '-LOTravelBlackPerch=127.0.0.1:7779 -LOTravelCinder_Outskirts=127.0.0.1:7781'
+        $home1 = '-LOTravelCinder_Outskirts=127.0.0.1:7781'
         foreach ($s in @(@(7777, "-LOFreshInstance=127.0.0.1:7778 $home1", 'L_RavensGate_Slice'),
                 @(7778, "-LOFreshInstance=127.0.0.1:7777 $home1", 'L_RavensGate_Slice'),
-                @(7781, '-LOWorld=Cinder -LOTravelBlackPerch=127.0.0.1:7779 -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778', 'L_Outskirts'),
-                @(7779, '-LOWorld=Cinder -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778 -LOTravelOutskirts=127.0.0.1:7781', 'L_BlackPerch'))) {
+                @(7781, '-LOWorld=Cinder -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778', 'L_Outskirts'))) {
             $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/$($s[2]) -server -port=$($s[0]) -LOSelf=127.0.0.1:$($s[0]) -LOShiftSeconds=$($ShiftMinutes * 60) $($s[1]) $(if ($Test -or $Hooks) { '-LOTestHooks' }) -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\LocalServer$($s[0]).log`"" -PassThru -WindowStyle Hidden
         }
         'Waiting for servers...'
         $end = (Get-Date).AddSeconds(180)
-        while (@(Get-NetUDPEndpoint -LocalPort 7777, 7778, 7779, 7781 -ErrorAction SilentlyContinue).Count -lt 4) {
+        while (@(Get-NetUDPEndpoint -LocalPort 7777, 7778, 7781 -ErrorAction SilentlyContinue).Count -lt 3) {
             if ((Get-Date) -gt $end) { throw 'Servers did not start. See Saved\Logs\LocalServer*.log' }
             Start-Sleep 1
         }
-        $first = '127.0.0.1:7779'
+        $first = '127.0.0.1:7777'
     }
     else {
         $spawn = "-LOShiftSeconds=$($ShiftMinutes * 60)$(if ($Test -or $Hooks) { ' -LOTestHooks' })"
@@ -52,14 +51,14 @@ try {
             try {
                 $status = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:7700/status' -Body '{}' -ContentType 'application/json' -TimeoutSec 3
                 $ready = @($status.instances | Where-Object { $_.ready })
-                if ($ready.Count -ge 3) { break }
+                if ($ready.Count -ge 2) { break }
             }
             catch { }
             if ((Get-Date) -gt $end) { throw 'The State did not open its copies. See Saved\Logs\State_*.log' }
             Start-Sleep 2
         }
         $ready | ForEach-Object { "  $($_.location) at $($_.address)" }
-        $first = ($ready | Where-Object { $_.location -eq 'BlackPerch' } | Select-Object -First 1).address
+        $first = ($ready | Where-Object { $_.location -eq 'RavensGate' } | Select-Object -First 1).address
         $join = '-LOJoinState_Cinder=127.0.0.1:7700'
     }
     if ($Test) {

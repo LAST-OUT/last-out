@@ -20,7 +20,8 @@ Outskirts persistent per State, city and hub instanced, separate levels per inst
 
 Maps (separate levels, each its own server process):
 - `L_FrontEnd` (menu) and `L_Opening` (intake): client only.
-- `L_BlackPerch`: start hub, the motel-and-fixer stop. Instanced, 24 a copy.
+- `L_BlackPerch`: retired 2026-12-12. Players now arrive in the walled safe area on Raven's Gate (FOB Bravo,
+  Bravo Town, the North Plaza casino), and leave it through the gates.
 - `L_RavensGate_Slice`: **Ashford Reach**, living core + war zone. Instanced, 20 a copy.
 - `L_Outskirts`: plots, territory, Sales Centers. One per State, data on the State.
 

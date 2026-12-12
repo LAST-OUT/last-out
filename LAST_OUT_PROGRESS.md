@@ -9,6 +9,18 @@ Last updated: 2026-12-04 (local time)
   add_town_safes: it removed the 6 safes and their marker and dropped the 6 TownSafe* rows from DT_Objectives
   (BOSS's build_content run: "7 actors, 6 rows"). `lo_loot_pools.TOWN_SAFES` is gone. Tier check: 41 spots, 0 issues.
 
+## 2026-12-12 (BOSS): the walled safe area on Raven's Gate; Black Perch retired
+
+- Owner's change: a safe area on the main map with shops, Rook gone, blackjack and roulette moved there, a big gate
+  out. New `Tools/lo_safe.py` (`LO_SafeArea2`): a 9 m concrete wall round FOB Bravo, Bravo Town and the ring road;
+  a big gate on each bridge road (towers, closed steel leaves, "FOB BRAVO - SAFE ZONE"); the North Plaza with a
+  casino hall (roulette and blackjack with croupiers), a quartermaster row and a locker shed; 8 SafeStart spawns;
+  a SafeArea zone (no PvP, no masks) over the whole walled area, which was Wilds (PvP) outside the compound.
+- `place_stations()` puts GAME_SYSTEMS' gate actors (fade, then the far side) and desks (kit, Cash Stash, board),
+  a locker and the barter door on the markers once those classes are built.
+- Black Perch is no longer built (`build_content.py`: map, Rook, Perch casino and barter steps removed).
+- Intake tattoo patches: SM_LO_PatchRaven / Key / Compass / Serpent (`lo_gear.intake_patches`).
+
 ## 2026-12-12 (BOSS): real buildings at FOB Bravo
 
 - New `Tools/lo_fob.py` (`LO_FobBravo2`, folder Islands/FOBBuildings), meshes from `build_art.py`, placed by

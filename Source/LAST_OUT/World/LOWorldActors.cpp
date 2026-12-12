@@ -873,7 +873,7 @@ void ALOMedicalPost::OnInteractCompleted(ALOCharacter* User)
 	User->Heal(User->GetMaxHealth());
 }
 
-// ---------------------------------------------------------------- Black Perch
+// ---------------------------------------------------------------- Safe area stations
 
 static void OpenPage(const ALOCharacter* User, ELOMenuPage Page)
 {
@@ -889,40 +889,6 @@ static bool NeedsCalmSettler(const ALOCharacter* User, FText& OutReason)
 	OutReason = LOCTEXT("CalmOnly", "Settlers only. Mask off, off duty, no raid on you.");
 	return PS && PS->IsProtectedSettler();
 }
-
-ALORook::ALORook()
-{
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	Mesh->SetStaticMesh(Cylinder.Object);
-	Mesh->SetRelativeScale3D(FVector(0.6f, 0.6f, 1.4f));
-	Person = CreateDefaultSubobject<ULOBodyComponent>(TEXT("Person"));
-	Person->SetupAttachment(Mesh);
-	Person->SetUsingAbsoluteScale(true);
-	Person->SetRelativeLocation(FVector(0, 0, -51.f));
-	Sign->SetText(LOCTEXT("SignRook", "ROOK"));
-	StatusLight->SetLightColor(FLinearColor(1.f, 0.75f, 0.4f));
-}
-
-void ALORook::PostInitializeComponents()
-{
-	Super::PostInitializeComponents();
-	if (GetWorld() && GetWorld()->IsGameWorld() && GetNetMode() != NM_DedicatedServer)
-	{
-		FLOOutfit Outfit;
-		Outfit.Skin = ULOGameSettings::GetSkinColor(2);
-		Outfit.Shirt = FLinearColor(0.16f, 0.05f, 0.02f);
-		Outfit.Trousers = FLinearColor(0.03f, 0.03f, 0.03f);
-		Outfit.Trim = FLinearColor(0.5f, 0.25f, 0.05f);
-		Outfit.Mark = 1;
-		Outfit.Headwear = TEXT("SM_LO_Cap");
-		Outfit.Torso = TEXT("SM_LO_Vest");
-		Person->Dress(Outfit);
-		Mesh->SetVisibility(Person->GetSkeletalMeshAsset() == nullptr);
-	}
-}
-
-FText ALORook::GetInteractPrompt(const ALOCharacter* User) const { return LOCTEXT("TalkRook", "Talk to Rook"); }
-void ALORook::OnInteractCompleted(ALOCharacter* User) { OpenPage(User, ELOMenuPage::Rook); }
 
 ALOOutfitter::ALOOutfitter()
 {

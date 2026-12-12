@@ -63,3 +63,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   be shot and looted (NpcKill 14/14, loot rows by LOOT in f9ec050).
 - 2026-12-12: FOB Bravo placeholder boxes replaced by real buildings (Tools/lo_fob.py): a walk-in armory
   bunker, a two-storey command post behind the Duty terminal and three open vehicle hangars.
+- 2026-12-12: walled safe area on the west island (wall, two gates, North Plaza casino and quartermaster;
+  Tools/lo_safe.py); Black Perch no longer built; four intake tattoo patches.

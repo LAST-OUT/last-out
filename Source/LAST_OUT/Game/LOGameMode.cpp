@@ -26,6 +26,7 @@
 #include "World/LOInfra.h"
 #include "World/LOSecurity.h"
 #include "World/LOVehicle.h"
+#include "World/LOSafeArea.h"
 #include "World/LOWorldActors.h"
 
 #define LOCTEXT_NAMESPACE "LastOut"
@@ -190,6 +191,11 @@ FString ALOGameMode::InitNewPlayer(APlayerController* NewPlayer, const FUniqueNe
 		Profile.Skin = FMath::Clamp(UGameplayStatics::GetIntOption(Options, TEXT("Skin"), 0), 0, 5);
 		Profile.Mark = FMath::Clamp(UGameplayStatics::GetIntOption(Options, TEXT("Mark"), 0), 0, 4);
 		Profile.Style = FLOStyle::Unpack(UGameplayStatics::GetIntOption(Options, TEXT("Style"), 0)).Pack();
+	}
+	// The tattoo picked at the end of the intake cutscene, sent by the front end; given once.
+	if (LOBoard::GiveIntakeTattoo(Profile, FName(*UGameplayStatics::ParseOption(Options, TEXT("Tattoo")))))
+	{
+		UE_LOG(LogLastOut, Log, TEXT("TATTOO %s picked %s"), *Key, *Profile.IntakeTattoo.ToString());
 	}
 	ALOPlayerState* PS = NewPlayer->GetPlayerState<ALOPlayerState>();
 	FGuid Ticket;
@@ -446,13 +452,23 @@ AActor* ALOGameMode::ChoosePlayerStart_Implementation(AController* Player)
 #if !UE_BUILD_SHIPPING
 	bSkipHubStarts = FParse::Param(FCommandLine::Get(), TEXT("LOTestHooks")) && !FParse::Param(FCommandLine::Get(), TEXT("LOHubStarts"));
 #endif
-	TArray<APlayerStart*> Matches, HubMatches;
+	TArray<APlayerStart*> Matches, HubMatches, SafeMatches;
 	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
 	{
 		if (It->PlayerStartTag == Wanted)
 		{
-			(bSkipHubStarts && (It->ActorHasTag(TEXT("HubStart")) || It->ActorHasTag(TEXT("LO_Hubs2"))) ? HubMatches : Matches).Add(*It);
+			const bool bHub = It->ActorHasTag(TEXT("HubStart")) || It->ActorHasTag(TEXT("LO_Hubs2")) || It->ActorHasTag(TEXT("SafeStart"));
+			(bSkipHubStarts && bHub ? HubMatches : Matches).Add(*It);
+			if (!bSkipHubStarts && It->ActorHasTag(TEXT("SafeStart")))
+			{
+				SafeMatches.Add(*It);
+			}
 		}
+	}
+	// Settlers arrive in the safe area (FOB Bravo's North Plaza) wherever else the map has starts.
+	if (!SafeMatches.IsEmpty())
+	{
+		Matches = MoveTemp(SafeMatches);
 	}
 	if (Matches.IsEmpty())
 	{
@@ -1849,7 +1865,7 @@ bool ALOGameMode::IsAt(const ALOPlayerController* PC, UClass* ActorClass) const
 
 bool ALOGameMode::IsAtHomeTrader(const ALOPlayerController* PC) const
 {
-	if (IsAt(PC, ALORook::StaticClass()))
+	if (IsAt(PC, ALOSafeDesk::StaticClass()))
 	{
 		return true;
 	}
@@ -1867,7 +1883,7 @@ void ALOGameMode::Research(ALOPlayerController* PC, FName UnlockId)
 	}
 	if (!IsAtHomeTrader(PC))
 	{
-		PC->ClientNotify(LOCTEXT("UnlockWhere", "Unlocks are arranged with Rook, or at a base you can use."));
+		PC->ClientNotify(LOCTEXT("UnlockWhere", "Unlocks are arranged at the safe area's unlock board, or at a base you can use."));
 		return;
 	}
 	FString Error;
@@ -1886,11 +1902,11 @@ void ALOGameMode::BuyGear(ALOPlayerController* PC, const FGuid& PurchaseId, FNam
 	}
 	if (!bCity && !IsAtHomeTrader(PC))
 	{
-		PC->ClientNotify(LOCTEXT("GearWhere", "Buy from Rook, at a base you can use, or from an Outfitter in the city."));
+		PC->ClientNotify(LOCTEXT("GearWhere", "Buy at the safe area's terminals, at a base you can use, or from an Outfitter in the city."));
 		return;
 	}
-	// At a house (not with Rook, not in the city): an Armoury or Quartermaster nearby takes a cut off the price.
-	const ALOPlot* Home = !bCity && !IsAt(PC, ALORook::StaticClass()) ? PS->ViewedPlot.Get() : nullptr;
+	// At a house (not at a safe area terminal, not in the city): an Armoury or Quartermaster nearby takes a cut off the price.
+	const ALOPlot* Home = !bCity && !IsAt(PC, ALOSafeDesk::StaticClass()) ? PS->ViewedPlot.Get() : nullptr;
 	const FLOUnlockRow* Unlock = ULOGameSettings::FindUnlock(UnlockId);
 	const float Rate = Home && Unlock ? LOInfra::GearRate(Home->InfraMask, Unlock->ItemId) : 1.f;
 	FString Error;
@@ -1902,7 +1918,7 @@ void ALOGameMode::BuyGear(ALOPlayerController* PC, const FGuid& PurchaseId, FNam
 void ALOGameMode::ClaimKit(ALOPlayerController* PC)
 {
 	ALOPlayerState* PS = PC->GetPlayerState<ALOPlayerState>();
-	if (!PS || !IsAt(PC, ALORook::StaticClass()))
+	if (!PS || !IsAt(PC, ALOSafeDesk::StaticClass()))
 	{
 		return;
 	}

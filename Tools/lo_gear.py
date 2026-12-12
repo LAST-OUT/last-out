@@ -204,10 +204,64 @@ def wrap(m, mat, low, high, side, thick):
     unreal.GeometryScript_MeshEdits.append_mesh(m.mesh, part, unreal.Transform())
 
 
+# The tattoo picked at the end of the intake cutscene, worn as a chest patch (owner, 2026-12-12; ids by GAME_SYSTEMS)
+INTAKE_PATCHES = ("SM_LO_PatchRaven", "SM_LO_PatchKey", "SM_LO_PatchCompass", "SM_LO_PatchSerpent")
+
+
+def intake_patches(mats, px, py, pz):
+    """Four chest patches in the PatchRecon spot: a stitched base, then the design raised on its face (+Y).
+    In the patch plane x is across and z is up, so a turn in that plane is a pitch."""
+    def base(color, field):
+        m = Model()
+        m.box(px, py, pz, 8.4, 0.5, 7.0, color, bevel=0.25).box(px, py + 0.3, pz, 7.4, 0.2, 6.0, field, bevel=0)
+        for z in (pz - 3.6, pz + 3.6):
+            m.box(px, py + 0.1, z, 8.6, 0.6, 0.4, "Char", bevel=0)
+        return m
+
+    def bar(m, x, z, length, width, angle, mat, lift=0.5):
+        m.box(px + x, py + lift, pz + z, length, 0.2, width, mat, pitch=angle, bevel=0)
+        return m
+
+    if wanted("SM_LO_PatchRaven"):  # a raven in flight: black body and spread wings on blue
+        m = base("Char", "Blue")
+        m.ball(px, py + 0.5, pz - 0.3, 1.1, "Char", ry=0.3, rz=0.7)
+        m.ball(px + 1.0, py + 0.55, pz + 0.4, 0.55, "Char", ry=0.3)
+        bar(m, 0.9, 0.35, 0.7, 0.3, 0, "GoldMetal", 0.62)  # beak
+        for s in (-1, 1):
+            bar(m, s * 1.9, 0.5, 3.0, 0.9, s * -25, "Char")
+            bar(m, s * 3.0, 1.2, 1.6, 0.5, s * -50, "Char")
+        bar(m, -0.9, -1.3, 1.4, 0.6, 35, "Char")  # tail
+        m.save("SM_LO_PatchRaven", mats, False)
+    if wanted("SM_LO_PatchKey"):  # a skeleton key crossed with a knife on ochre
+        m = base("Char", "FreightOchre")
+        bar(m, 0, 0, 6.0, 0.45, 45, "Steel")
+        m.ring(px - 2.2, py + 0.55, pz + 2.2, 0.8, 0.22, "Steel", axis="y")
+        bar(m, 2.0, -1.3, 0.9, 0.35, -45, "Steel").box(px + 2.4, py + 0.5, pz - 1.6, 0.6, 0.2, 0.35, "Steel", pitch=45, bevel=0)
+        bar(m, 0.9, 0.9, 3.8, 0.6, -45, "White", 0.6)   # blade
+        bar(m, -1.7, -1.7, 2.0, 0.7, -45, "WarmWood", 0.6)  # handle
+        m.save("SM_LO_PatchKey", mats, False)
+    if wanted("SM_LO_PatchCompass"):  # a compass rose on teal
+        m = base("Char", "FreightTeal")
+        m.ring(px, py + 0.45, pz, 2.5, 0.2, "Sand", axis="y")
+        for angle, length, mat in ((0, 5.6, "White"), (90, 5.6, "White"), (45, 3.6, "Sand"), (-45, 3.6, "Sand")):
+            bar(m, 0, 0, length, 0.55, angle, mat, 0.55)
+        bar(m, 0, 2.2, 0.7, 0.7, 45, "CarRed", 0.62)  # north point
+        m.ball(px, py + 0.65, pz, 0.45, "Char")
+        m.save("SM_LO_PatchCompass", mats, False)
+    if wanted("SM_LO_PatchSerpent"):  # a coiled snake on olive
+        m = base("Char", "Green")
+        m.ring(px, py + 0.45, pz - 0.4, 2.3, 0.4, "GoldMetal", axis="y")
+        m.ring(px, py + 0.5, pz - 0.4, 1.3, 0.35, "GoldMetal", axis="y")
+        bar(m, 1.6, 2.0, 1.8, 0.55, -40, "GoldMetal")    # neck rising out of the coil
+        m.ball(px + 2.4, py + 0.6, pz + 2.6, 0.6, "GoldMetal", ry=0.3, rz=0.45)
+        m.box(px + 2.9, py + 0.7, pz + 2.6, 0.6, 0.15, 0.1, "CarRed", bevel=0)  # tongue
+        m.save("SM_LO_PatchSerpent", mats, False)
+
+
 def board_extras(mats, f):
     """Operation Board rewards worn on the body: chest patch, hip charms, neck tattoo. Fitted to the measured body
     (feet at 0, facing +Y, left is +X)."""
-    names = ("SM_LO_PatchRecon", "SM_LO_CharmWire", "SM_LO_CharmKeyring", "SM_LO_CharmDice", "SM_LO_TattooLedger")
+    names = ("SM_LO_PatchRecon", "SM_LO_CharmWire", "SM_LO_CharmKeyring", "SM_LO_CharmDice", "SM_LO_TattooLedger") + INTAKE_PATCHES
     if not any(wanted(n) for n in names):
         return
     body = unreal.load_asset("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple")
@@ -238,6 +292,9 @@ def board_extras(mats, f):
         for z in (pz - 3.6, pz + 3.6):
             m.box(px, py + 0.1, z, 8.6, 0.6, 0.4, "Char", bevel=0)
         m.save("SM_LO_PatchRecon", mats, False)
+    if any(wanted(n) for n in INTAKE_PATCHES):
+        px, pz = 9.0, chest + 9.0
+        intake_patches(mats, px, front_at(px, pz) + 2.4, pz)
 
     # Charms: clipped high on the right chest, across from the patch, hanging down the front (+Y)
     hz = chest + 8.0

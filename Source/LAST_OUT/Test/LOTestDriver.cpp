@@ -13,6 +13,8 @@
 #include "Profile/LOProfile.h"
 #include "World/LORoadblock.h"
 #include "World/LOCashPile.h"
+#include "Engine/TargetPoint.h"
+#include "World/LOSafeArea.h"
 #include "World/LOVehicle.h"
 #include "World/LOWorldActors.h"
 
@@ -95,6 +97,24 @@ void ULOTestDriver::Tap(const FKey& InKey)
 	Releases.Emplace(FPlatformTime::Seconds() + 0.15, InKey);
 }
 
+AActor* ULOTestDriver::FindDesk(uint8 Service) const
+{
+	for (TActorIterator<ALOSafeDesk> It(GetWorld()); It; ++It)
+	{
+		if (uint8(It->Service) == Service)
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+bool ULOTestDriver::InSafeArea() const
+{
+	const FLOZoneRow& Zone = ULOGameSettings::FindZone(PS()->ZoneId);
+	return Me() && !Zone.bAllowPvP && !Zone.bAllowMaskUp;
+}
+
 void ULOTestDriver::Face(const AActor* Target) const
 {
 	FVector Eye;
@@ -155,7 +175,7 @@ void ULOTestDriver::BeginPlay()
 	else if (Scenario == TEXT("Disconnect")) { BuildDisconnect(); }
 	else if (Scenario == TEXT("Crash")) { BuildCrash(false); }
 	else if (Scenario == TEXT("CrashRejoin")) { BuildCrash(true); }
-	else if (Scenario == TEXT("Perch")) { BuildPerch(); }
+	else if (Scenario == TEXT("Safe")) { BuildSafe(); }
 	else if (Scenario == TEXT("Routes")) { BuildRoutes(); }
 	else if (Scenario == TEXT("Downtown")) { BuildDowntown(); }
 	else if (Scenario == TEXT("Heist")) { BuildHeist(); }
@@ -445,11 +465,6 @@ void ULOTestDriver::BuildRaider()
 
 	auto Board = [this]() { return FindNamed(ALOTravelTerminal::StaticClass(), NAME_None); };
 	GoTo(TEXT("travel terminal in Raven's Gate"), Board);
-	Step(TEXT("P travels to Black Perch with proceeds"), [this]() { PC()->ServerTravelTo(TEXT("BlackPerch")); }, [this]()
-	{
-		return Me() && PS()->ZoneId == TEXT("BlackPerch") && PS()->Currency == LOTest::Currency;
-	}, 60.0);
-	GoTo(TEXT("travel terminal in Black Perch"), Board);
 	Step(TEXT("P going back avoids the instance that was robbed"), [this]() { PC()->ServerTravelTo(TEXT("RavensGate")); }, [this]()
 	{
 		const ALOGameState* GS = GetWorld()->GetGameState<ALOGameState>();
@@ -602,7 +617,7 @@ void ULOTestDriver::BuildArrest(bool bSuspect)
 
 void ULOTestDriver::BuildShift(bool bMate)
 {
-	auto Rook = [this]() { return FindNamed(ALORook::StaticClass(), NAME_None); };
+	auto Rook = [this]() { return FindDesk(uint8(ELODeskService::Kit)); };
 	auto Terminal = [this]() { return FindNamed(ALODutyTerminal::StaticClass(), NAME_None); };
 	auto Target = [this]() { return FindNamed(ALOSupplyTarget::StaticClass(), TEXT("Test1")); };
 	auto Container = [this]() { return FindNamed(ALOLootContainer::StaticClass(), NAME_None); };
@@ -736,15 +751,15 @@ void ULOTestDriver::WalkTo(const FString& Name, const FVector& Floor)
 	}, 40.0);
 }
 
-/** Every road between the three maps, on the servers Tools/PlayLocal.ps1 starts. */
+/** Every road between the two maps, on the servers Tools/PlayLocal.ps1 starts. */
 void ULOTestDriver::BuildTour()
 {
-	Step(TEXT("arrived at Black Perch"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; }, [this]() { return Me() && PS()->ZoneId == TEXT("BlackPerch"); }, 90.0);
-	for (const TCHAR* Place : { TEXT("Outskirts"), TEXT("RavensGate"), TEXT("Outskirts"), TEXT("BlackPerch"), TEXT("RavensGate"), TEXT("BlackPerch") })
+	Step(TEXT("arrived in the safe area"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; }, [this]() { return InSafeArea(); }, 90.0);
+	for (const TCHAR* Place : { TEXT("Outskirts"), TEXT("RavensGate"), TEXT("Outskirts"), TEXT("RavensGate") })
 	{
 		const FName Id(Place);
 		GoTo(TEXT("travel terminal"), [this]() { return FindNamed(ALOTravelTerminal::StaticClass(), NAME_None); });
-		const FString Map = Id == TEXT("Outskirts") ? TEXT("L_Outskirts") : Id == TEXT("RavensGate") ? TEXT("L_RavensGate_Slice") : TEXT("L_BlackPerch");
+		const FString Map = Id == TEXT("Outskirts") ? TEXT("L_Outskirts") : TEXT("L_RavensGate_Slice");
 		Step(FString(TEXT("travelled to ")) + Place, [this, Id]() { PC()->ServerTravelTo(Id); }, [this, Map]() { return Me() && PS() && GetWorld()->GetMapName().Contains(Map); }, 90.0);
 	}
 }
@@ -1152,27 +1167,66 @@ void ULOTestDriver::BuildRoadOut(bool bOfficer)
 	Step(TEXT("stops"), [this]() { Key(EKeys::W, false); }, [this]() { return Me()->Vehicle && FMath::Abs(Me()->Vehicle->GetSpeed()) < 60.f; }, 20.0);
 }
 
-// ---------------------------------------------------------------- Black Perch: Rook, kit, locker, travel
+// ---------------------------------------------------------------- Safe area: supply terminals, locker, gates, casino
 
-void ULOTestDriver::BuildPerch()
+void ULOTestDriver::BuildSafe()
 {
-	auto Rook = [this]() { return FindNamed(ALORook::StaticClass(), NAME_None); };
+	auto Rook = [this]() { return FindDesk(uint8(ELODeskService::Kit)); };
+	auto StashDesk = [this]() { return FindDesk(uint8(ELODeskService::Stash)); };
+	// A spot just inside the North gate's box on the side of the given marker, so the gate sends the player across.
+	auto GateSide = [this](const TCHAR* Marker)
+	{
+		const AActor* Gate = FindNamed(ALOSafeGate::StaticClass(), NAME_None);
+		const FName Tag(Marker);
+		for (TActorIterator<ATargetPoint> It(GetWorld()); Gate && It; ++It)
+		{
+			if (It->ActorHasTag(Tag))
+			{
+				return Gate->GetActorLocation() + (It->GetActorLocation() - Gate->GetActorLocation()).GetSafeNormal2D() * 150.0;
+			}
+		}
+		return FVector::ZeroVector;
+	};
+	auto Near = [this](const TCHAR* Marker)
+	{
+		const FName Tag(Marker);
+		for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+		{
+			if (It->ActorHasTag(Tag))
+			{
+				return FVector::Dist2D(It->GetActorLocation(), Me()->GetActorLocation()) < 400.0;
+			}
+		}
+		return false;
+	};
 	auto Locker = [this]() { return FindNamed(ALOLocker::StaticClass(), NAME_None); };
-	auto Board = [this]() { return FindNamed(ALOTravelTerminal::StaticClass(), NAME_None); };
+	// The compound's own travel terminal: the nearest one, not the city's.
+	auto Board = [this]() -> AActor*
+	{
+		AActor* Best = nullptr;
+		for (TActorIterator<ALOTravelTerminal> It(GetWorld()); It; ++It)
+		{
+			if (!Best || FVector::DistSquared(It->GetActorLocation(), Me()->GetActorLocation()) < FVector::DistSquared(Best->GetActorLocation(), Me()->GetActorLocation()))
+			{
+				Best = *It;
+			}
+		}
+		return Best;
+	};
 	auto Close = [this]() { PC()->SetPage(ELOMenuPage::None); };
 	auto Carried = [this]() { return PS()->Inventory.Items.Num(); };
 	FString ServerC;
 	FParse::Value(FCommandLine::Get(), TEXT("LOServerC="), ServerC);
 
-	Step(TEXT("P arrives at Black Perch with nothing"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; ULOUserSettings::Get().InteractKey = EKeys::E; }, [this, Carried]()
+	Step(TEXT("P arrives in the safe area with nothing"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; ULOUserSettings::Get().InteractKey = EKeys::E; }, [this, Carried]()
 	{
-		return Me() && PS()->ZoneId == TEXT("BlackPerch") && Carried() == 0 && !PS()->bStarterKitClaimed;
+		return InSafeArea() && Carried() == 0 && !PS()->bStarterKitClaimed;
 	}, 60.0);
-	After(TEXT("P masks are refused at the Perch"), 1.5, [this]() { Tap(EKeys::M); }, [this]() { return PS()->IsProtectedSettler() && !PS()->bMaskOn; });
-	After(TEXT("P kit is refused away from Rook"), 1.5, [this]() { PC()->ServerClaimKit(); }, [this, Carried]() { return Carried() == 0; });
-	GoTo(TEXT("Rook"), Rook);
-	Step(TEXT("P E talks to Rook"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Rook; });
-	Step(TEXT("P Rook gives the first kit"), [this]() { PC()->ServerClaimKit(); }, [this, Carried]() { LOTest::Secured = Carried(); return PS()->bStarterKitClaimed && Carried() > 0; });
+	After(TEXT("P masks are refused in the safe area"), 1.5, [this]() { Tap(EKeys::M); }, [this]() { return PS()->IsProtectedSettler() && !PS()->bMaskOn; });
+	After(TEXT("P kit is refused away from the supply terminal"), 1.5, [this]() { PC()->ServerClaimKit(); }, [this, Carried]() { return Carried() == 0; });
+	GoTo(TEXT("supply terminal"), Rook);
+	Step(TEXT("P E opens the supply terminal"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Kit; });
+	Step(TEXT("P the terminal gives the first kit"), [this]() { PC()->ServerClaimKit(); }, [this, Carried]() { LOTest::Secured = Carried(); return PS()->bStarterKitClaimed && Carried() > 0; });
 	After(TEXT("P no second kit"), 1.5, [this]() { PC()->ServerClaimKit(); }, [Carried]() { return Carried() == LOTest::Secured; });
 	auto EatRation = [this]()
 	{
@@ -1208,13 +1262,18 @@ void ULOTestDriver::BuildPerch()
 	GoTo(TEXT("travel terminal"), Board);
 	After(TEXT("P locker is refused from a distance"), 1.5, [this]() { PC()->ServerLockerMove(PS()->Locker.Items[0].InstanceId, false); }, [this]() { return PS()->Locker.Items.Num() == 1; });
 	Step(TEXT("P E opens the travel board"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Travel; });
-	After(TEXT("P closed destination keeps the player here"), 1.5, [this]() { PC()->ServerTravelTo(TEXT("Outskirts")); }, [this]() { return PS()->ZoneId == TEXT("BlackPerch"); });
-	Step(TEXT("P travels to Raven's Gate with carried goods"), [this]() { PC()->ServerTravelTo(TEXT("RavensGate")); }, [this, Carried]()
+	After(TEXT("P closed destination keeps the player here"), 1.5, [this]() { PC()->ServerTravelTo(TEXT("Outskirts")); }, [this]() { return InSafeArea(); });
+	Step(TEXT("P travel board closed"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
+
+	// Out through the North gate on foot and back in: a fade and a move to the far side, same map.
+	Step(TEXT("P walks out through the North gate"), [this, GateSide]() { PC()->ServerTestTeleport(GateSide(TEXT("SafeGate_North_In")) + FVector(0, 0, 60)); }, [this, Near, Carried]()
 	{
-		return Me() && PS()->ZoneId == TEXT("LivingCore") && Carried() == LOTest::Secured - 1 && PS()->Locker.Items.Num() == 1;
-	}, 60.0);
-	GoTo(TEXT("travel terminal in Raven's Gate"), Board);
-	Step(TEXT("P travels back"), [this]() { PC()->ServerTravelTo(TEXT("BlackPerch")); }, [this]() { return Me() && PS()->ZoneId == TEXT("BlackPerch"); }, 60.0);
+		return Near(TEXT("SafeGate_North_Out")) && !InSafeArea() && Carried() == LOTest::Secured - 1;
+	}, 15.0);
+	Step(TEXT("P comes back in through the gate"), [this, GateSide]() { PC()->ServerTestTeleport(GateSide(TEXT("SafeGate_North_Out")) + FVector(0, 0, 60)); }, [this, Near]()
+	{
+		return Near(TEXT("SafeGate_North_In")) && InSafeArea();
+	}, 15.0);
 	GoTo(TEXT("locker again"), Locker);
 	Step(TEXT("P item taken back"), [this]() { PC()->ServerLockerMove(PS()->Locker.Items[0].InstanceId, false); }, [this, Carried]() { return PS()->Locker.Items.IsEmpty() && Carried() == LOTest::Secured; });
 	Step(TEXT("P kit state kept after rejoining"), [this, ServerC]() { Connect(ServerC + TEXT("?PlayerKey=") + PS()->GetPlayerName()); }, [this, Carried]()
@@ -1222,9 +1281,9 @@ void ULOTestDriver::BuildPerch()
 		return LOTest::bNewSession && Me() && PS()->bStarterKitClaimed && Carried() == LOTest::Secured && PS()->Locker.Items.IsEmpty();
 	}, 90.0);
 
-	// Roulette in the station hall: chips, one spin, cash out.
+	// Roulette in the safe area's casino: chips, one spin, cash out.
 	Step(TEXT("P has cash"), [this]() { PC()->ServerTestGive(TEXT("Rations"), 1, 5000); }, [this]() { return PS()->Currency >= 5000; });
-	GoTo(TEXT("roulette table"), [this]() { return FindNamed(ALORouletteTable::StaticClass(), TEXT("PerchRoulette")); }, [this]() { return PC()->Candidate.Get() == FindNamed(ALORouletteTable::StaticClass(), TEXT("PerchRoulette")); });
+	GoTo(TEXT("roulette table"), [this]() { return FindNamed(ALORouletteTable::StaticClass(), NAME_None); }, [this]() { return PC()->Candidate.Get() == FindNamed(ALORouletteTable::StaticClass(), NAME_None); });
 	Step(TEXT("P E opens the roulette table"), [this]()
 	{
 		UE_LOG(LogLastOut, Display, TEXT("TEST note: E aims at %s, page %d"), *GetNameSafe(PC()->Candidate.Get()), int32(PC()->GetPage()));
@@ -1256,7 +1315,7 @@ void ULOTestDriver::BuildPerch()
 	Step(TEXT("P leaves the table"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 
 	// Blackjack beside it: chips, a hand dealt and played out, cash out.
-	GoTo(TEXT("blackjack table"), [this]() { return FindNamed(ALOBlackjackTable::StaticClass(), TEXT("PerchBlackjack")); }, [this]() { return PC()->Candidate.Get() == FindNamed(ALOBlackjackTable::StaticClass(), TEXT("PerchBlackjack")); });
+	GoTo(TEXT("blackjack table"), [this]() { return FindNamed(ALOBlackjackTable::StaticClass(), NAME_None); }, [this]() { return PC()->Candidate.Get() == FindNamed(ALOBlackjackTable::StaticClass(), NAME_None); });
 	Step(TEXT("P E opens the blackjack table"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Blackjack; });
 	Step(TEXT("P buys chips at blackjack"), [this]() { LOTest::Currency = PS()->Currency; PC()->ServerMoney(uint8(ELOMoneyAction::BuyChips), 1000); }, [this]()
 	{
@@ -1286,12 +1345,11 @@ void ULOTestDriver::BuildPerch()
 	});
 	Step(TEXT("P walks away"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 
-	// Cash Stash with Rook: one row of six $25k stacks, safe from arrests; more rows are bought.
+	// Cash Stash terminal: one row of six $25k stacks, safe from arrests; more rows are bought.
 	Step(TEXT("P has a lot of cash"), [this]() { LOTest::Currency = PS()->Currency; PC()->ServerTestGive(TEXT("Rations"), 1, 300000); }, [this]() { return PS()->Currency == LOTest::Currency + 300000; });
-	After(TEXT("P the stash is refused away from Rook"), 1.5, [this]() { PC()->ServerStash(uint8(ELOStashAction::Deposit), 0); }, [this]() { return PS()->Stash == 0; });
-	GoTo(TEXT("Rook for the stash"), Rook);
-	Step(TEXT("P E talks to Rook again"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Rook; });
-	Step(TEXT("P opens the Cash Stash"), [this]() { PC()->SetPage(ELOMenuPage::Stash); }, [this]() { return PC()->GetPage() == ELOMenuPage::Stash && PS()->StashRows == 1; });
+	After(TEXT("P the stash is refused away from its terminal"), 1.5, [this]() { PC()->ServerStash(uint8(ELOStashAction::Deposit), 0); }, [this]() { return PS()->Stash == 0; });
+	GoTo(TEXT("Cash Stash terminal"), StashDesk);
+	Step(TEXT("P E opens the Cash Stash"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Stash && PS()->StashRows == 1; });
 	Step(TEXT("P stashes what fits in the first row"), [this]() { LOTest::Currency = PS()->Currency; PC()->ServerStash(uint8(ELOStashAction::Deposit), 0); }, [this]()
 	{
 		return PS()->Stash == LOStash::Capacity(1) && PS()->Currency == LOTest::Currency - LOStash::Capacity(1);

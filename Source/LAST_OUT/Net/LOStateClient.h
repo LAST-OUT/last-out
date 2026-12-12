@@ -12,7 +12,7 @@ namespace LOState
 	LAST_OUT_API const FString& Address();
 	/** True when this process saves and travels through a State service. */
 	LAST_OUT_API bool IsRemote();
-	/** This instance's location id (-LOLocation=), e.g. BlackPerch, RavensGate, Outskirts. */
+	/** This instance's location id (-LOLocation=), e.g. RavensGate, Outskirts. */
 	LAST_OUT_API FString Location();
 	/**
 	 * Shared secret between a State and its game servers (-LOStateKey=, or the LO_STATE_KEY environment variable).

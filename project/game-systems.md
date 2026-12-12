@@ -72,3 +72,11 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
   (1.5 bystander, 1.0 security), drops the "Npc<Kind>" loot bag, the body lies 60 s, back on the route after
   5 min. NPCs replicate dormant and always relevant. NpcKill 14/14; Raider, Bluefor, Sentry, Swim, Walker, Heist green.
 - 2026-12-11: screenshot runs (-LOShots=) without a PlayerKey use the shot_preview profile, never Guest1.
+- 2026-12-11: IsleLoot counts loot left in a spot (full bag) as a payout; 15/15 twice on the map with FOB buildings.
+- 2026-12-11: safe area (FOB Bravo and Bravo Town) replaces Black Perch. Settlers arrive at SafeStart starts.
+  ALOSafeGate fades the player out, then moves them (or a driver's vehicle with its riders) to the far marker
+  on the same map. Rook is gone: ALOSafeDesk supply / Cash Stash / unlock board terminals do his jobs. The
+  intake tattoo (?Tattoo=) is given once and worn as a patch. Test "Safe" replaces "Perch".
+  Tests on BOSS's safe-area map: Gear 50/50, Shift 27/27, ShiftMate 13/13, Raider 48/48, Bluefor 16/16,
+  IsleLoot 12/12 (Bravo Town safe dropped), unit tests 22/22. Safe stops at 19/56: the FOBBravo zone inside
+  the wall still allows masks; the zone data fix is BOSS's.
