@@ -6,6 +6,8 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Player/LOBody.h"
+#include "Game/LOGameMode.h"
+#include "World/LOSafeArea.h"
 #include "Player/LOCharacter.h"
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
@@ -18,11 +20,12 @@ namespace LOTestGear
 	static int64 Money = 0;
 	static int32 Ammo = 0;
 	static FGuid Purchase;
+	static FGuid Instance;
 }
 
 void ULOTestDriver::BuildGear()
 {
-	auto Rook = [this]() { return FindNamed(ALORook::StaticClass(), NAME_None); };
+	auto Rook = [this]() { return FindDesk(uint8(ELODeskService::Board)); };
 	auto Have = [this](const TCHAR* Id) { return PS()->Inventory.Count(Id); };
 	auto Wear = [this](const TCHAR* Id)
 	{
@@ -54,10 +57,10 @@ void ULOTestDriver::BuildGear()
 		});
 	};
 
-	Step(TEXT("U arrives at Black Perch"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; ULOUserSettings::Get().InteractKey = EKeys::E; }, [this]() { return Me() && PS()->ZoneId == TEXT("BlackPerch"); }, 60.0);
+	Step(TEXT("U arrives in the safe area"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; ULOUserSettings::Get().InteractKey = EKeys::E; }, [this]() { return InSafeArea(); }, 60.0);
 	Step(TEXT("U has money"), [this]() { PC()->ServerTestGive(TEXT("Rations"), 1, 20000); }, [this]() { return PS()->Currency == 20000; });
-	After(TEXT("U no unlocks away from Rook"), 1.5, [this]() { PC()->ServerResearch(TEXT("LightRounds")); }, [this]() { return PS()->Unlocks.IsEmpty() && PS()->Currency == 20000; });
-	GoTo(TEXT("Rook"), Rook);
+	After(TEXT("U no unlocks away from the board"), 1.5, [this]() { PC()->ServerResearch(TEXT("LightRounds")); }, [this]() { return PS()->Unlocks.IsEmpty() && PS()->Currency == 20000; });
+	GoTo(TEXT("unlock board"), Rook);
 	After(TEXT("U prerequisites are enforced"), 1.5, [this]() { PC()->ServerResearch(TEXT("Wasp1")); }, [this]() { return PS()->Unlocks.IsEmpty() && PS()->Currency == 20000; });
 	After(TEXT("U locked gear cannot be bought at home"), 1.5, [this]() { PC()->ServerBuyGear(FGuid::NewGuid(), TEXT("Latch1")); }, [this]() { return PS()->Currency == 20000; });
 	for (const TCHAR* Id : { TEXT("LightRounds"), TEXT("Latch1"), TEXT("Wasp1"), TEXT("Armor1"), TEXT("Helm1") }) { Learn(Id); }
@@ -84,9 +87,16 @@ void ULOTestDriver::BuildGear()
 	Step(TEXT("menu closed"), [this]() { PC()->SetPage(ELOMenuPage::None); }, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 
 	GoTo(TEXT("travel terminal"), [this]() { return FindNamed(ALOTravelTerminal::StaticClass(), NAME_None); });
-	Step(TEXT("U gear is still worn in Raven's Gate"), [this]() { PC()->ServerTravelTo(TEXT("RavensGate")); }, [this, Worn]()
+	// The safe area is on the same map as the city, so wait for another copy of it, not just the map name.
+	Step(TEXT("U gear is still worn in Raven's Gate"), [this]()
 	{
-		return Me() && PS()->ZoneId == TEXT("LivingCore") && Worn(ELOGearSlot::Primary, TEXT("Wasp1")) && Worn(ELOGearSlot::Armor, TEXT("Armor1")) && PS()->Unlocks.Num() == 5;
+		const ALOGameState* GS = GetWorld()->GetGameState<ALOGameState>();
+		LOTestGear::Instance = GS ? GS->InstanceId : FGuid();
+		PC()->ServerTravelTo(TEXT("RavensGate"));
+	}, [this, Worn]()
+	{
+		const ALOGameState* GS = GetWorld()->GetGameState<ALOGameState>();
+		return GS && GS->InstanceId.IsValid() && GS->InstanceId != LOTestGear::Instance && Me() && PS()->ZoneId == TEXT("GateCity") && Worn(ELOGearSlot::Primary, TEXT("Wasp1")) && Worn(ELOGearSlot::Armor, TEXT("Armor1")) && PS()->Unlocks.Num() == 5;
 	}, 60.0);
 	GoTo(TEXT("Outfitter"), [this]() { return FindNamed(ALOOutfitter::StaticClass(), NAME_None); });
 	Step(TEXT("U E opens the Outfitter"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Outfitter; });

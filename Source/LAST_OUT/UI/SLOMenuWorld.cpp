@@ -491,6 +491,10 @@ TSharedRef<SWidget> SLOMenu::MakeWorldMap(bool bShowHere)
 	for (const FLOTravelDestination& Site : ULOGameSettings::Get().Destinations)
 	{
 		const FName Id = Site.Id;
+		if (Id == TEXT("BlackPerch"))
+		{
+			continue;  // retired: the safe area is part of the main map now (FOB Bravo and Bravo Town)
+		}
 		const bool bHere = bShowHere && !Site.MapName.IsEmpty() && Here.EndsWith(Site.MapName);
 		const bool bCrime = Id == TEXT("RavensGate");
 		const bool bHome = Id == TEXT("Outskirts");

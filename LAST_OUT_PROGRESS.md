@@ -2,6 +2,63 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-12 (BOSS): smaller safe zone (FOB compound) and a new city on the old slice
+
+- Owner: "we can make smaller just a casino a armor to gear up at and get a vehicle the rest is all crime related".
+  `lo_safe.py` (`LO_SafeArea6`): the safe zone is now the FOB Bravo compound only. The big wall, its two bridge
+  gates and the North Plaza are gone, and trees are back on their ground (130 trees, 347 tufts, once). A fade gate
+  (`SM_LO_FobGate`) stands in each fence gap, north and south. The casino with roulette, blackjack and the barter
+  door, the quartermaster row (kit, Cash Stash, board) and the lockers are on a paved square where the barracks
+  were; the armory and hangars are unchanged, and there is a new `FOB_MotorPool` on the apron. Bravo Town is crime
+  ground again.
+- Owner: "this whole sections needs to be removed and replaced with city life like the rest. and this road block",
+  "add city life there and PD ect". New `Tools/lo_newcity.py` (`LO_NewCity4`) clears the old walled block
+  (3954 actors: Core, Belt, Reach, downtown, Underworks, Spire, station, BLUEFOR base) and the Road Out; the Harbour
+  Exchange on the waterfront is kept whole (vault links checked). Older layers
+  keep their done-tags on a marker, so they don't rebuild. It lays a street grid joined to the island roads and adds:
+  police department (Duty terminal, holding cell, Bluefor starts), bank square at the Harbour Exchange (the bank,
+  heist unchanged), market (market terminal, Outfitter), jeweller, pharmacy, liquor, electronics and a gas kiosk
+  (all robbable), clinic (medical post), freight yard (Test1-3 targets, fence), motor pool with a green-key
+  storeroom, 5 sell spots, 71 walk-in buildings, people, palms, lamps and cars. Zone "GateCity" (PvP, masks).
+  For the test servers: 6 plain Settler starts by the market, and an alarm panel and camera on Test1 and Test2.
+  `lo_isle_rooms` (`LO_IsleRooms8`) furnishes the new buildings. GAME_SYSTEMS' full suite passes on the combined map.
+
+## 2026-12-12 (LOOT_Valubles): Bravo Town shop safes back, shelves in the new city
+
+- The safe zone is now only the FOB compound, so Bravo Town is crime ground again and the owner said yes to both:
+  `add_town_safes` is back (6 safes, rows TownSafe*, DT_Objectives 47 rows). New
+  `lo_loot_spots.add_city_spots` (`LO_CitySpots1`) runs after lo_newcity and fills the 71 City/Blocks buildings:
+  349 shelves and containers (FlatStash 234, TechShelf 34, PharmacyShelf 25, ShopTill 22, FuelDepot 18,
+  LiquorShelf 16). The city's shops, PD, clinic, yard and gas keep BOSS's own loot. `loot_tiers.py` now stubs
+  lo_newcity. Tier check: 47 spots, 0 issues; unit tests OK. Not run: RunDowntownTest (the script is deleted).
+
+## 2026-12-11 (LOOT_Valubles): Bravo Town shop safes taken out
+
+- Bravo Town is now inside the safe area (no masks), so the safes could not be robbed. The owner chose to take them
+  out: the safe area stays fully safe and robbing happens outside the wall. `lo_isle_loot.remove_town_safes` replaces
+  add_town_safes: it removed the 6 safes and their marker and dropped the 6 TownSafe* rows from DT_Objectives
+  (BOSS's build_content run: "7 actors, 6 rows"). `lo_loot_pools.TOWN_SAFES` is gone. Tier check: 41 spots, 0 issues.
+
+## 2026-12-12 (BOSS): the walled safe area on Raven's Gate; Black Perch retired
+
+- Owner's change: a safe area on the main map with shops, Rook gone, blackjack and roulette moved there, a big gate
+  out. New `Tools/lo_safe.py` (`LO_SafeArea2`): a 9 m concrete wall round FOB Bravo, Bravo Town and the ring road;
+  a big gate on each bridge road (towers, closed steel leaves, "FOB BRAVO - SAFE ZONE"); the North Plaza with a
+  casino hall (roulette and blackjack with croupiers), a quartermaster row and a locker shed; 8 SafeStart spawns;
+  a SafeArea zone (no PvP, no masks) over the whole walled area, which was Wilds (PvP) outside the compound.
+- `place_stations()` puts GAME_SYSTEMS' gate actors (fade, then the far side) and desks (kit, Cash Stash, board),
+  a locker and the barter door on the markers once those classes are built.
+- Black Perch is no longer built (`build_content.py`: map, Rook, Perch casino and barter steps removed).
+- Intake tattoo patches: SM_LO_PatchRaven / Key / Compass / Serpent (`lo_gear.intake_patches`).
+
+## 2026-12-12 (BOSS): real buildings at FOB Bravo
+
+- New `Tools/lo_fob.py` (`LO_FobBravo2`, folder Islands/FOBBuildings), meshes from `build_art.py`, placed by
+  `build_content.py` after the town. It removes the add_fob placeholder boxes for the armory, the mission terminal
+  and the vehicle depot, and puts in a walk-in armory bunker (roll-up bay door, porch, racks, warm lights), a
+  two-storey command post behind the Duty terminal (stairs to the roof, radio mast) and three open hangars.
+- No station moved; no loot spots (safe ground). Checked in shots from the gate, the yard and inside.
+
 ## 2026-12-11 (LOOT_Valubles): loot on dead NPCs
 
 - Owner: "add so NPC are killable and lootable". Body rows in `lo_loot_pools.GUARDS`, named "Npc" + ALOAmbientNpc Kind
@@ -24,6 +81,18 @@ Last updated: 2026-12-04 (local time)
   on the Command Key patrol roads, on the side away from the beat, alternating crate (BunkerCache) and gun rack
   (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
 - Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
+
+## 2026-12-12 (UI_INVENTORY): safe-area UI, intake cutscene and tattoo pick
+
+- Rook's page is now the safe area's supply terminal page (starter kit, locker, board, Cash Stash); "Back to Rook"
+  is "Leave". Black Perch is off the travel board, and menu text points to North Plaza / the safe area. The State
+  join asks for "RavensGate".
+- Big map: NORTH GATE / SOUTH GATE labels at every zoom; marks for the supply desks, lockers, casino tables and
+  barter door.
+- L_Opening plays itself as a cutscene (Space skips) and ends on four tattoo cards from LOBoard::IntakeTattoos. The
+  pick is saved as IntakeTattoo and sent as ?Tattoo= on join. Tools/loot_tiers.py now loads lo_safe.
+- Checked: build OK; -LOFrontAuto run picked PatchKey, join URL carried it; map shots. Not checked: a real join
+  wearing the patch (GAME_SYSTEMS' Safe test); cards show an initial, not patch art.
 
 ## 2026-12-11 (UI_INVENTORY): breath bar for swimming
 

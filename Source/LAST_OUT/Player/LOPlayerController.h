@@ -18,7 +18,8 @@ enum class ELOMenuPage : uint8
 	Market,
 	Settings,
 	Extracted,
-	Rook,
+	/** Supply terminal in the safe area: starter kit, locker and board directions. */
+	Kit,
 	Locker,
 	Travel,
 	ShiftOver,
@@ -35,17 +36,17 @@ enum class ELOMenuPage : uint8
 	Codex,
 	/** Laundering desk, bank counter or ATM: see MoneyPlace. */
 	Money,
-	/** The barter door in Black Perch. */
+	/** The barter door in the safe area. */
 	Barter,
 	/** House wardrobe: hair and clothes. */
 	Wardrobe,
 	/** House Operation Board: lifetime feats and rewards. */
 	Board,
-	/** Blackjack table in Black Perch. */
+	/** Blackjack table in the safe area's casino. */
 	Blackjack,
 	/** Smuggler's van in the Outskirts: buys cargo cases. */
 	Smuggler,
-	/** Cash Stash with Rook in Black Perch. */
+	/** Cash Stash terminal in the safe area. */
 	Stash,
 	/** House Plan board: furniture, containers and racks slotted into the house. */
 	HousePlan,
@@ -77,6 +78,8 @@ public:
 	UFUNCTION(Client, Reliable) void ClientOpenMarket();
 	/** Page is an ELOMenuPage. */
 	UFUNCTION(Client, Reliable) void ClientOpenPage(uint8 NewPage);
+	/** A safe-area gate: black over Seconds, held while the server moves the pawn, then back in. */
+	UFUNCTION(Client, Reliable) void ClientGateFade(float Seconds);
 	/** Opens the money page for a desk, bank counter or ATM (an ELOMoneyPlace). */
 	UFUNCTION(Client, Reliable) void ClientOpenMoney(uint8 Place);
 	ELOMoneyPlace MoneyPlace = ELOMoneyPlace::Atm;

@@ -43,6 +43,8 @@ def load():
     import lo_loot_pools
     import lo_hubs
     import lo_shops
+    import lo_safe
+    import lo_newcity
 
     tables = {"DT_Items": [], "DT_Objectives": [], "DT_Unlocks": []}
 
@@ -59,7 +61,7 @@ def load():
     keep = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("item", "loot", "spots", "build_tables")]
     space = {"table": table, "merge_rows": merge_rows, "add_perch_zone": lambda *a: None, "json": __import__("json"),
              "lo_arms": lo_arms, "lo_downtown": lo_downtown, "lo_underworks": lo_underworks, "lo_loot": lo_loot,
-             "lo_loot_pools": lo_loot_pools, "lo_hubs": lo_hubs, "lo_shops": lo_shops, "unreal": sys.modules["unreal"]}
+             "lo_loot_pools": lo_loot_pools, "lo_hubs": lo_hubs, "lo_shops": lo_shops, "lo_safe": lo_safe, "lo_newcity": lo_newcity, "unreal": sys.modules["unreal"]}
     exec(compile(ast.Module(body=keep, type_ignores=[]), "build_content.py", "exec"), space)
     space["build_tables"]()
     return tables

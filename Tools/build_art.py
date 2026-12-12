@@ -20,6 +20,8 @@ import lo_exits
 import lo_smuggler
 import lo_infra
 import lo_isle_kit
+import lo_fob
+import lo_safe
 import lo_items
 import lo_gear
 import lo_head
@@ -53,4 +55,6 @@ lo_infra.models(mats)
 lo_infra.house_props(mats)
 lo_items.models(mats)
 lo_isle_kit.models(mats)
+lo_fob.models(mats)
+lo_safe.models(mats)
 lo_materials.log("ART DONE")

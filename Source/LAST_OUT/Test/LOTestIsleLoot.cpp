@@ -22,12 +22,13 @@ void ULOTestDriver::BuildIsleLoot()
 	auto Shelves = Spot(TEXT("BunkerGreen1_Store"));
 	auto Crate = Spot(TEXT("IsleOutpost1_BunkerCache"));
 	auto Safe = Spot(TEXT("IsleTownSafe_GunStore"));
-	// A raid pays out when hot goods arrive; the driver takes everything from the Loot page on its own.
-	auto Raid = [this](const FString& Name)
+	// A raid pays out when hot goods arrive; the driver takes everything from the Loot page on its own. With a full
+	// bag ("No room for everything") what did not fit waits in the spot, which is a payout too.
+	auto Raid = [this](const FString& Name, TFunction<ALOSupplyTarget*()> Spot)
 	{
-		Step(Name, [this]() { LOTestIsle::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this]()
+		Step(Name, [this]() { LOTestIsle::Contested = PS()->Inventory.CountContested(); Tap(EKeys::E); }, [this, Spot]()
 		{
-			return PS()->Inventory.CountContested() > LOTestIsle::Contested;
+			return PS()->Inventory.CountContested() > LOTestIsle::Contested || (Spot() && !Spot()->Contents.Items.IsEmpty());
 		}, 30.0);
 	};
 
@@ -48,15 +49,15 @@ void ULOTestDriver::BuildIsleLoot()
 		return StoreDoor()->bDepleted && PS()->Inventory.Count(TEXT("KeyGreen")) == 0;
 	}, 20.0);
 	GoTo(TEXT("storeroom shelves"), Shelves, [this]() { return !Me()->Interaction->IsBusy(); });
-	Raid(TEXT("I storeroom shelves yield loot"));
+	Raid(TEXT("I storeroom shelves yield loot"), Shelves);
 
 	// Command Key yard: a crate behind a sandbag nest.
 	GoTo(TEXT("outpost crate"), Crate, [this]() { return !Me()->Interaction->IsBusy(); });
-	Raid(TEXT("I outpost crate yields loot"));
+	Raid(TEXT("I outpost crate yields loot"), Crate);
 
 	// Bravo Town: the gun store's back-room safe, and the shop's own alarm.
 	GoTo(TEXT("gun store safe"), Safe, [this]() { return !Me()->Interaction->IsBusy(); });
-	Raid(TEXT("I gun store safe yields loot"));
+	Raid(TEXT("I gun store safe yields loot"), Safe);
 	Step(TEXT("I the gun store alarm rings"), nullptr, [this, Safe]()
 	{
 		for (const TPair<FGuid, TPair<double, FLOAlarm>>& Ringing : PC()->Alarms)
@@ -69,3 +70,4 @@ void ULOTestDriver::BuildIsleLoot()
 		return false;
 	}, 10.0);
 }
+

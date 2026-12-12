@@ -138,7 +138,15 @@ public:
 	FText GetObjective() const;
 	FText GetPrompt() const;
 	ELOOpeningStep GetStep() const { return Step; }
-	bool IsChoosingMark() const { return bChoosingMark; }
+	bool IsChoosingTattoo() const { return bChoosingTattoo; }
+	/** The tattoo cards at the end of the intake: four patches, picked with 1-4 or a click. */
+	static int32 NumTattoos();
+	static FName GetTattooId(int32 Index);
+	static FText GetTattooName(int32 Index);
+	static FText GetTattooLine(int32 Index);
+	/** Card rectangle (X, Y, W, H) on a W x H screen. */
+	static FVector4f GetTattooCard(int32 Index, float ScreenW, float ScreenH);
+	int32 GetHoveredTattoo() const;
 
 private:
 	ALOOpeningPoint* FindPoint(ELOOpeningStep For) const;
@@ -148,7 +156,11 @@ private:
 	void Leave();
 
 	ELOOpeningStep Step = ELOOpeningStep::IntakeTag;
-	bool bChoosingMark = false;
+	/** The intake is a cutscene now: it walks itself through every step, then asks for a tattoo. */
+	void PlayBeat();
+	void StartTattooChoice();
+	void PickTattoo(int32 Index);
+	bool bChoosingTattoo = false;
 	int32 HitsDone = 0;
 	float Swing = 0.f;
 	double AutoNext = 0.0;

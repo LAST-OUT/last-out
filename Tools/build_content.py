@@ -2,7 +2,7 @@
 
 Creates data tables, materials, Blueprint subclasses and the Raven's Gate slice map.
 Only touches /Game/LastOut. Existing assets are kept, so replaced art is safe. Maps are built only when
-missing. -LORebuildMap regenerates Raven's Gate and -LORebuildPerch regenerates Black Perch, discarding
+missing. -LORebuildMap regenerates Raven's Gate, discarding
 manual edits to that map.
 """
 import json
@@ -32,6 +32,9 @@ import lo_isle_dress
 import lo_isle_outpost
 import lo_isle_rooms
 import lo_isle_town
+import lo_fob
+import lo_safe
+import lo_newcity
 import lo_sellspots
 import lo_shops
 import lo_exchange
@@ -43,7 +46,6 @@ import lo_sounds
 
 ROOT = "/Game/LastOut"
 MAP = ROOT + "/Maps/L_RavensGate_Slice"
-PERCH = ROOT + "/Maps/L_BlackPerch"
 OUTSKIRTS = ROOT + "/Maps/L_Outskirts"
 EAL = unreal.EditorAssetLibrary
 MEL = unreal.MaterialEditingLibrary
@@ -120,12 +122,14 @@ def build_tables():
             "bDisconnectDropsSecured": False, "ContainerLifetime": 600.0}
     belt = dict(core, Name="LogisticsBelt", DisplayName="The Logistics Belt", bAllowPvP=True, bAllowMaskUp=True)
     reach = dict(belt, Name="OuterReach", DisplayName="The Outer Reach", bDamageProtectedSettlers=True)
+    # Black Perch was retired 2026-12-12 (the safe area on Raven's Gate took over); its row shape lives on in Lowfield.
     perch = dict(core, Name="BlackPerch", DisplayName="Black Perch", bAllowMaskUp=False, bRaiderDropsSecured=False)
-    table("DT_Zones", "LOZoneRow", [core, belt, reach, perch])
-    add_perch_zone(perch)
+    table("DT_Zones", "LOZoneRow", [core, belt, reach])
     merge_rows("DT_Zones", [dict(reach, Name="Underworks", DisplayName="The Underworks"), dict(reach, Name="Spire", DisplayName="The Spire")])
     merge_rows("DT_Zones", [dict(perch, Name="Lowfield", DisplayName="Lowfield"), dict(belt, Name="Brickyards", DisplayName="The Brickyards"), dict(belt, Name="Ridge", DisplayName="The Ridge")])
     merge_rows("DT_Zones", lo_hubs.zones(core, belt, reach))  # island districts and hubs
+    merge_rows("DT_Zones", [lo_safe.zone_row(core)])  # the FOB Bravo compound
+    merge_rows("DT_Zones", [lo_newcity.zone_row(belt)])  # the new city on the old slice: crime ground
     merge_rows("DT_Items", [
         item("SignalModule", "Signal Module", 2, 1, 260, (0.05, 0.12, 0.3), tier=1),
         item("FieldOptics", "Field Optics", 1, 1, 220, (0.05, 0.16, 0.08), tier=2),
@@ -194,25 +198,6 @@ def merge_rows(name, rows):
         log("{} rows added: {}".format(name, ", ".join(r["Name"] for r in new)))
 
 
-def add_perch_zone(perch):
-    """One-time update for zone tables made before Black Perch existed. Keeps every other value."""
-    asset = EAL.load_asset(ROOT + "/Data/DT_Zones")
-    lib = unreal.DataTableFunctionLibrary
-    if "BlackPerch" in [str(n) for n in lib.get_data_table_row_names(asset)]:
-        return
-    rows = json.loads(lib.export_data_table_to_json_string(asset))
-    for row in rows:
-        if row["Name"] == "LivingCore":
-            row["bAllowMaskUp"] = True
-    rows.append(perch)
-    if not lib.fill_data_table_from_json_string(asset, json.dumps(rows)):
-        raise RuntimeError("zone update failed")
-    EAL.save_loaded_asset(asset)
-    log("zones updated: BlackPerch added, masks allowed in LivingCore")
-
-
-# ---------------------------------------------------------------- Materials
-
 def build_materials():
     """Textured surfaces. Run build_art.py first: it makes the textures and the props."""
     return lo_materials.materials()
@@ -235,7 +220,7 @@ def build_blueprints(mats):
         ("BP_SupplyTarget", unreal.LOSupplyTarget, "FreightOchre"), ("BP_LootContainer", unreal.LOLootContainer, "Rust"),
         ("BP_ExtractionPoint", unreal.LOExtractionPoint, "Green"), ("BP_DutyTerminal", unreal.LODutyTerminal, "Blue"),
         ("BP_MarketTerminal", unreal.LOMarketTerminal, "Plaster"),
-        ("BP_Rook", unreal.LORook, "Char"), ("BP_Locker", unreal.LOLocker, "Steel"),
+        ("BP_Locker", unreal.LOLocker, "Steel"),
         ("BP_TravelTerminal", unreal.LOTravelTerminal, "FreightTeal"), ("BP_MedicalPost", unreal.LOMedicalPost, "Plaster"),
         ("BP_AlarmPanel", unreal.LOAlarmPanel, "Steel"), ("BP_Fence", unreal.LOFence, "Char"), ("BP_Plot", unreal.LOPlot, "Steel"),
         ("BP_Territory", unreal.LOTerritory, "Rust"), ("BP_Stash", unreal.LOStash, "Char"), ("BP_Outfitter", unreal.LOOutfitter, "FreightOchre"), ("BP_MotorPool", unreal.LOMotorPool, "FreightOchre"),
@@ -645,99 +630,6 @@ class MapBuilder:
             s.set_editor_property("player_start_tag", "Bluefor")
 
 
-class PerchBuilder(MapBuilder):
-    """Black Perch: an old cable-car station on a ridge. Small, warm and closed in."""
-
-    def lamp(self, x, y, z=330):
-        self.box(x, y, z, 26, 26, 26, "GlowWarm", "Perch/Lamps", shape="Sphere", solid=False)
-        self.point(x, y, z - 30, (1.0, 0.7, 0.4), 5000, 1000, "Perch/Lamps")
-
-    def build(self):
-        self.sky()
-        g = "Perch/Ground"
-        self.box(0, 0, -50, 5200, 4000, 100, "Ruin", g)
-        self.box(0, 0, 1, 4200, 2600, 4, "Concrete", g)
-        self.box(-700, 0, 4, 1500, 300, 2, "Paint", g, solid=False)
-        for y in (-2000, 2000):
-            self.box(0, y, 90, 5200, 50, 180, "Concrete", g)
-        for x in (-2600, 2600):
-            self.box(x, 0, 90, 50, 4000, 180, "Concrete", g)
-        for x in range(-2500, 2600, 500):
-            for y in (-2000, 2000):
-                self.box(x, y, 230, 18, 18, 280, "Char", g, shape="Cylinder")
-
-        # Station hall around the arrivals, open to the yard (+X)
-        h = "Perch/Hall"
-        self.box(-2250, 0, 260, 40, 2000, 520, "Brick", h)
-        for y in (-1000, 1000):
-            self.box(-1750, y, 260, 1040, 40, 520, "Brick", h)
-        self.box(-1750, 0, 535, 1150, 2120, 30, "Rust", h)
-        for y in (-700, 0, 700):
-            self.lamp(-1750, y, 440)
-        self.text("BLACK PERCH", -1225, 0, 575, 0, 130, (255, 190, 110))
-
-        # Rook's counter
-        r = "Perch/Rook"
-        self.box(-330, 900, 52, 80, 420, 104, "Wood", r)
-        self.box(-330, 900, 107, 104, 440, 7, "Steel", r)
-        for i, y in enumerate((730, 860, 1010)):
-            self.prop("SM_LO_StashBox" if i == 1 else "SM_LO_Crate", -520, y, 0, i * 9 - 8, r)
-        self.prop("SM_LO_StorageRack", -440, 1180, 0, -90, r)
-        for y in (800, 960, 1040):
-            self.box(-335, y, 120, 26, 34, 20, "Green" if y == 800 else "FreightOchre", r, yaw=y % 17, solid=False)
-        self.box(-420, 900, 330, 360, 560, 14, "FreightTeal", r, roll=6)
-        for y in (640, 1160):
-            self.box(-260, y, 160, 12, 12, 320, "Steel", r)
-        self.lamp(-150, 900, 290)
-        self.spawn(self.c["BP_Rook"], -150, 540, 72, 180, "Gameplay", "Rook")  # faces the arrivals hall
-
-        # Locker row
-        k = "Perch/Lockers"
-        for i in range(6):
-            self.prop("SM_LO_Locker", 300 + i * 110, -1250, 50, 90, k)
-        self.text("PERSONAL LOCKERS", 575, -1205, 260, 90, 46, (150, 225, 240))
-        self.lamp(575, -1050)
-        self.spawn(self.c["BP_Locker"], 575, -1130, 50, 90, "Gameplay", "Locker")
-
-        # Old cable-car mast and the travel board
-        c = "Perch/Cable"
-        self.box(2100, 0, 700, 90, 90, 1400, "Steel", c)
-        self.box(2100, 0, 1330, 110, 1100, 70, "Steel", c)
-        self.prop("SM_LO_Gondola", 2100, 480, 1010, 90, c, roll=3)
-        self.box(2040, 0, 1420, 60, 60, 40, "GlowEmber", c, solid=False)
-        self.box(1660, 0, 190, 30, 900, 300, "Wood", c)
-        for y in (-455, 455):
-            self.box(1660, y, 190, 44, 24, 380, "Steel", c)
-        self.text("TRAVEL BOARD", 1640, 0, 290, 180, 70, (200, 160, 255))
-        self.lamp(1450, -350)
-        self.lamp(1450, 350)
-        self.spawn(self.c["BP_TravelTerminal"], 1540, 0, 50, 180, "Gameplay", "TravelTerminal")
-
-        # Yard clutter: one ridge rock, crates and a dead gondola
-        d = "Perch/Yard"
-        self.prop("SM_LO_RockA", 1500, 1500, -20, 25, d, scale=2.4)
-        self.prop("SM_LO_RockC", 1820, 1640, -20, 70, d, scale=1.5)
-        for x, y, z, yaw in ((1100, 1650, 0, 15), (1000, 1640, 0, 50), (1060, 1650, 73, 30)):
-            self.prop("SM_LO_Crate", x, y, z, yaw, d)
-        self.prop("SM_LO_Gondola", 1500, -1500, 10, -30, d, roll=11)
-        for x, y in ((-900, -1180), (-820, -1200), (-860, -1120), (-560, 1230)):
-            self.prop("SM_LO_Barrel", x, y, 0, x % 90, d, paint="Rust" if x % 3 else "FreightTeal")
-        for x, yaw in ((-700, 90), (-200, 90)):
-            self.prop("SM_LO_Bench", x, -700, 0, yaw, d)
-        self.prop("SM_LO_Tires", 800, 1680, 0, 0, d)
-        self.prop("SM_LO_Generator", 900, -1650, 0, 90, d)
-        for x, y in ((2250, -1500), (2350, 1300), (-2400, 1650), (-2350, -1700)):
-            self.prop("SM_LO_PineB", x, y, 0, x % 77, d, scale=1.2)
-
-        self.dress(-2600, 2600, -2000, 2000, 260, 14)
-        v = self.spawn(unreal.LOZoneVolume, 0, 0, 1000, 0, "Gameplay/Zones", "Zone_BlackPerch")
-        v.set_editor_property("zone_id", "BlackPerch")
-        v.get_editor_property("box").set_box_extent(unreal.Vector(4000, 4000, 3000))
-        for i in range(8):
-            s = self.spawn(unreal.PlayerStart, -1950 + (i // 4) * 250, -450 + (i % 4) * 300, 110, 0, "Gameplay/Starts")
-            s.set_editor_property("player_start_tag", "Settler")
-
-
 def build_sounds():
     """Imports the original loops. Existing sound assets are kept, so they can be replaced."""
     folder = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "SourceArt", "Audio")
@@ -841,7 +733,6 @@ blueprints = build_blueprints(materials)
 build_map(materials, blueprints, MAP, MapBuilder, "-lorebuildmap")
 add_slice_travel(blueprints)
 add_slice_districts(materials, blueprints, build_sounds())
-build_map(materials, blueprints, PERCH, PerchBuilder, "-lorebuildperch")
 add_slice_security(materials, blueprints)
 build_map(materials, blueprints, OUTSKIRTS, lo_outskirts.make_builder(MapBuilder), "-lorebuildoutskirts")
 add_city(materials, blueprints, MAP, lo_city.add_gate)
@@ -849,8 +740,7 @@ add_city(materials, blueprints, OUTSKIRTS, lo_city.add_outskirts)
 build_map(materials, blueprints, ROOT + "/Maps/L_FrontEnd", lo_opening.make_front_end(MapBuilder), "-lorebuildfrontend", unreal.LOFrontEndMode)
 build_map(materials, blueprints, ROOT + "/Maps/L_Opening", lo_opening.make_opening(MapBuilder), "-lorebuildopening", unreal.LOOpeningMode)
 add_city(materials, blueprints, MAP, lo_bay.add_bay)
-for other in (OUTSKIRTS, PERCH):
-    add_city(materials, blueprints, other, lo_bay.add_backdrop)
+add_city(materials, blueprints, OUTSKIRTS, lo_bay.add_backdrop)
 add_city(materials, blueprints, MAP, lo_bay.add_bay_finish)
 add_city(materials, blueprints, MAP, lo_bay.add_bay_walls)
 add_city(materials, blueprints, MAP, lo_bay.add_bay_paths)
@@ -858,12 +748,8 @@ add_city(materials, blueprints, OUTSKIRTS, lo_bay.add_country)
 add_city(materials, blueprints, MAP, lambda b: lo_exchange.add_exchange(b, EAL.load_asset(ROOT + "/Audio/S_LO_Sea")))
 add_city(materials, blueprints, MAP, lo_exchange.add_exchange_light)
 add_city(materials, blueprints, MAP, lo_downtown.add_downtown)
-add_city(materials, blueprints, PERCH, lo_downtown.add_perch_money)
-add_city(materials, blueprints, PERCH, lo_downtown.add_perch_casino)
-add_city(materials, blueprints, PERCH, lo_downtown.add_perch_barter)
 add_city(materials, blueprints, MAP, lo_underworks.add_key_rooms)
 add_city(materials, blueprints, MAP, lo_underworks.add_north_rooms)
-add_city(materials, blueprints, PERCH, lo_downtown.add_perch_blackjack)
 add_city(materials, blueprints, MAP, lo_station.add_station)
 add_city(materials, blueprints, MAP, lo_exits.add_exits)
 add_city(materials, blueprints, MAP, lo_exits.add_coast_exits)
@@ -878,6 +764,11 @@ add_city(materials, blueprints, MAP, lo_isle_dress.add_dress)  # exit scenery
 add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key guard posts
 add_city(materials, blueprints, MAP, lo_isle_loot.add_outpost_loot)  # crates and racks behind the outpost nests
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
+add_city(materials, blueprints, MAP, lo_fob.add_fob_buildings)  # real FOB Bravo armory, command post, hangars
+add_city(materials, blueprints, MAP, lo_safe.add_safe_area)  # safe zone = FOB compound: casino square, gates, motor pool
+add_city(materials, blueprints, MAP, lo_safe.place_stations)  # gate actors and desks, once their classes exist
 add_city(materials, blueprints, MAP, lo_isle_loot.add_town_safes)  # a back-room safe in each Bravo Town shop
+add_city(materials, blueprints, MAP, lo_newcity.add_new_city)  # old walled block and Road Out -> city streets, PD, shops
+add_city(materials, blueprints, MAP, lo_loot_spots.add_city_spots)  # shelves in the new city's walk-in blocks
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")

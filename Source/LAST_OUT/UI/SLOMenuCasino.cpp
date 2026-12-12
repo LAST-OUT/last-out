@@ -1,4 +1,4 @@
-// LAST OUT - the roulette page (Black Perch): exchange cash for chips, pick a stake, place a bet.
+// LAST OUT - the roulette page (North Plaza, safe area): exchange cash for chips, pick a stake, place a bet.
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
 #include "Profile/LOProfile.h"

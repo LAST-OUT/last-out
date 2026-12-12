@@ -111,7 +111,7 @@ TOWN_SAFES = {
     "TownSafeFood": ("General Store Safe", 0, ("supplies",),
                      [("CashBrick", 1, 1, 0.45), ("Rations", 1, 3, 0.6), ("LiquorCrate", 1, 1, 0.06)]),
 }
-TOWN_SAFES_ON = True  # the owner OK'd robbing the safe-zone shops (2026-12-11)
+TOWN_SAFES_ON = True  # Bravo Town is crime ground again (safe zone = FOB compound only, owner 2026-12-11)
 TOWN_ACCESS = {n: a for n, (_, a, _, _) in TOWN_SAFES.items()}
 SPOT_POOLS.update({n: p for n, (_, _, p, _) in TOWN_SAFES.items()})
 

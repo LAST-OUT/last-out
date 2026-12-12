@@ -26,6 +26,7 @@
 #include "Player/LOBody.h"
 #include "TimerManager.h"
 #include "Player/LOUserSettings.h"
+#include "Profile/LOProfile.h"
 #include "Styling/CoreStyle.h"
 #include "UI/LOSettingsPanel.h"
 #include "UI/LOStyle.h"
@@ -804,7 +805,8 @@ void ALOFrontEndController::TravelToServer(const FString& Address)
 	FString Key = User.PlayerName;
 	FParse::Value(FCommandLine::Get(), TEXT("LOPlayer="), Key);
 	// TEST IDENTITY, see ALOGameMode::ResolvePlayerKey.
-	ClientTravel(FString::Printf(TEXT("%s?PlayerKey=%s?Body=%d?Skin=%d?Mark=%d?Style=%d"), *Address, *Key, User.Body, User.Skin, User.Mark, User.Style), TRAVEL_Absolute);
+	const FString Tattoo = User.IntakeTattoo.IsNone() ? FString() : FString::Printf(TEXT("?Tattoo=%s"), *User.IntakeTattoo.ToString());
+	ClientTravel(FString::Printf(TEXT("%s?PlayerKey=%s?Body=%d?Skin=%d?Mark=%d?Style=%d%s"), *Address, *Key, User.Body, User.Skin, User.Mark, User.Style, *Tattoo), TRAVEL_Absolute);
 }
 
 void ALOFrontEndController::JoinViaState(int32 Index, int32 Attempt)
@@ -816,7 +818,7 @@ void ALOFrontEndController::JoinViaState(int32 Index, int32 Attempt)
 	FParse::Value(FCommandLine::Get(), TEXT("LOPlayer="), Key);
 	const TSharedRef<FJsonObject> Body = MakeShared<FJsonObject>();
 	Body->SetStringField(TEXT("key"), Key);
-	Body->SetStringField(TEXT("location"), TEXT("BlackPerch"));
+	Body->SetStringField(TEXT("location"), TEXT("RavensGate"));  // new players start in the main map's safe area
 	UE_LOG(LogLastOut, Display, TEXT("FRONT join %s via State %s (try %d)"), *Server.Id.ToString(), *State, Attempt + 1);
 	LOState::CallAsync(State, TEXT("/travel"), Body, [WeakThis = TWeakObjectPtr<ALOFrontEndController>(this), Index, Attempt](TSharedPtr<FJsonObject> Reply)
 	{
@@ -943,89 +945,150 @@ FText ALOOpeningController::GetObjective() const
 {
 	switch (Step)
 	{
-	case ELOOpeningStep::IntakeTag: return LOCTEXT("OpTag", "Holding yard. Take your intake tag from the desk.");
-	case ELOOpeningStep::InkMark: return LOCTEXT("OpInk", "Everyone here wears a mark. Find the ink bench.");
-	case ELOOpeningStep::PryBar: return LOCTEXT("OpBar", "The guards are at the gate. There is a pry bar in the tool crate.");
-	case ELOOpeningStep::BreakWall: return LOCTEXT("OpWall", "The back wall is rotten. Break it.");
-	case ELOOpeningStep::CableCar: return LOCTEXT("OpCar", "Get to the cable car. Someone called Rook is waiting up there.");
+	case ELOOpeningStep::IntakeTag: return LOCTEXT("OpTag", "Holding yard. A tag, a number, a bunk.");
+	case ELOOpeningStep::InkMark: return LOCTEXT("OpInk", "Everyone inside wears a mark. Yours comes later.");
+	case ELOOpeningStep::PryBar: return LOCTEXT("OpBar", "Guards at the gate. A pry bar in the tool crate.");
+	case ELOOpeningStep::BreakWall: return LOCTEXT("OpWall", "The back wall is rotten through.");
+	case ELOOpeningStep::CableCar: return LOCTEXT("OpCar", "The cable car. Down to the safe area, and out.");
 	default: return FText::GetEmpty();
 	}
 }
 
 FText ALOOpeningController::GetPrompt() const
 {
-	if (bChoosingMark)
+	if (bChoosingTattoo)
 	{
-		return LOCTEXT("OpMarks", "Choose your mark:   [1] Raven   [2] Chain   [3] Key   [4] Flame");
+		return LOCTEXT("OpTattoo", "Pick your tattoo. It becomes the patch you wear.   [1-4] or click");
 	}
-	if (!IsNear(FindPoint(Step)))
+	return Step == ELOOpeningStep::Done ? FText::GetEmpty() : LOCTEXT("OpSkip", "[Space] Skip");
+}
+
+// The intake tattoos come from LOBoard::IntakeTattoos() (the server gives the same ids); names and lines live here.
+struct FLOIntakeTattoo { const TCHAR* Id; FText Name; FText Line; };
+static const FLOIntakeTattoo* FindTattooWords(FName Id)
+{
+	static const TArray<FLOIntakeTattoo> Words = {
+		{ TEXT("PatchRaven"), LOCTEXT("TatRaven", "RAVEN"), LOCTEXT("TatRavenL", "Watches the gate.") },
+		{ TEXT("PatchKey"), LOCTEXT("TatKey", "KEY"), LOCTEXT("TatKeyL", "Every lock opens.") },
+		{ TEXT("PatchCompass"), LOCTEXT("TatCompass", "COMPASS"), LOCTEXT("TatCompassL", "Always finds the way out.") },
+		{ TEXT("PatchSerpent"), LOCTEXT("TatSerpent", "SERPENT"), LOCTEXT("TatSerpentL", "Slips through the wire.") },
+	};
+	return Words.FindByPredicate([Id](const FLOIntakeTattoo& W) { return Id == W.Id; });
+}
+
+int32 ALOOpeningController::NumTattoos() { return LOBoard::IntakeTattoos().Num(); }
+FName ALOOpeningController::GetTattooId(int32 Index) { return LOBoard::IntakeTattoos().IsValidIndex(Index) ? LOBoard::IntakeTattoos()[Index] : NAME_None; }
+FText ALOOpeningController::GetTattooName(int32 Index)
+{
+	const FLOIntakeTattoo* W = FindTattooWords(GetTattooId(Index));
+	return W ? W->Name : FText::FromString(GetTattooId(Index).ToString().Replace(TEXT("Patch"), TEXT("")).ToUpper());
+}
+FText ALOOpeningController::GetTattooLine(int32 Index)
+{
+	const FLOIntakeTattoo* W = FindTattooWords(GetTattooId(Index));
+	return W ? W->Line : FText::GetEmpty();
+}
+
+FVector4f ALOOpeningController::GetTattooCard(int32 Index, float ScreenW, float ScreenH)
+{
+	const float U = FMath::Max(0.6f, ScreenH / 1080.f);
+	const float CardW = 260.f * U, CardH = 300.f * U, Gap = 28.f * U;
+	const float Row = NumTattoos() * CardW + (NumTattoos() - 1) * Gap;
+	return FVector4f((ScreenW - Row) * 0.5f + Index * (CardW + Gap), ScreenH * 0.5f - CardH * 0.5f, CardW, CardH);
+}
+
+int32 ALOOpeningController::GetHoveredTattoo() const
+{
+	float X = 0.f, Y = 0.f;
+	int32 W = 0, H = 0;
+	GetViewportSize(W, H);
+	if (!bChoosingTattoo || !GetMousePosition(X, Y))
 	{
-		return FText::GetEmpty();
+		return INDEX_NONE;
 	}
-	switch (Step)
+	for (int32 Index = 0; Index < NumTattoos(); ++Index)
 	{
-	case ELOOpeningStep::IntakeTag: return LOCTEXT("OpTagE", "[E] Take the tag");
-	case ELOOpeningStep::InkMark: return LOCTEXT("OpInkE", "[E] Sit down");
-	case ELOOpeningStep::PryBar: return LOCTEXT("OpBarE", "[E] Take the pry bar");
-	case ELOOpeningStep::BreakWall: return LOCTEXT("OpWallE", "[E] Hit the wall");
-	case ELOOpeningStep::CableCar: return LOCTEXT("OpCarE", "[E] Get in");
-	default: return FText::GetEmpty();
+		const FVector4f Card = GetTattooCard(Index, W, H);
+		if (X >= Card.X && X <= Card.X + Card.Z && Y >= Card.Y && Y <= Card.Y + Card.W)
+		{
+			return Index;
+		}
 	}
+	return INDEX_NONE;
 }
 
 void ALOOpeningController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 	ALOOpeningPawn* Me = GetPawn<ALOOpeningPawn>();
-	if (!Me || Step == ELOOpeningStep::Done)
+	if (!Me)
 	{
 		return;
-	}
-	float MouseX = 0.f, MouseY = 0.f;
-	GetInputMouseDelta(MouseX, MouseY);
-	SetControlRotation(FRotator(FMath::Clamp(FRotator::NormalizeAxis(GetControlRotation().Pitch) + MouseY * 2.f, -80.f, 80.f), GetControlRotation().Yaw + MouseX * 2.f, 0.f));
-
-	const FRotator Yaw(0, GetControlRotation().Yaw, 0);
-	const float Ahead = (IsInputKeyDown(EKeys::W) ? 1.f : 0.f) - (IsInputKeyDown(EKeys::S) ? 1.f : 0.f);
-	const float Right = (IsInputKeyDown(EKeys::D) ? 1.f : 0.f) - (IsInputKeyDown(EKeys::A) ? 1.f : 0.f);
-	if (!bChoosingMark)
-	{
-		Me->AddMovementInput(Yaw.Vector(), Ahead);
-		Me->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Right);
 	}
 	Swing = FMath::Max(0.f, Swing - DeltaTime * 4.f);
 	Me->Bar->SetRelativeRotation(FRotator(-25.f - 70.f * Swing, 0, 15.f));
 
-	if (bChoosingMark)
+	if (bChoosingTattoo)
 	{
 		const FKey Choices[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
-		for (int32 Index = 0; Index < 4; ++Index)
+		for (int32 Index = 0; Index < NumTattoos() && Index < 4; ++Index)
 		{
-			if (WasInputKeyJustPressed(Choices[Index]) || (IsAutoTest() && Index == 1 && GetWorld()->GetTimeSeconds() > AutoNext))
+			if (WasInputKeyJustPressed(Choices[Index]))
 			{
-				ULOUserSettings::Get().Mark = Index + 1;
-				bChoosingMark = false;
-				Advance();
+				PickTattoo(Index);
 				return;
 			}
 		}
-	}
-	else if (WasInputKeyJustPressed(EKeys::E))
-	{
-		Use();
-	}
-
-	if (IsAutoTest() && !bChoosingMark && GetWorld()->GetTimeSeconds() > AutoNext)
-	{
-		AutoNext = GetWorld()->GetTimeSeconds() + 1.2;
-		ConsoleCommand(TEXT("shot showui"));
-		if (const ALOOpeningPoint* Point = FindPoint(Step))
+		if (WasInputKeyJustPressed(EKeys::LeftMouseButton) && GetHoveredTattoo() != INDEX_NONE)
 		{
-			Me->SetActorLocation(Point->GetActorLocation() + Point->GetActorForwardVector() * 170.0 + FVector(0, 0, 40.0), false, nullptr, ETeleportType::TeleportPhysics);
-			SetControlRotation((Point->GetActorLocation() - Me->GetActorLocation()).Rotation());
-			Use();
+			PickTattoo(GetHoveredTattoo());
+			return;
 		}
+		if (IsAutoTest() && GetWorld()->GetTimeSeconds() > AutoNext)
+		{
+			ConsoleCommand(TEXT("shot showui"));
+			PickTattoo(1);
+		}
+		return;
 	}
+	if (Step == ELOOpeningStep::Done)
+	{
+		return;
+	}
+	// The cutscene: no walking; Space skips straight to the tattoo.
+	if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Escape))
+	{
+		if (ALOOpeningPoint* Old = FindPoint(Step))
+		{
+			Old->SetActive(false);
+		}
+		Step = ELOOpeningStep::Done;
+		StartTattooChoice();
+		return;
+	}
+	if (GetWorld()->GetTimeSeconds() > AutoNext)
+	{
+		PlayBeat();
+	}
+}
+
+void ALOOpeningController::PlayBeat()
+{
+	ALOOpeningPawn* Me = GetPawn<ALOOpeningPawn>();
+	const ALOOpeningPoint* Point = FindPoint(Step);
+	const bool bWall = Step == ELOOpeningStep::BreakWall;
+	// One beat per step (a few quick blows for the wall), slower when someone is watching than in tests.
+	AutoNext = GetWorld()->GetTimeSeconds() + (bWall && HitsDone > 0 ? 0.6 : IsAutoTest() ? 1.2 : 3.0);
+	if (IsAutoTest())
+	{
+		ConsoleCommand(TEXT("shot showui"));
+	}
+	if (Me && Point)
+	{
+		Me->SetActorLocation(Point->GetActorLocation() + Point->GetActorForwardVector() * 170.0 + FVector(0, 0, 40.0), false, nullptr, ETeleportType::TeleportPhysics);
+		SetControlRotation((Point->GetActorLocation() - Me->GetActorLocation()).Rotation());
+	}
+	Use();
 }
 
 void ALOOpeningController::Use()
@@ -1033,12 +1096,6 @@ void ALOOpeningController::Use()
 	ALOOpeningPoint* Point = FindPoint(Step);
 	if (!IsNear(Point))
 	{
-		return;
-	}
-	if (Step == ELOOpeningStep::InkMark)
-	{
-		bChoosingMark = true;
-		AutoNext = GetWorld()->GetTimeSeconds() + 1.2;
 		return;
 	}
 	if (Step == ELOOpeningStep::BreakWall)
@@ -1061,6 +1118,22 @@ void ALOOpeningController::Use()
 	Advance();
 }
 
+void ALOOpeningController::StartTattooChoice()
+{
+	bChoosingTattoo = true;
+	AutoNext = GetWorld()->GetTimeSeconds() + 1.2;
+	SetShowMouseCursor(true);
+	SetInputMode(FInputModeGameAndUI());
+}
+
+void ALOOpeningController::PickTattoo(int32 Index)
+{
+	ULOUserSettings::Get().IntakeTattoo = GetTattooId(Index);
+	UE_LOG(LogLastOut, Display, TEXT("OPENING tattoo %s"), *GetTattooId(Index).ToString());
+	bChoosingTattoo = false;
+	Leave();
+}
+
 void ALOOpeningController::Advance()
 {
 	if (ALOOpeningPoint* Old = FindPoint(Step))
@@ -1075,7 +1148,7 @@ void ALOOpeningController::Advance()
 	}
 	if (Step == ELOOpeningStep::Done)
 	{
-		Leave();
+		StartTattooChoice();
 	}
 }
 
@@ -1104,13 +1177,47 @@ void ALOOpeningHUD::DrawHUD()
 		DrawRect(FLinearColor(0.8f, 0.56f, 0.06f), (Canvas->SizeX - Width) * 0.5f - 18.f, Y - 6.f, 4.f, Height + 12.f);
 		DrawText(Text.ToString(), Color, (Canvas->SizeX - Width) * 0.5f, Y, GEngine->GetMediumFont(), Scale);
 	};
-	Line(PC->GetObjective(), 40.f, 1.4f, FLinearColor(0.92f, 0.9f, 0.84f));
+	if (!PC->GetObjective().IsEmpty())
+	{
+		Line(PC->GetObjective(), 40.f, 1.4f, FLinearColor(0.92f, 0.9f, 0.84f));
+	}
 	const FText Prompt = PC->GetPrompt();
-	if (!Prompt.IsEmpty())
+	if (!Prompt.IsEmpty() && !PC->IsChoosingTattoo())
 	{
 		Line(Prompt, Canvas->SizeY * 0.72f, 1.5f, FLinearColor::White);
 	}
-	DrawRect(FLinearColor(1, 1, 1, 0.6f), Canvas->SizeX * 0.5f - 2.f, Canvas->SizeY * 0.5f - 2.f, 4.f, 4.f);
+	if (!PC->IsChoosingTattoo())
+	{
+		return;
+	}
+	// The tattoo cards: dim the scene, four cards in a row, the hovered one lit.
+	const float W = Canvas->SizeX, H = Canvas->SizeY, U = FMath::Max(0.6f, H / 1080.f);
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), 0.f, 0.f, W, H);
+	const int32 Hover = PC->GetHoveredTattoo();
+	UFont* Font = GEngine->GetLargeFont();
+	for (int32 Index = 0; Index < ALOOpeningController::NumTattoos(); ++Index)
+	{
+		const FVector4f Card = ALOOpeningController::GetTattooCard(Index, W, H);
+		const bool bLit = Index == Hover;
+		const FLinearColor Accent(0.78f, 0.92f, 0.2f);
+		DrawRect(bLit ? Accent : FLinearColor(0.02f, 0.02f, 0.015f, 0.9f), Card.X - 3.f * U, Card.Y - 3.f * U, Card.Z + 6.f * U, Card.W + 6.f * U);
+		DrawRect(FLinearColor(0.07f, 0.075f, 0.06f, 0.95f), Card.X, Card.Y, Card.Z, Card.W);
+		DrawRect(Accent, Card.X, Card.Y, Card.Z, 4.f * U);
+		DrawText(FString::Printf(TEXT("%d"), Index + 1), FLinearColor(1, 1, 1, 0.5f), Card.X + 14.f * U, Card.Y + 12.f * U, Font, 1.2f * U);
+		// The mark itself: a big initial in a ring, standing in for the patch art.
+		const FString Initial = ALOOpeningController::GetTattooName(Index).ToString().Left(1);
+		float TW = 0.f, TH = 0.f;
+		GetTextSize(Initial, TW, TH, Font, 4.f * U);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), Card.X + Card.Z * 0.5f - 60.f * U, Card.Y + 56.f * U, 120.f * U, 120.f * U);
+		DrawText(Initial, bLit ? Accent : FLinearColor(0.9f, 0.88f, 0.8f), Card.X + (Card.Z - TW) * 0.5f, Card.Y + 116.f * U - TH * 0.5f, Font, 4.f * U);
+		const FString Name = ALOOpeningController::GetTattooName(Index).ToString();
+		GetTextSize(Name, TW, TH, Font, 1.6f * U);
+		DrawText(Name, FLinearColor::White, Card.X + (Card.Z - TW) * 0.5f, Card.Y + 196.f * U, Font, 1.6f * U);
+		const FString Words = ALOOpeningController::GetTattooLine(Index).ToString();
+		GetTextSize(Words, TW, TH, GEngine->GetMediumFont(), 1.f * U);
+		DrawText(Words, FLinearColor(0.8f, 0.8f, 0.75f), Card.X + (Card.Z - TW) * 0.5f, Card.Y + 246.f * U, GEngine->GetMediumFont(), 1.f * U);
+	}
+	Line(Prompt, Canvas->SizeY * 0.72f, 1.5f, FLinearColor::White);  // over the dimming, not under it
 }
 
 #undef LOCTEXT_NAMESPACE

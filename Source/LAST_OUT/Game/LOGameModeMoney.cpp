@@ -12,6 +12,7 @@
 #include "Player/LOPlayerState.h"
 #include "Profile/LOProfile.h"
 #include "World/LOBase.h"
+#include "World/LOSafeArea.h"
 #include "World/LOWorldActors.h"
 
 #define LOCTEXT_NAMESPACE "LastOut"
@@ -87,7 +88,7 @@ void ALOGameMode::Money(ALOPlayerController* PC, uint8 Action, int64 Amount)
 	{
 		PC->ClientNotify(Needed == ELOMoneyPlace::Desk ? LOCTEXT("MoneyDesk", "Use the laundering desk in your house.")
 			: Needed == ELOMoneyPlace::Bank ? LOCTEXT("MoneyBank", "Accounts are opened at the bank counter in Ashford Reach.")
-			: Needed == ELOMoneyPlace::Casino ? LOCTEXT("MoneyCasino", "Chips are sold at the roulette table in Black Perch.") : LOCTEXT("MoneyAtm", "Find an ATM."));
+			: Needed == ELOMoneyPlace::Casino ? LOCTEXT("MoneyCasino", "Chips are sold at the roulette table in the safe area's casino.") : LOCTEXT("MoneyAtm", "Find an ATM."));
 		return;
 	}
 	const ALOPlotStation* Desk = Cast<ALOPlotStation>(Where);
@@ -143,9 +144,9 @@ void ALOGameMode::CashStash(ALOPlayerController* PC, uint8 Action, int64 Amount)
 	{
 		return;
 	}
-	if (!IsAt(PC, ALORook::StaticClass()))
+	if (!IsAt(PC, ALOSafeDesk::StaticClass()))
 	{
-		PC->ClientNotify(LOCTEXT("StashWhere", "Rook keeps the Cash Stash, in Black Perch."));
+		PC->ClientNotify(LOCTEXT("StashWhere", "The Cash Stash terminal is in the safe area."));
 		return;
 	}
 	const ELOStashAction What = ELOStashAction(Action);
@@ -263,7 +264,7 @@ void ALOGameMode::Barter(ALOPlayerController* PC, int32 Deal)
 	}
 	if (!bNear)
 	{
-		PC->ClientNotify(LOCTEXT("BarterAway", "Deals are made at the door behind Black Perch's station hall."));
+		PC->ClientNotify(LOCTEXT("BarterAway", "Deals are made at the barter door in the safe area."));
 		return;
 	}
 	FString Error;

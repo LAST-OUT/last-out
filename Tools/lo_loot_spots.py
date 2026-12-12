@@ -121,29 +121,27 @@ def has_key_door(b, x, y, yaw, name):
     return False
 
 
-def add_spots(b):
-    """After lo_isle_loot. Returns False when it is already there or the islands are missing."""
-    everything = list(b.actors.get_all_level_actors())
-    if any(a.actor_has_tag(TAG) for a in everything) or not any(a.actor_has_tag(isl.TAG) for a in everything):
-        return False
-    # An older version of this pass: take its spots and marker away first, then place them again.
-    old = [a for a in everything if str(a.get_folder_path()) == F or any(a.actor_has_tag(t) for t in OLD_TAGS)]
-    for a in old:
-        b.actors.destroy_actor(a)
-    if old:
-        log("loot spots: removed {} from an older pass".format(len(old)))
-    taken = interactables(b)
-    cls = b.c["BP_SupplyTarget"]
-    count, skipped = 0, 0
-    meshes = {}
-    buildings = []
-    for a in everything:
+def kit_buildings(actors, folder=None):
+    """(label, actor, mesh name) for every island-kit building, or only those in folder (and its subfolders)."""
+    out = []
+    for a in actors:
         if not isinstance(a, unreal.StaticMeshActor):
+            continue
+        if folder and not (str(a.get_folder_path()) + "/").startswith(folder + "/"):
             continue
         mesh = a.static_mesh_component.static_mesh
         name = mesh.get_name() if mesh else ""
         if name in kit.BUILDINGS:
-            buildings.append((a.get_actor_label(), a, name))
+            out.append((a.get_actor_label(), a, name))
+    return out
+
+
+def place(b, buildings, folder, prefix):
+    """Shelves and containers along the walls of each building. Returns (spots added, buildings skipped)."""
+    taken = interactables(b)
+    cls = b.c["BP_SupplyTarget"]
+    count, skipped = 0, 0
+    meshes = {}
     for label, a, name in sorted(buildings, key=lambda t: t[0]):
         p, yaw = a.get_actor_location(), a.get_actor_rotation().yaw
         if has_key_door(b, p.x, p.y, yaw, name):
@@ -163,13 +161,47 @@ def add_spots(b):
                 mesh = meshes.setdefault(art, EAL.load_asset(ART + art))
                 # Stand the art on the floor: target art is modelled 50 cm above its base, props on their base.
                 lift = -mesh.get_bounding_box().min.z if mesh else 50
-                t = b.spawn(cls, x, y, z + lift, yaw + lyaw, F, "Spot{}_{}".format(objective, count))
+                t = b.spawn(cls, x, y, z + lift, yaw + lyaw, folder, "{}{}_{}".format(prefix, objective, count))
                 t.set_editor_property("objective_id", objective)
-                t.set_editor_property("tags", [unreal.Name("Spot{}".format(count))])
+                t.set_editor_property("tags", [unreal.Name("{}{}".format(prefix, count))])
                 t.set_editor_property("art_mesh", mesh)
                 t.get_editor_property("sign").set_text("")
                 t.set_editor_property("nearby_only", True)  # cheap: sent to players nearby only, no status light
                 taken.append(unreal.Vector(x, y, z + 50))
+    return count, skipped
+
+
+def add_spots(b):
+    """After lo_isle_loot. Returns False when it is already there or the islands are missing."""
+    everything = list(b.actors.get_all_level_actors())
+    if any(a.actor_has_tag(TAG) for a in everything) or not any(a.actor_has_tag(isl.TAG) for a in everything):
+        return False
+    # An older version of this pass: take its spots and marker away first, then place them again.
+    old = [a for a in everything if str(a.get_folder_path()) == F or any(a.actor_has_tag(t) for t in OLD_TAGS)]
+    for a in old:
+        b.actors.destroy_actor(a)
+    if old:
+        log("loot spots: removed {} from an older pass".format(len(old)))
+    buildings = kit_buildings(everything)
+    count, skipped = place(b, buildings, F, "Spot")
     b.box(0, 0, -3220, 10, 10, 10, "Concrete", "Backdrop", solid=False).tags = [TAG]
     log("loot spots: {} added in {} buildings ({} with key rooms skipped)".format(count, len(buildings) - skipped, skipped))
+    return True
+
+
+CITY_TAG = "LO_CitySpots1"
+CITY_BLOCKS = "City/Blocks"   # lo_newcity's walk-in offices, flats and houses; its shops, PD and clinic keep their own loot
+
+
+def add_city_spots(b):
+    """After lo_newcity: the same shelves in the new city's block buildings, which add_spots ran too early to see."""
+    everything = list(b.actors.get_all_level_actors())
+    if any(a.actor_has_tag(CITY_TAG) for a in everything):
+        return False
+    buildings = kit_buildings(everything, CITY_BLOCKS)
+    if not buildings:
+        return False
+    count, skipped = place(b, buildings, F + "/City", "CitySpot")
+    b.box(0, 0, -3240, 10, 10, 10, "Concrete", "Backdrop", solid=False).tags = [CITY_TAG]
+    log("city loot spots: {} added in {} buildings ({} with key rooms skipped)".format(count, len(buildings) - skipped, skipped))
     return True

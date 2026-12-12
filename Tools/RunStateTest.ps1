@@ -24,7 +24,7 @@ $store = Join-Path $root 'Saved\LastOut\State\StateTest'
 if (Test-Path $store) { Remove-Item $store -Recurse -Force }
 $state = Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" /Game/LastOut/Maps/L_FrontEnd -server -port=7691 -LOStateService -LOStateKey=$key -LOStateName=StateTest -LOStatePort=7710 -LOFirstPort=7850 -LOCap_RavensGate=2 -LOEmptySeconds=15 -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\State_StateTest.log`"" -PassThru -WindowStyle Hidden
 try {
-    Check 'State opens Black Perch, Raven''s Gate and Outskirts' (Wait-Until 300 { (Copies 'BlackPerch').Count -ge 1 -and (Copies 'RavensGate').Count -ge 1 -and (Copies 'Outskirts').Count -ge 1 })
+    Check 'State opens Raven''s Gate and Outskirts' (Wait-Until 300 { (Copies 'RavensGate').Count -ge 1 -and (Copies 'Outskirts').Count -ge 1 })
 
     # Without the key, saves are closed; joining stays open for players.
     $denied = $false; try { Invoke-RestMethod -Method Post -Uri "$api/doc/get" -Body '{"id":"social"}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null } catch { $denied = $_.Exception.Response.StatusCode.value__ -eq 403 }
@@ -62,7 +62,7 @@ try {
 
     # Held seats run out after 60 s; then one extra copy sits empty for 15 s and is closed.
     Check 'Empty extra copy closed' (Wait-Until 240 { (Copies 'RavensGate').Count -eq 1 -and @((Ask '/status' @{}).instances | Where-Object { $_.location -eq 'RavensGate' }).Count -eq 1 })
-    Check 'Minimum copies kept' ((Copies 'BlackPerch').Count -ge 1 -and (Copies 'Outskirts').Count -eq 1)
+    Check 'Minimum copies kept' ((Copies 'RavensGate').Count -ge 1 -and (Copies 'Outskirts').Count -eq 1)
 }
 finally {
     if (-not $state.HasExited) { $state.Kill() }

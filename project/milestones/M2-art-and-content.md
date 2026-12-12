@@ -50,6 +50,7 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
 - 2026-12-11: a back-room safe in each of the six Bravo Town shops, loot scaled to the store (pawn and gun
   store richest, food poorest); raids ring the shop alarm (lo_isle_loot.add_town_safes, lo_loot_pools.TOWN_SAFES).
 - 2026-12-11: loot rows for dead NPCs (NpcSettler, NpcWorker, NpcGuard), pocket-sized so killing never beats raiding.
+- 2026-12-11: Bravo Town shop safes taken out again (the town is in the safe area; robbing stays outside the wall).
 - 2026-12-07: island flats: the sofa faces the TV on every ground floor (118), and 38 get a kitchen
   on a free wall; most small houses have no wall free (stairs, door lane, loot spots).
 - 2026-12-11: a "Sight" socket on all 33 SM_LO guns and measured sight offsets for the 6 pack guns
@@ -60,3 +61,16 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   Sight sockets taken from the code (the red dot sits on the crosshair in a Latch2 sights shot).
 - 2026-12-11: swimming in the sea (dive, breath, drowning, swim pose; Swim 15/15) and background people can
   be shot and looted (NpcKill 14/14, loot rows by LOOT in f9ec050).
+- 2026-12-12: FOB Bravo placeholder boxes replaced by real buildings (Tools/lo_fob.py): a walk-in armory
+  bunker, a two-storey command post behind the Duty terminal and three open vehicle hangars.
+- 2026-12-12: walled safe area on the west island (wall, two gates, North Plaza casino and quartermaster;
+  Tools/lo_safe.py); Black Perch no longer built; four intake tattoo patches.
+- 2026-12-12: safe-area systems: gate actor, supply / Cash Stash / unlock terminals replace Rook, Black Perch
+  retired from State and travel, intake tattoo worn as a patch (Safe 56/56, Gear 50/50, Shift 27/27).
+- 2026-12-12: tests moved to the new FOB safe zone and Gate City: nearest-station lookups, Routes for the new
+  streets, Downtown retired, NPC bodies reroll empty pockets. Full suite green, unit tests 22/22.
+
+- 2026-12-12: safe zone cut down to the FOB compound (casino square, gates in the fence, motor pool); the old
+  slice block and Road Out replaced by a new city with PD, shops, clinic, yard (Tools/lo_newcity.py).
+- 2026-12-12: Bravo Town shop safes back (crime ground again); 349 loot shelves in the new city's 71 walk-in
+  buildings (lo_loot_spots.add_city_spots).

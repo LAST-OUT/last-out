@@ -609,6 +609,19 @@ bool FLOBoardTest::RunTest(const FString&)
 	FLOProfile Fresh;
 	TestFalse(TEXT("Not earned"), LOBoard::ToggleExtra(Fresh, TEXT("LiveryIngot"), E));
 	TestFalse(TEXT("Masks go through WearMask"), LOBoard::ToggleExtra(P, TEXT("MaskDriller"), E));
+
+	// The intake tattoo: picked once at the end of the cutscene, worn as a patch.
+	FLOProfile New;
+	TestFalse(TEXT("Tattoo not on offer"), LOBoard::GiveIntakeTattoo(New, TEXT("PatchRecon")));
+	TestTrue(TEXT("Tattoo given"), LOBoard::GiveIntakeTattoo(New, TEXT("PatchRaven")));
+	TestEqual(TEXT("Tattoo worn as the patch"), LOBoard::Shown(New.WornExtras, TEXT("Patch")), FName(TEXT("PatchRaven")));
+	TestFalse(TEXT("Tattoo given once"), LOBoard::GiveIntakeTattoo(New, TEXT("PatchKey")));
+	TestFalse(TEXT("Second pick not owned"), New.Cosmetics.Contains(FName(TEXT("PatchKey"))));
+	FLOProfile Veteran;
+	Veteran.Cosmetics.Add(TEXT("PatchRecon"));
+	Veteran.WornExtras.Add(TEXT("PatchRecon"));
+	TestTrue(TEXT("Veteran gets the tattoo"), LOBoard::GiveIntakeTattoo(Veteran, TEXT("PatchCompass")));
+	TestEqual(TEXT("A worn patch stays on"), LOBoard::Shown(Veteran.WornExtras, TEXT("Patch")), FName(TEXT("PatchRecon")));
 	return true;
 }
 

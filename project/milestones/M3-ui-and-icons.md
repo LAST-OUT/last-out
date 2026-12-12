@@ -35,3 +35,5 @@ One consistent icon set across inventory, map, roles, actions and status effects
 - 2026-12-11: crosshair (hip, aim, sights) and a Bravo Town Gun Store purchase checked in running-game shots; sights
   dot enlarged. Build OK.
 - 2026-12-11: breath bar (air squares over the hotbar while diving or recovering). Build OK, shot checked.
+- 2026-12-12: safe-area UI (supply terminal page, gate labels, Black Perch off the travel board), intake cutscene
+  ending on a tattoo pick sent as ?Tattoo=. Build OK, front-end auto run and map shots checked.

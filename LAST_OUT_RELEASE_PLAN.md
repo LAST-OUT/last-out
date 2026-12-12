@@ -20,8 +20,10 @@ Outskirts persistent per State, city and hub instanced, separate levels per inst
 
 Maps (separate levels, each its own server process):
 - `L_FrontEnd` (menu) and `L_Opening` (intake): client only.
-- `L_BlackPerch`: start hub, the motel-and-fixer stop. Instanced, 24 a copy.
-- `L_RavensGate_Slice`: **Ashford Reach**, living core + war zone. Instanced, 20 a copy.
+- `L_BlackPerch`: retired 2026-12-12. Players now arrive in the safe zone on Raven's Gate: the FOB Bravo compound
+  (casino, gear-up terminals, motor pool), left through the gates in its fence. Everything outside it is crime ground.
+- `L_RavensGate_Slice`: **Ashford Reach**, war zone. Instanced, 20 a copy. Since 2026-12-12 the old walled block is a
+  street-grid city (`lo_newcity.py`: PD, robbable shops, clinic, yard, motor pool), and the Road Out is gone.
 - `L_Outskirts`: plots, territory, Sales Centers. One per State, data on the State.
 
 ## Guideline check

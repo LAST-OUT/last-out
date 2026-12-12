@@ -51,7 +51,7 @@ POLICE, CLINIC = (35500, -6000), (35500, 6000)
 def zones(core, belt, reach):
     """DT_Zones rows for the islands (build_content merges these)."""
     return [
-        dict(core, Name="FOBBravo", DisplayName="FOB Bravo"),
+        dict(core, Name="FOBBravo", DisplayName="FOB Bravo", bAllowMaskUp=False),  # inside the safe-area wall
         dict(core, Name="CivicSquare", DisplayName="Civic Square"),
         dict(belt, Name="AdminQuarter", DisplayName="The Admin Quarter"),
         dict(reach, Name="Slums", DisplayName="The Slums"),

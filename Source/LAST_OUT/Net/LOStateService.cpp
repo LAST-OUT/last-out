@@ -131,9 +131,8 @@ void ULOStateService::Initialize(FSubsystemCollectionBase& Collection)
 		FPlatformMisc::SetEnvironmentVar(TEXT("LO_STATE_KEY"), *LOState::Key());
 	}
 
-	// Hub and city are copied as they fill; the Outskirts is one persistent copy per State for now.
+	// The main map (safe area and crime city) is copied as it fills; the Outskirts is one persistent copy per State for now.
 	Locations = {
-		{ TEXT("BlackPerch"), TEXT("L_BlackPerch"), 24, 1, 20 },
 		{ TEXT("RavensGate"), TEXT("L_RavensGate_Slice"), 20, 1, 20 },
 		{ TEXT("Outskirts"), TEXT("L_Outskirts"), 64, 1, 1 },
 	};

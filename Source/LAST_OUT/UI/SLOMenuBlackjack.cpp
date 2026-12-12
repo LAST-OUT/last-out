@@ -1,4 +1,4 @@
-// LAST OUT - the blackjack page (Black Perch): chips, stake, the dealer's cards and yours, hit / stand / double.
+// LAST OUT - the blackjack page (North Plaza, safe area): chips, stake, the dealer's cards and yours, hit / stand / double.
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
 #include "Profile/LOProfile.h"

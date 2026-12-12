@@ -275,23 +275,6 @@ public:
 	virtual void OnInteractCompleted(ALOCharacter* User) override;
 };
 
-/** Black Perch starter NPC. Gives the first kit and points the way. */
-UCLASS()
-class LAST_OUT_API ALORook : public ALOInteractableActor
-{
-	GENERATED_BODY()
-
-public:
-	ALORook();
-	virtual void PostInitializeComponents() override;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Last Out") TObjectPtr<ULOBodyComponent> Person;
-
-	virtual FText GetInteractPrompt(const ALOCharacter* User) const override;
-	virtual bool CanInteract(const ALOCharacter* User, FText& OutReason) const override { return true; }
-	virtual void OnInteractCompleted(ALOCharacter* User) override;
-};
-
 /** Opens the player's own small locker. Every locker shows the same personal contents. */
 /** City gear shop. No unlocks needed, but it charges for that. */
 UCLASS()
@@ -348,7 +331,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Last Out") bool bBank = false;
 };
 
-/** Steel door with a slot behind Black Perch's station hall: trades goods plus cash for heist tools. */
+/** Steel door with a slot in the safe area: trades goods plus cash for heist tools. */
 UCLASS()
 class LAST_OUT_API ALOBarterDoor : public ALOInteractableActor
 {
@@ -361,7 +344,7 @@ public:
 	virtual void OnInteractCompleted(ALOCharacter* User) override;
 };
 
-/** Roulette table in Black Perch: exchange cash for chips and play. */
+/** Roulette table in the safe area's casino: exchange cash for chips and play. */
 UCLASS()
 class LAST_OUT_API ALORouletteTable : public ALOInteractableActor
 {
@@ -383,7 +366,7 @@ protected:
 	float SpinSpeed = 24.f;
 };
 
-/** Blackjack table in Black Perch. Chips can be exchanged here too. */
+/** Blackjack table in the safe area's casino. Chips can be exchanged here too. */
 UCLASS()
 class LAST_OUT_API ALOBlackjackTable : public ALORouletteTable
 {
