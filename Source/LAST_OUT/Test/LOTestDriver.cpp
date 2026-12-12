@@ -1209,7 +1209,12 @@ void ULOTestDriver::BuildSafe()
 
 	// Roulette in the safe area's casino: chips, one spin, cash out.
 	Step(TEXT("P has cash"), [this]() { PC()->ServerTestGive(TEXT("Rations"), 1, 5000); }, [this]() { return PS()->Currency >= 5000; });
-	GoTo(TEXT("roulette table"), [this]() { return FindNamed(ALORouletteTable::StaticClass(), NAME_None); }, [this]() { return PC()->Candidate.Get() == FindNamed(ALORouletteTable::StaticClass(), NAME_None); });
+	GoTo(TEXT("roulette table"), [this]() { return FindNamed(ALORouletteTable::StaticClass(), NAME_None); }, [this]()
+	{
+		// After the rejoin the table may not have replicated yet: a null table must not count as "facing it".
+		const AActor* Table = FindNamed(ALORouletteTable::StaticClass(), NAME_None);
+		return Table && PC()->Candidate.Get() == Table;
+	});
 	Step(TEXT("P E opens the roulette table"), [this]()
 	{
 		UE_LOG(LogLastOut, Display, TEXT("TEST note: E aims at %s, page %d"), *GetNameSafe(PC()->Candidate.Get()), int32(PC()->GetPage()));
@@ -1241,7 +1246,11 @@ void ULOTestDriver::BuildSafe()
 	Step(TEXT("P leaves the table"), Close, [this]() { return PC()->GetPage() == ELOMenuPage::None; });
 
 	// Blackjack beside it: chips, a hand dealt and played out, cash out.
-	GoTo(TEXT("blackjack table"), [this]() { return FindNamed(ALOBlackjackTable::StaticClass(), NAME_None); }, [this]() { return PC()->Candidate.Get() == FindNamed(ALOBlackjackTable::StaticClass(), NAME_None); });
+	GoTo(TEXT("blackjack table"), [this]() { return FindNamed(ALOBlackjackTable::StaticClass(), NAME_None); }, [this]()
+	{
+		const AActor* Table = FindNamed(ALOBlackjackTable::StaticClass(), NAME_None);
+		return Table && PC()->Candidate.Get() == Table;
+	});
 	Step(TEXT("P E opens the blackjack table"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Blackjack; });
 	Step(TEXT("P buys chips at blackjack"), [this]() { LOTest::Currency = PS()->Currency; PC()->ServerMoney(uint8(ELOMoneyAction::BuyChips), 1000); }, [this]()
 	{

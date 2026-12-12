@@ -63,7 +63,7 @@ try {
     }
     if ($Test) {
         $log = "$root\Saved\Logs\LocalTour.log"
-        $clients += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $first`?PlayerKey=test_tour_$(Get-Date -Format HHmmss) -game -nullrhi -nosound -unattended -ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/LastOut/Maps/L_BlackPerch -LOTestClient -LOScenario=Tour -abslog=`"$log`"" -PassThru -WindowStyle Hidden
+        $clients += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $first`?PlayerKey=test_tour_$(Get-Date -Format HHmmss) -game -nullrhi -nosound -unattended -ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/LastOut/Maps/L_Outskirts -LOTestClient -LOScenario=Tour -abslog=`"$log`"" -PassThru -WindowStyle Hidden
         if (-not $clients[0].WaitForExit(420000)) { 'Tour timed out' }
         Select-String $log -Pattern 'TEST (PASS|FAIL|DONE)' | ForEach-Object { $_.Line -replace '^.*Display: ' }
         return
