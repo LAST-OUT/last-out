@@ -84,6 +84,11 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 		{
 			Target[FallClip] = 1.f;
 		}
+		else if (In.bSwimming)
+		{
+			// The swim pose is built on the empty-handed idle; the stroke comes from Swim below.
+			Target[0] = 1.f;
+		}
 		else
 		{
 			const int32 Base = FMath::Min<int32>(In.Stance, 2) * PerStance;
@@ -128,7 +133,10 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 		Ease(Reach, In.bReach && !In.bDead, 8.f);
 		Ease(Masking, In.bMasking && !In.bDead, 8.f);
 		Ease(Cuffed, In.bCuffed && !In.bDead, 6.f);
-		Ease(Crouching, In.bCrouched && !In.bDead && !In.bSeated && !In.bCuffed && !In.bFalling, 10.f);
+		Ease(Crouching, In.bCrouched && !In.bDead && !In.bSeated && !In.bCuffed && !In.bFalling && !In.bSwimming, 10.f);
+		Ease(Swimming, In.bSwimming && !In.bDead, 6.f);
+		SwimMove += (FMath::Clamp((In.Velocity.Size() - 30.f) / 150.f, 0.f, 1.f) - SwimMove) * (1.f - FMath::Exp(-DeltaSeconds * 4.f));
+		SwimClock += DeltaSeconds * FMath::Lerp(0.6f, 0.9f + In.Velocity.Size() / 600.f, SwimMove);
 		CrouchMove = FMath::Clamp((Speed - 5.f) / 90.f, 0.f, 1.f);
 		const bool bSign = In.Gesture != 0 && !In.bDead && !In.bCuffed && !In.bHandsUp && !In.bReach && !In.bDriving;
 		if (bSign && In.Gesture != Sign)
@@ -138,7 +146,7 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 		}
 		SignClock += DeltaSeconds;
 		Ease(Signing, bSign, 10.f);
-		Ease(Aiming, In.Stance > 0 && !In.bDead && !In.bSeated && !In.bHandsUp && !In.bCuffed && !bSign, 8.f);
+		Ease(Aiming, In.Stance > 0 && !In.bDead && !In.bSeated && !In.bHandsUp && !In.bCuffed && !bSign && !In.bSwimming, 8.f);
 		Pitch = FMath::FInterpTo(Pitch, In.AimPitch, DeltaSeconds, 14.f);
 	}
 
@@ -195,6 +203,10 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 		if (Crouching > 0.01f)
 		{
 			Crouch(Pose, Crouching, Stride, CrouchMove);
+		}
+		if (Swimming > 0.01f)
+		{
+			Swim(Pose, Swimming, SwimClock, SwimMove);
 		}
 		if (Seated > 0.01f)
 		{
@@ -256,6 +268,39 @@ struct FLOAnimProxy : public FAnimInstanceProxy
 			const float Swing = FMath::Sin((Stride + (bLeft ? 0.f : 0.5f)) * UE_TWO_PI) * 0.3f * Move;
 			Point(Pose, *(FString(TEXT("thigh")) + S), *(FString(TEXT("calf")) + S), FVector(0.14f * Side, 0.9f + Swing, -0.35f), Alpha);
 			Point(Pose, *(FString(TEXT("calf")) + S), *(FString(TEXT("foot")) + S), FVector(0.03f * Side, -0.2f - Swing * 0.5f, -0.98f), Alpha);
+		}
+	}
+
+	// ------------------------------------------------ Swimming
+
+	/** Treading water upright when still; lying forward in a front crawl with a flutter kick when moving.
+	 *  Stroke directions are worked out for an upright body and then leant with it. */
+	static void Swim(FCompactPose& Pose, float Alpha, float Clock, float Move)
+	{
+		const float Tilt = FMath::Lerp(12.f, 70.f, Move);
+		const FQuat Lean(FVector::XAxisVector, FMath::DegreesToRadians(-Tilt) * Alpha);
+		// Lying flat the back rides at the waterline instead of the head going under.
+		Shift(Pose, TEXT("pelvis"), FVector(0, 0, 26.f * Move) * Alpha);
+		Turn(Pose, TEXT("pelvis"), Lean);
+		// Eyes forward, not down at the sea floor.
+		Turn(Pose, TEXT("neck_01"), FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Tilt * 0.55f) * Alpha));
+		auto Mix = [Move, &Lean](const FVector& Still, const FVector& Moving) { return Lean.RotateVector(FMath::Lerp(Still.GetSafeNormal(), Moving.GetSafeNormal(), Move).GetSafeNormal()); };
+		for (const float Side : { 1.f, -1.f })
+		{
+			const bool bLeft = Side > 0.f;
+			const TCHAR* S = bLeft ? TEXT("_l") : TEXT("_r");
+			const float Phase = (Clock + (bLeft ? 0.f : 0.5f)) * UE_TWO_PI;
+			// Still: hands scull out to the sides. Moving: each arm turns a full circle, reach over the head, pull
+			// under the body, out by the hip and back over the water.
+			const FVector TreadUpper(0.85f * Side, 0.3f + 0.15f * FMath::Sin(Phase), -0.35f);
+			const FVector TreadLower(0.45f * Side, 0.85f, -0.1f + 0.12f * FMath::Sin(Phase));
+			const FVector CrawlUpper(0.18f * Side, FMath::Sin(Phase), FMath::Cos(Phase));
+			const FVector CrawlLower(0.12f * Side, FMath::Sin(Phase + 0.35f), FMath::Cos(Phase + 0.35f));
+			Arm(Pose, bLeft, Mix(TreadUpper, CrawlUpper), Mix(TreadLower, CrawlLower), Alpha);
+			// Legs: a slow bicycle kick treading, a quick flutter swimming.
+			const float Kick = FMath::Sin(Phase * (Move > 0.5f ? 3.f : 1.f));
+			Point(Pose, *(FString(TEXT("thigh")) + S), *(FString(TEXT("calf")) + S), Mix(FVector(0.12f * Side, 0.25f * Kick, -1.f), FVector(0.08f * Side, 0.18f * Kick, -1.f)), Alpha);
+			Point(Pose, *(FString(TEXT("calf")) + S), *(FString(TEXT("foot")) + S), Mix(FVector(0.05f * Side, -0.15f + 0.2f * Kick, -1.f), FVector(0.05f * Side, -0.1f - 0.15f * Kick, -1.f)), Alpha);
 		}
 	}
 
@@ -452,6 +497,7 @@ private:
 	float Weight[ClipCount] = {};
 	float Stride = 0.f, Idle = 0.f, Dying = 0.f, Recoil = 0.f, Pitch = 0.f;
 	float Crouching = 0.f, CrouchMove = 0.f;
+	float Swimming = 0.f, SwimMove = 0.f, SwimClock = 0.f;
 	float Seated = 0.f, Driving = 0.f, HandsUp = 0.f, Reach = 0.f, Masking = 0.f, Aiming = 0.f, Cuffed = 0.f, Signing = 0.f, SignClock = 0.f;
 	uint8 Sign = 0;
 	bool bFirst = true;
@@ -589,7 +635,7 @@ void ULOBodyComponent::Dress(const FLOOutfit& Outfit)
 				Parts[Index]->SetSkeletalMesh(Model);
 				Parts[Index]->EmptyOverrideMaterials();
 			}
-			Parts[Index]->SetOwnerNoSee(bOwnerNoSee || (bFirstPerson && Index == HeadPart));
+			Parts[Index]->SetOwnerNoSee(BaseNoSee() || bFirstPerson);
 			Parts[Index]->SetVisibility(bOn && IsVisible());
 		}
 	}
@@ -782,7 +828,7 @@ void ULOBodyComponent::Wear(int32 Slot, FName MeshName, FName Bone, const FLOOut
 		Worn[Slot] = Item;
 	}
 	UStaticMeshComponent* Item = Worn[Slot];
-	Item->SetOwnerNoSee(bOwnerNoSee || (bFirstPerson && IsHeadSlot(Slot)));
+	Item->SetOwnerNoSee(BaseNoSee() || (bFirstPerson && Slot != 4));
 	Item->SetVisibility(IsVisible());
 	if (Slot == 4)
 	{
@@ -802,11 +848,17 @@ void ULOBodyComponent::Wear(int32 Slot, FName MeshName, FName Bone, const FLOOut
 				Grip = FTransform(Socket->RelativeRotation, Socket->RelativeLocation, Socket->RelativeScale);
 			}
 		}
-		if (Item->GetAttachParent() != this || Item->GetAttachSocketName() != Parent)
+		GunParent = Parent;
+		GunGrip = Grip;
+		// Down the sights the gun rides the camera (HoldGunToView); it comes back to this grip after.
+		if (!GunView.IsValid())
 		{
-			Item->AttachToComponent(this, FAttachmentTransformRules::KeepRelativeTransform, Parent);
+			if (Item->GetAttachParent() != this || Item->GetAttachSocketName() != Parent)
+			{
+				Item->AttachToComponent(this, FAttachmentTransformRules::KeepRelativeTransform, Parent);
+			}
+			Item->SetRelativeTransform(Grip);
 		}
-		Item->SetRelativeTransform(Grip);
 	}
 	if (Item->GetStaticMesh() == Model)
 	{
@@ -871,31 +923,57 @@ void ULOBodyComponent::SetFirstPerson(bool bOn)
 	{
 		return;
 	}
+	// Only this machine's copy changes, and this is only called for the locally controlled pawn. The camera sits in
+	// the head and the gun is held up to it, so the body, its parts and everything worn but the gun go out of sight.
+	if (bOn)
+	{
+		bSavedNoSee = bOwnerNoSee;
+	}
+	const bool bBase = bSavedNoSee;
 	bFirstPerson = bOn;
+	SetOwnerNoSee(bBase || bOn);
 	for (int32 Slot = 0; Slot < Worn.Num(); ++Slot)
 	{
-		if (Worn[Slot] && IsHeadSlot(Slot))
+		if (Worn[Slot])
 		{
-			Worn[Slot]->SetOwnerNoSee(bOwnerNoSee || bOn);
+			Worn[Slot]->SetOwnerNoSee(bBase || (bOn && Slot != 4));
 		}
 	}
-	if (Parts.IsValidIndex(HeadPart) && Parts[HeadPart])
+	for (USkeletalMeshComponent* Part : Parts)
 	{
-		Parts[HeadPart]->SetOwnerNoSee(bOwnerNoSee || bOn);
+		if (Part)
+		{
+			Part->SetOwnerNoSee(bBase || bOn);
+		}
 	}
-	// Bodies that carry their own head (the realistic female) hide it by bone. Only this machine's copy changes,
-	// and this is only called for the locally controlled pawn.
-	if (GetBoneIndex(TEXT("head")) != INDEX_NONE)
+	if (Cuffs)
 	{
-		if (bOn)
-		{
-			HideBoneByName(TEXT("head"), EPhysBodyOp::PBO_None);
-		}
-		else
-		{
-			UnHideBoneByName(TEXT("head"));
-		}
+		Cuffs->SetOwnerNoSee(bBase || bOn);
 	}
+}
+
+void ULOBodyComponent::HoldGunToView(USceneComponent* View, const FVector& SightLocal, float Ahead)
+{
+	UStaticMeshComponent* Gun = GetWeaponComponent();
+	if (!Gun || !View)
+	{
+		if (Gun && (GunView.IsValid() || Gun->GetAttachParent() != this))
+		{
+			Gun->AttachToComponent(this, FAttachmentTransformRules::KeepRelativeTransform, GunParent);
+			Gun->SetRelativeTransform(GunGrip);
+		}
+		GunView = nullptr;
+		return;
+	}
+	if (Gun->GetAttachParent() != View)
+	{
+		Gun->AttachToComponent(View, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+	GunView = View;
+	// Gun meshes point the barrel along +Y with +Z up; the view looks along +X.
+	const FQuat Turn = FRotator(0.f, -90.f, 0.f).Quaternion();
+	const FVector Scale = GunGrip.GetScale3D();
+	Gun->SetRelativeTransform(FTransform(Turn, FVector(Ahead, 0.f, 0.f) - Turn.RotateVector(SightLocal * Scale), Scale));
 }
 
 FName ULOBodyComponent::GetWeaponName() const

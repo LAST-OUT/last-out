@@ -3,6 +3,9 @@
 
 #include "EngineUtils.h"
 #include "Interaction/LOInteraction.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Player/LOBody.h"
 #include "Player/LOCharacter.h"
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
@@ -94,6 +97,42 @@ void ULOTestDriver::BuildGear()
 
 	Step(TEXT("W masked"), [this]() { Tap(EKeys::M); }, [this]() { return PS()->bMaskOn; });
 	Step(TEXT("W the SMG is in hand"), nullptr, [this]() { return PS()->ShownWeapon == TEXT("Wasp1"); });
+	// Down the sights the gun is held up to the camera: its sight point straight ahead of the eye, barrel along the view,
+	// the body out of the owner's sight. Letting go puts the gun back in the hand.
+	auto InSights = [this]()
+	{
+		const ULOBodyComponent* Body = Me()->GetBody();
+		const UStaticMeshComponent* Gun = Body ? Body->GetWeaponComponent() : nullptr;
+		if (!Me()->IsUsingSights() || !Gun || !Gun->GetStaticMesh() || Gun->GetAttachParent() != Me()->Camera || Gun->bOwnerNoSee || !Body->bOwnerNoSee)
+		{
+			return false;
+		}
+		// Measured against the view the player really sees (the camera manager's point of view), not the camera
+		// component: the sight point must sit on the screen centre and the barrel must point along the view.
+		const APlayerCameraManager* Manager = PC()->PlayerCameraManager;
+		const FVector Eye = Manager->GetCameraLocation();
+		const FVector Ahead = Manager->GetCameraRotation().Vector();
+		const FVector Sight = Gun->GetComponentTransform().TransformPosition(Me()->GetSightPoint());
+		const FVector Barrel = Gun->GetComponentTransform().TransformVectorNoScale(FVector(0, 1, 0));
+		const float OffCentre = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Sight - Eye).GetSafeNormal() | Ahead, -1.0, 1.0)));
+		UE_LOG(LogLastOut, Display, TEXT("TEST sights: %.3f deg off centre, %.1f cm out, eye %s camera %s"), OffCentre, (Sight - Eye) | Ahead,
+			*Eye.ToCompactString(), *Me()->Camera->GetComponentLocation().ToCompactString());
+		return OffCentre < 0.1f && FMath::Abs(((Sight - Eye) | Ahead) - Me()->GetSightAhead()) < 1.0 && (Barrel | Ahead) > 0.999;
+	};
+	auto InHand = [this]()
+	{
+		const ULOBodyComponent* Body = Me()->GetBody();
+		const UStaticMeshComponent* Gun = Body ? Body->GetWeaponComponent() : nullptr;
+		return !Me()->IsAiming() && !Me()->IsUsingSights() && Gun && Gun->GetAttachParent() == Body && !Body->bOwnerNoSee;
+	};
+	Step(TEXT("W right mouse aims the SMG"), [this]() { Key(EKeys::RightMouseButton, true); }, [this]() { return Me()->IsAiming(); });
+	// The SMG is a weapon-pack mesh without a Sight socket: its item row's SightOffset (Tools/lo_arms.py) is the sight.
+	Step(TEXT("W middle mouse holds the SMG up to the eye"), [this]() { Tap(EKeys::MiddleMouseButton); }, [this, InSights]()
+	{
+		const FLOItemRow* Row = ULOGameSettings::FindItem(TEXT("Wasp1"));
+		return InSights() && Row && !Row->SightOffset.IsZero() && Me()->GetSightPoint().Equals(Row->SightOffset);
+	}, 5.0);
+	Step(TEXT("W letting go of right mouse puts it back in the hand"), [this]() { Key(EKeys::RightMouseButton, false); }, InHand, 5.0);
 	Step(TEXT("W R loads it from the pack"), [this]() { LOTestGear::Ammo = PS()->Inventory.Count(TEXT("AmmoLight")) + Me()->Loaded; Tap(EKeys::R); }, [this]()
 	{
 		return Me()->Loaded == 25 && PS()->Inventory.Count(TEXT("AmmoLight")) == LOTestGear::Ammo - 25;
@@ -102,6 +141,14 @@ void ULOTestDriver::BuildGear()
 	Step(TEXT("W runs dry and reloads by itself"), nullptr, [this]() { return Me()->Loaded <= 5 && PS()->Inventory.Count(TEXT("AmmoLight")) < 5; }, 20.0);
 	Step(TEXT("stopped firing"), [this]() { Key(EKeys::LeftMouseButton, false); }, []() { return true; });
 	Step(TEXT("W 2 draws the sidearm"), [this]() { Tap(EKeys::Two); }, [this]() { return PS()->ShownWeapon == TEXT("Latch1"); });
+	// The sidearm is one of ours, with a Sight socket: the eye lines up with it.
+	Step(TEXT("W right mouse aims the sidearm"), [this]() { Key(EKeys::RightMouseButton, true); }, [this]() { return Me()->IsAiming(); });
+	Step(TEXT("W the sidearm's Sight socket lines up with the eye"), [this]() { Tap(EKeys::MiddleMouseButton); }, [this, InSights]()
+	{
+		const UStaticMeshComponent* Gun = Me()->GetBody()->GetWeaponComponent();
+		return InSights() && Gun->DoesSocketExist(ALOCharacter::SightSocket);
+	}, 5.0);
+	Step(TEXT("W the sidearm goes back in the hand"), [this]() { Key(EKeys::RightMouseButton, false); }, InHand, 5.0);
 	Step(TEXT("W 1 goes back to the SMG"), [this]() { Tap(EKeys::One); }, [this]() { return PS()->ShownWeapon == TEXT("Wasp1"); });
 	Step(TEXT("W death drops everything worn"), [this]() { PC()->ServerTestKill(); }, [this]() { return Me() && !Me()->IsDead() && PS()->Inventory.Items.IsEmpty() && PS()->IsProtectedSettler(); }, 30.0);
 	Step(TEXT("U unlocks survive death"), nullptr, [this]() { return PS()->Unlocks.Num() == 5; });

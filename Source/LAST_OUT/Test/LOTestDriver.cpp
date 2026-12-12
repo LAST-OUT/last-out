@@ -171,6 +171,9 @@ void ULOTestDriver::BeginPlay()
 	else if (Scenario == TEXT("Suspect")) { BuildArrest(true); }
 	else if (Scenario == TEXT("Sneak")) { BuildSneak(); }
 	else if (Scenario == TEXT("Sentry")) { BuildSentry(); }
+	else if (Scenario == TEXT("IsleLoot")) { BuildIsleLoot(); }
+	else if (Scenario == TEXT("Swim")) { BuildSwim(); }
+	else if (Scenario == TEXT("NpcKill")) { BuildNpcKill(); }
 	else if (Scenario == TEXT("Settle")) { BuildOutskirts(false); }
 	else if (Scenario == TEXT("Burglar")) { BuildOutskirts(true); }
 	else if (Scenario == TEXT("Gear")) { BuildGear(); }

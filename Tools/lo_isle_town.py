@@ -1,8 +1,9 @@
 """LAST OUT: Bravo Town, a small shop street on the west island beside FOB Bravo (owner's TODO, 2026-12-06).
 
-Runs after lo_hubs and only adds to the map (folder Islands/Town, tag below). The west island is the safe zone, so
-the town has no loot: it is where players shop. One main street runs east-west between the FOB compound and the
-south ring road, crossing the FOB's north-south road at a small plaza.
+Runs after lo_hubs and only adds to the map (folder Islands/Town, tag below). The west island is the safe zone and
+the town is where players shop; its only loot is a back-room safe in each shop (lo_isle_loot.add_town_safes, owner's
+OK 2026-12-11). One main street runs east-west between the FOB compound and the south ring road, crossing the FOB's
+north-south road at a small plaza.
 
     Shops       six storefronts round the plaza, one per store type, each with a sign, an awning, a counter,
                 shelves behind it, and a marker where the shop station goes (UI_INVENTORY hangs its shop pages

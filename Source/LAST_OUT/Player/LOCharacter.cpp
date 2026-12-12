@@ -17,13 +17,17 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Player/LOBody.h"
+#include "Player/LOMovement.h"
 #include "Player/LOPlayerController.h"
 #include "Player/LOPlayerState.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Player/LOSounds.h"
 #include "TimerManager.h"
+#include "World/LOAmbientNpc.h"
 #include "World/LOGuard.h"
 #include "World/LOSecurity.h"
 #include "World/LOVehicle.h"
+#include "World/LOWater.h"
 #include "World/LOWorldActors.h"
 
 static constexpr float WalkSpeed = 420.f;
@@ -33,7 +37,7 @@ static constexpr float CrouchSpeed = 200.f;
 const FName ALOCharacter::SightSocket(TEXT("Sight"));
 
 ALOCharacter::ALOCharacter(const FObjectInitializer& Initializer)
-	: Super(Initializer.SetDefaultSubobjectClass<ULOBodyComponent>(ACharacter::MeshComponentName))
+	: Super(Initializer.SetDefaultSubobjectClass<ULOBodyComponent>(ACharacter::MeshComponentName).SetDefaultSubobjectClass<ULOMovement>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
 	bUseControllerRotationYaw = true;
@@ -65,6 +69,7 @@ void ALOCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ALOCharacter, Health);
 	DOREPLIFETIME(ALOCharacter, Armor);
+	DOREPLIFETIME_CONDITION(ALOCharacter, Breath, COND_OwnerOnly);
 	DOREPLIFETIME(ALOCharacter, Knock);
 	DOREPLIFETIME_CONDITION(ALOCharacter, Loaded, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(ALOCharacter, ReloadUntil, COND_OwnerOnly);
@@ -120,6 +125,7 @@ void ALOCharacter::Tick(float DeltaSeconds)
 			PS->RefreshShown();
 			TickWeapon(PS);
 		}
+		TickBreath(DeltaSeconds);
 	}
 	if (ALOVehicle* Car = PassThrough.Get(); Car && !Knock.bDown && FVector::Dist2D(Car->GetActorLocation(), GetActorLocation()) > 400.0)
 	{
@@ -273,6 +279,7 @@ void ALOCharacter::TickLook()
 	Pose.Stance = CurrentRole == ELOPlayerRole::Raider ? (Gun && Gun->Slot == ELOGearSlot::Primary ? 2 : 1) : CurrentRole == ELOPlayerRole::Bluefor ? (PS->RankIndex >= 1 ? 2 : 1) : 0;
 	Pose.bFalling = GetCharacterMovement()->IsFalling();
 	Pose.bCrouched = bIsCrouched;
+	Pose.bSwimming = IsSwimming() && !Vehicle;
 	// Taken into custody: kneeling in cuffs, not lying dead.
 	Pose.bDead = bDead && !bDetained;
 	Pose.bCuffed = bDetained;
@@ -397,16 +404,64 @@ void ALOCharacter::ApplySpeed()
 {
 	// Aiming walks; sprint only counts with the gun down. Crouched speed is the movement component's own.
 	GetCharacterMovement()->MaxWalkSpeed = bAiming ? AimSpeed : bSprintHeld ? SprintSpeed : WalkSpeed;
+	GetCharacterMovement()->MaxSwimSpeed = bSprintHeld ? ULOMovement::SwimSprintSpeed : ULOMovement::SwimSpeed;
+}
+
+bool ALOCharacter::IsSwimming() const
+{
+	return GetCharacterMovement()->IsSwimming();
+}
+
+bool ALOCharacter::IsUnderWater() const
+{
+	float Surface = 0.f;
+	const ULOWaterSubsystem* Water = ULOWaterSubsystem::Get(this);
+	return Water && Water->SurfaceAt(GetPawnViewLocation(), Surface);
+}
+
+void ALOCharacter::Jump()
+{
+	if (IsSwimming())
+	{
+		UnCrouch();
+		return;
+	}
+	Super::Jump();
+}
+
+void ALOCharacter::TickBreath(float DeltaSeconds)
+{
+	if (bDead)
+	{
+		Breath = MaxBreath;
+		return;
+	}
+	if (!IsSwimming() || !IsUnderWater())
+	{
+		// A few breaths at the surface fill the lungs again.
+		Breath = FMath::Min(MaxBreath, Breath + DeltaSeconds * 4.f);
+		return;
+	}
+	Breath = FMath::Max(0.f, Breath - DeltaSeconds);
+	if (Breath <= 0.f)
+	{
+		// Drowning: straight off health, armour does not help.
+		Health = FMath::Max(0.f, Health - DeltaSeconds * 10.f);
+		if (Health <= 0.f)
+		{
+			Die();
+		}
+	}
 }
 
 bool ALOCharacter::IsSprinting() const
 {
-	return bSprintHeld && !bAiming && !bIsCrouched && !Vehicle && GetVelocity().Size2D() > WalkSpeed + 20.0;
+	return bSprintHeld && !bAiming && !bIsCrouched && !Vehicle && !IsSwimming() && GetVelocity().Size2D() > WalkSpeed + 20.0;
 }
 
 bool ALOCharacter::CanShootNow() const
 {
-	return !IsSprinting() && (Vehicle || !GetCharacterMovement()->IsFalling());
+	return !IsSprinting() && (Vehicle || (!GetCharacterMovement()->IsFalling() && !IsSwimming()));
 }
 
 float ALOCharacter::GetSpreadScale() const
@@ -430,7 +485,7 @@ float ALOCharacter::GetSpreadScale() const
 bool ALOCharacter::CanAim() const
 {
 	const ALOPlayerState* PS = GetPlayerState<ALOPlayerState>();
-	return PS && PS->PlayerRole != ELOPlayerRole::Settler && !bDead && !bDetained && !Knock.bDown && !bSurrendered && !(Vehicle && VehicleSeat == 0);
+	return PS && PS->PlayerRole != ELOPlayerRole::Settler && !bDead && !bDetained && !Knock.bDown && !bSurrendered && !(Vehicle && VehicleSeat == 0) && !IsSwimming();
 }
 
 void ALOCharacter::SetAim(bool bAim)
@@ -465,7 +520,8 @@ void ALOCharacter::ServerSetAim_Implementation(bool bAim, bool bSightsOn)
 
 void ALOCharacter::ToggleCrouch()
 {
-	if (bIsCrouched)
+	// In the water crouch is a dive; bIsCrouched stays off there, so the wish is what gets toggled.
+	if (bIsCrouched || GetCharacterMovement()->bWantsToCrouch)
 	{
 		UnCrouch();
 	}
@@ -489,12 +545,9 @@ void ALOCharacter::TickCamera(float DeltaSeconds)
 	Camera->SetFieldOfView(FMath::Lerp(Camera->FieldOfView, WantFov, Pace));
 	if (SightsBlend > 0.01f)
 	{
-		// The eye sits on the gun's Sight socket; a gun without one falls back to just in front of the head.
-		const UStaticMeshComponent* Gun = Body ? Body->GetWeaponComponent() : nullptr;
-		const FVector Eye = Gun && Gun->GetStaticMesh() && Gun->DoesSocketExist(SightSocket)
-			? Gun->GetSocketLocation(SightSocket)
-			: (Body && Body->GetBoneIndex(TEXT("head")) != INDEX_NONE ? Body->GetBoneLocation(TEXT("head")) : GetPawnViewLocation()) + GetControlRotation().Vector() * 12.f;
-		Camera->SetWorldLocation(FMath::Lerp(Boom->GetSocketLocation(USpringArmComponent::SocketName), Eye, SightsBlend));
+		// The camera moves into the head. Halfway there the body goes out of the owner's sight and the gun is held up
+		// to the camera (ULOBodyComponent::HoldGunToView), its sight point on the centre line just ahead of the eye.
+		Camera->SetWorldLocation(FMath::Lerp(Boom->GetSocketLocation(USpringArmComponent::SocketName), GetPawnViewLocation(), SightsBlend));
 	}
 	else if (!Camera->GetRelativeLocation().IsNearlyZero())
 	{
@@ -502,8 +555,54 @@ void ALOCharacter::TickCamera(float DeltaSeconds)
 	}
 	if (Body)
 	{
-		Body->SetFirstPerson(SightsBlend > 0.5f);
+		const bool bFirstPerson = SightsBlend > 0.5f;
+		const TCHAR* From = TEXT("none");
+		const FVector Sight = GetSightPoint(&From);
+		Body->SetFirstPerson(bFirstPerson);
+		Body->HoldGunToView(bFirstPerson ? Camera.Get() : nullptr, Sight, GetSightAhead());
+		if (bFirstPerson && !bGunAtEye)
+		{
+			const UStaticMeshComponent* Gun = Body->GetWeaponComponent();
+			UE_LOG(LogLastOut, Log, TEXT("SIGHTS %s holds %s up, sight %s from the %s, %.0f cm out"), *GetNameSafe(GetPlayerState()),
+				Gun && Gun->GetStaticMesh() ? *Gun->GetStaticMesh()->GetName() : TEXT("no gun"), *Sight.ToCompactString(), From, GetSightAhead());
+		}
+		bGunAtEye = bFirstPerson;
 	}
+}
+
+float ALOCharacter::GetSightAhead() const
+{
+	const ALOPlayerState* Holder = GetPlayerState<ALOPlayerState>();
+	const FLOItemRow* Row = Holder && !Holder->ShownWeapon.IsNone() ? ULOGameSettings::FindItem(Holder->ShownWeapon) : nullptr;
+	return Row && Row->Slot == ELOGearSlot::Primary ? 18.f : 40.f;
+}
+
+FVector ALOCharacter::GetSightPoint(const TCHAR** OutFrom) const
+{
+	const ULOBodyComponent* Worn = GetBody();
+	const UStaticMeshComponent* Gun = Worn ? Worn->GetWeaponComponent() : nullptr;
+	const UStaticMesh* GunMesh = Gun ? Gun->GetStaticMesh() : nullptr;
+	if (!GunMesh)
+	{
+		return FVector::ZeroVector;
+	}
+	if (const UStaticMeshSocket* Socket = GunMesh->FindSocket(SightSocket))
+	{
+		if (OutFrom) { *OutFrom = TEXT("Sight socket"); }
+		return Socket->RelativeLocation;
+	}
+	const ALOPlayerState* Holder = GetPlayerState<ALOPlayerState>();
+	const FLOItemRow* Row = Holder && !Holder->ShownWeapon.IsNone() ? ULOGameSettings::FindItem(Holder->ShownWeapon) : nullptr;
+	if (Row && !Row->SightOffset.IsZero())
+	{
+		if (OutFrom) { *OutFrom = TEXT("item row"); }
+		return Row->SightOffset;
+	}
+	// No sight on record (the stock sidearm and rifle): level with the top of the gun, towards its back end (barrel
+	// along +Y), where the notch usually is.
+	if (OutFrom) { *OutFrom = TEXT("top of the gun"); }
+	const FBox Box = GunMesh->GetBoundingBox();
+	return FVector(Box.GetCenter().X, Box.Min.Y + (Box.Max.Y - Box.Min.Y) * 0.3f, Box.Max.Z);
 }
 
 void ALOCharacter::TryFire(const FVector& AimPoint)
@@ -592,6 +691,14 @@ void ALOCharacter::ServerFire_Implementation(FVector_NetQuantize AimPoint)
 			else if (ALOSecurityCamera* Cam = Cast<ALOSecurityCamera>(Hit.GetActor()))
 			{
 				Cam->Smash(PS);
+			}
+			else if (ALOAmbientNpc* Npc = Cast<ALOAmbientNpc>(Hit.GetActor()))
+			{
+				const bool bHead = Hit.ImpactPoint.Z > Npc->GetActorLocation().Z + 150.0;
+				if (Npc->Hurt(PS, Damage, bHead))
+				{
+					Marker |= 1 | (bHead ? 2 : 0) | (!Npc->IsAlive() ? 4 : 0);
+				}
 			}
 			else if (ALOGuard* Guard = Cast<ALOGuard>(Hit.GetActor()); Guard && !Guard->bDown)
 			{

@@ -312,6 +312,7 @@ class MapBuilder:
         c.set_intensity(intensity / 200.0)  # callers pass relative brightness
         c.set_attenuation_radius(radius)
         c.set_cast_shadows(shadows)
+        return a
 
     def prop(self, name, x, y, z=0.0, yaw=0.0, folder="Props", scale=1.0, pitch=0.0, roll=0.0, paint=None, world=None, solid=True):
         """A modelled prop, standing on z. paint swaps its first material, world swaps all of them for a world-fixed one."""
@@ -877,5 +878,6 @@ add_city(materials, blueprints, MAP, lo_isle_dress.add_dress)  # exit scenery
 add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key guard posts
 add_city(materials, blueprints, MAP, lo_isle_loot.add_outpost_loot)  # crates and racks behind the outpost nests
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
+add_city(materials, blueprints, MAP, lo_isle_loot.add_town_safes)  # a back-room safe in each Bravo Town shop
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")

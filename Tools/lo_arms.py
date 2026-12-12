@@ -4,9 +4,37 @@ Weapon models: grip at the origin, barrel along +Y, up is +Z (same as the templa
 """
 import math
 
+import unreal
+
 import lo_gear
 import lo_real
+from lo_materials import log
 from lo_model import Model, wanted
+
+
+def reddot(m, y, z, w, l, h):
+    """Open red-dot sight centred on (0, y, z): a thin frame you can see through, with a glowing dot at the front.
+    A solid block hid the target in sights view (2026-12-11)."""
+    t = 0.35
+    m.box(0, y, z - h / 2 + t / 2, w, l, t, "Char", bevel=0)
+    for s in (-1, 1):
+        m.box(s * (w / 2 - t / 2), y, z, t, l, h, "Char", bevel=0)
+    m.box(0, y + l / 2 - t / 2, z + h / 2 - t / 2, w, t, t, "Char", bevel=0)
+    m.ball(0, y + l / 2 - t, z, 0.22, "GlowEmber")
+    return m
+
+
+def scope(m, y, z, r, l, staves=12, cross=True):
+    """Open scope tube along +Y centred on (0, y, z): staves round a hollow middle, a thin cross at the far end."""
+    t = max(0.3, r * 0.22)
+    for i in range(staves):
+        a = 2 * math.pi * i / staves
+        m.box(math.cos(a) * (r - t / 2), y, z + math.sin(a) * (r - t / 2), t, l, 2 * math.pi * r / staves + 0.1, "Char", pitch=math.degrees(a), bevel=0)
+    if cross:
+        far = y + l / 2 - t
+        m.box(0, far, z, 2 * r - 2 * t, 0.15, 0.12, "Char", bevel=0).box(0, far, z, 0.12, 0.15, 2 * r - 2 * t, "Char", bevel=0)
+        m.ball(0, far - 0.1, z, 0.18, "GlowEmber")
+    return m
 
 
 def pistol(mark):
@@ -17,7 +45,7 @@ def pistol(mark):
         m.box(0, -1.4 + i * 0.9, 6.8, 2.8, 0.35, 2.6, "Char", bevel=0)
     m.box(0, 15.6, 8.6, 0.6, 1, 0.9, "GlowEmber", bevel=0).box(0, -1.4, 8.6, 1.6, 0.9, 0.9, "Char", bevel=0)
     if mark > 1:
-        m.box(0, 2, 9.6, 2.4, 4, 2.4, "Char", bevel=0.4).box(0, 2.1, 9.8, 1.5, 4.2, 1.5, "GlowBlue", bevel=0)
+        reddot(m, 2, 9.6, 2.4, 4, 2.4)
     if mark > 2:
         m.cyl(0, 22, 6.6, 1.7, 13, "Char", axis="y", seg=16).box(0, 0.2, -9.5, 2.0, 3.8, 5, "FreightOchre", roll=12, bevel=0.4)
     return m
@@ -34,7 +62,7 @@ def smg(mark):
     for i in range(6):
         m.box(2.05, 4 + i * 3.4, 6, 0.3, 1.6, 2.2, "Steel", bevel=0)
     if mark > 1:
-        m.box(0, 8, 10.4, 2.6, 6, 3.2, "Char", bevel=0.5).box(0, 8, 10.8, 1.7, 6.2, 2, "GlowBlue", bevel=0)
+        reddot(m, 8, 10.4, 2.6, 6, 3.2)
     if mark > 2:
         m.cyl(0, 43, 6, 2.0, 16, "Char", axis="y", seg=18)
     return m
@@ -52,7 +80,7 @@ def shotgun(mark):
         for i in range(5):
             m.cyl(2.8, -1 + i * 3, 5, 1.0, 6, "Rust", seg=10)
     if mark > 2:
-        m.box(0, 6, 9.6, 2.4, 6, 2.6, "Char", bevel=0.4).box(0, 44, 9.2, 3.0, 36, 0.8, "Char", bevel=0)
+        reddot(m, 6, 10.2, 2.4, 6, 2.6).box(0, 44, 9.2, 3.0, 36, 0.8, "Char", bevel=0)
     return m
 
 
@@ -69,7 +97,7 @@ def rifle(mark):
     m.box(0, -18, 5, 3.2, 22, 5, "Char", bevel=0.8).box(0, -24, 2, 3.0, 10, 8, "Char", bevel=0.8).box(0, -30, 3.4, 3.4, 1.6, 12, "Rubber", bevel=0.5)
     m.box(0, 12, 11, 2.0, 40, 1.4, "Char", bevel=0)
     if mark > 1:
-        m.cyl(0, 6, 14.4, 2.4, 11, "Char", axis="y", seg=18).cyl(0, 6, 14.4, 1.8, 11.4, "GlowBlue", axis="y", seg=18).box(0, 28, 1.6, 2.4, 3, 8, "Char", bevel=0.5)
+        scope(m, 6, 14.4, 2.4, 11).box(0, 28, 1.6, 2.4, 3, 8, "Char", bevel=0.5)
     if mark > 2:
         m.cyl(0, 70, 7.4, 2.1, 18, "Char", axis="y", seg=18)
     return m
@@ -81,7 +109,8 @@ def marksman(mark):
     m.cyl(0, 90, 7.4, 2.0, 9, "Char", axis="y", seg=12).box(0, -2, -2.4, 3.0, 6, 11, "Green", roll=16, bevel=0.9)
     m.box(0, -20, 4.6, 3.4, 26, 6, "Green", bevel=1.0).box(0, -28, 0.6, 3.2, 12, 7, "Green", bevel=1.0).box(0, -34.4, 2.4, 3.8, 1.8, 14, "Rubber", bevel=0.6)
     m.box(0, 12, -2, 2.6, 8, 8, "Char", bevel=0.4).cyl(3.6, 2, 6.6, 0.6, 5, "Steel", axis="x", seg=8).ball(6.4, 2, 6.6, 1.2, "Char")
-    m.cyl(0, 6, 14, 2.2, 26, "Char", axis="y", seg=18).cyl(0, 21, 14, 3.1, 8, "Char", axis="y", seg=18).cyl(0, 25.2, 14, 2.6, 0.5, "GlowBlue", axis="y", seg=18)
+    scope(m, 6, 14, 2.2, 26, cross=False)
+    scope(m, 21, 14, 3.1, 8, staves=16)
     for y in (-1, 13):
         m.box(0, y, 11, 2.4, 2, 3, "Steel", bevel=0)
     if mark > 1:
@@ -102,11 +131,13 @@ def lmg(mark):
     m.box(0, 10, -4.5, 7.0, 11, 12, "Green", bevel=1.0).box(3.7, 10, -4.5, 0.4, 8, 8, "Char", bevel=0)
     m.box(0, -2, -2.6, 3.0, 5, 11, "Char", roll=14, bevel=0.6).box(0, -20, 5, 3.6, 24, 6, "Green", bevel=0.9)
     m.box(0, -28, 1.6, 3.4, 10, 9, "Green", bevel=0.9).box(0, -33.6, 3, 3.8, 1.8, 13, "Rubber", bevel=0.5)
-    m.box(0, 6, 12.4, 1.4, 14, 1.2, "Char", bevel=0).box(0, 6, 15.2, 1.4, 1.4, 5, "Steel", bevel=0)
+    m.box(0, 6, 12.4, 1.4, 14, 1.2, "Char", bevel=0)
+    if mark == 1:  # the rear post would stand in front of the scope
+        m.box(0, 6, 15.2, 1.4, 1.4, 5, "Steel", bevel=0)
     for s in (-1, 1):
         m.cyl(s * 3.4, 70, 1, 0.6, 16, "Steel", seg=8, pitch=s * 24)
     if mark > 1:
-        m.cyl(0, 16, 14.4, 2.4, 11, "Char", axis="y", seg=18).cyl(0, 16, 14.4, 1.8, 11.4, "GlowBlue", axis="y", seg=18)
+        scope(m, 16, 14.4, 2.4, 11)
     if mark > 2:
         m.cyl(0, 92, 7.6, 2.5, 10, "Char", axis="y", seg=18).box(0, 36, 11, 4.6, 20, 1.2, "FreightOchre", bevel=0)
     return m
@@ -119,7 +150,7 @@ def revolver(mark):
     m.box(0, -3.5, -3, 2.6, 4.4, 11, "WarmWood", roll=16, bevel=0.9).box(0, 1, 0.2, 0.9, 4, 0.8, "Char", bevel=0)
     m.box(0, -1.6, 8.6, 1.0, 1.6, 1.2, "Char", bevel=0).box(0, 23.4, 8.2, 0.6, 1.0, 1.0, "GlowEmber", bevel=0)
     if mark > 1:
-        m.box(0, 10, 9.2, 2.0, 5, 2.0, "Char", bevel=0.4).box(0, 10, 9.6, 1.3, 5.2, 1.2, "GlowBlue", bevel=0)
+        reddot(m, 10, 9.8, 2.0, 5, 3.2)
     if mark > 2:
         m.cyl(0, 30, 6.6, 1.8, 12, "Char", axis="y", seg=16)
     return m
@@ -131,7 +162,7 @@ def pdw(mark):
     m.box(0, 16, 9.6, 3.2, 16, 1.6, "Steel", bevel=0).cyl(0, 22, 5.6, 1.0, 8, "Steel", axis="y", seg=10)
     m.box(0, 4, 10.4, 2.6, 12, 2.2, "FreightTeal", bevel=0.6).box(0, -10, 3, 4.4, 4, 10, "Rubber", bevel=0.6)
     if mark > 1:
-        m.box(0, 6, 13.4, 2.4, 5, 3, "Char", bevel=0.4).box(0, 6, 13.8, 1.6, 5.2, 1.8, "GlowBlue", bevel=0)
+        reddot(m, 6, 13.4, 2.4, 5, 3)
     if mark > 2:
         m.cyl(0, 32, 5.6, 2.0, 14, "Char", axis="y", seg=16)
     return m
@@ -144,7 +175,7 @@ def autoshotgun(mark):
     m.box(0, -1, -2.6, 3.0, 5, 11, "Char", roll=14, bevel=0.6).box(0, -18, 4.6, 3.6, 22, 6, "Green", bevel=1.0)
     m.box(0, -28, 2.4, 3.8, 2, 11, "Rubber", bevel=0.5).ball(0, 49.6, 8.4, 0.6, "GlowEmber")
     if mark > 1:
-        m.box(0, 8, 10.6, 2.4, 6, 3, "Char", bevel=0.4).box(0, 8, 11, 1.6, 6.2, 1.8, "GlowBlue", bevel=0)
+        reddot(m, 8, 10.6, 2.4, 6, 3)
     if mark > 2:
         m.box(0, 12, -9.5, 4.2, 7.4, 6, "Steel", roll=-8, bevel=0.6).cyl(0, 54, 6.6, 2.2, 10, "Char", axis="y", seg=16)
     return m
@@ -156,9 +187,10 @@ def dmr(mark):
     m.cyl(0, 60, 7, 1.2, 40, "Steel", axis="y", seg=12).box(0, 10, -2, 2.8, 6, 7, "Steel", bevel=0.4)
     m.box(0, -1, -2.6, 3.0, 5, 11, "WarmWood", roll=14, bevel=0.6).box(0, -20, 4.6, 3.4, 26, 6.4, "WarmWood", bevel=1.0)
     m.box(0, -33.4, 3, 3.6, 1.8, 12, "Rubber", bevel=0.5).box(0, 8, 9.8, 1.8, 20, 1.2, "Char", bevel=0)
-    m.cyl(0, 8, 13.4, 2.0, 20, "Char", axis="y", seg=16).cyl(0, 19, 13.4, 2.6, 4, "Char", axis="y", seg=16)
+    scope(m, 8, 13.4, 2.0, 20, cross=False)
+    scope(m, 19, 13.4, 2.6, 4, staves=16)
     if mark > 1:
-        m.cyl(0, 19.2, 13.4, 2.1, 0.4, "GlowBlue", axis="y", seg=16).box(0, 10, -7, 2.8, 6, 5, "Steel", bevel=0.4)
+        m.box(0, 10, -7, 2.8, 6, 5, "Steel", bevel=0.4)
     if mark > 2:
         m.cyl(0, 86, 7, 2.2, 16, "Char", axis="y", seg=16)
     return m
@@ -171,7 +203,7 @@ def battlerifle(mark):
     m.box(0, -1, -3, 2.8, 5, 12, "Char", roll=14, bevel=0.6).box(0, -18, 5, 3.4, 22, 6, "FreightOchre", bevel=0.9)
     m.box(0, -28, 2.6, 3.6, 2, 12, "Rubber", bevel=0.5).box(0, 14, 11, 2.0, 34, 1.4, "Char", bevel=0)
     if mark > 1:
-        m.box(0, 8, 13.6, 2.6, 6, 3.4, "Char", bevel=0.5).box(0, 8, 14, 1.7, 6.2, 2, "GlowBlue", bevel=0).box(0, 30, 1.4, 2.4, 3, 8, "Char", bevel=0.5)
+        reddot(m, 8, 13.6, 2.6, 6, 3.4).box(0, 30, 1.4, 2.4, 3, 8, "Char", bevel=0.5)
     if mark > 2:
         m.box(0, 10, -10, 3.0, 6.6, 6, "Char", roll=-6, bevel=0.5).cyl(0, 68, 7.4, 2.2, 14, "Char", axis="y", seg=16)
     return m
@@ -185,6 +217,47 @@ def meshes(mats):
             if wanted(mesh):
                 m = make(mark)
                 m.save_real(mesh, mats, False) if isinstance(m, lo_real.Real) else m.save(mesh, mats, False, 35)
+
+
+# Where the eye sits when aiming down the sights, in mesh space (barrel along +Y): (y, z) with iron sights, then
+# (y, z) once mark 2 adds its red dot or scope. y is a few cm behind the rear sight; z is the sight line: the top of
+# the rear notch and front post, or the middle of the optic, from the model code above (rebuilt 2026-12-11).
+# None means: measure it from the mesh bounds.
+SIGHTS = {
+    "Latch": ((-6, 12.4), (-6, 13.8)), "Wasp": ((-10, 8.6), (0, 10.4)), "Dockhammer": ((-6, 9.2), (-6, 9.2)),
+    "Corvid": ((-4, 17.3), (-4, 17.3)), "Ridgeline": ((-12, 14.0), (-12, 14.0)), "Breakwater": ((2, 17.7), (12, 14.4)),
+    "Warden": ((-6, 9.0), (5, 9.8)), "Hornet": ((-4, 11.5), (1, 13.4)), "Bullhorn": ((-9, 9.2), (3, 10.6)),
+    "Longhand": ((-6, 13.4), (-6, 13.4)), "Rampart": ((-4, 11.7), (3, 13.6)),
+}
+SIGHT_MARK = {"Dockhammer3": (-2, 10.2)}  # the shotgun gets its red dot only at mark 3
+
+
+def sights():
+    """A "Sight" socket on every gun, X along the barrel, Z up. The character puts the camera there in sights view."""
+    done = []
+    for name, (iron, optic) in SIGHTS.items():
+        for mark in (1, 2, 3):
+            path = "/Game/LastOut/Meshes/SM_LO_{}{}".format(name, mark)
+            mesh = unreal.EditorAssetLibrary.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+            if not mesh:
+                continue
+            at = SIGHT_MARK.get(name + str(mark)) or (optic if mark > 1 and optic else iron)
+            if at is None:  # template gun: the sight line is near the top of the receiver, behind its middle
+                bb = mesh.get_bounding_box()
+                at = (bb.min.y + (bb.max.y - bb.min.y) * 0.3, bb.max.z - 1.0)
+            old = mesh.find_socket("Sight")  # the socket list itself is protected from Python
+            while old:
+                mesh.remove_socket(old)
+                old = mesh.find_socket("Sight")
+            mesh.modify()
+            s = unreal.StaticMeshSocket(mesh)  # outer = the mesh, or the socket is dropped on save
+            s.set_editor_property("socket_name", "Sight")
+            s.set_editor_property("relative_location", unreal.Vector(0, at[0], at[1]))
+            s.set_editor_property("relative_rotation", unreal.Rotator(roll=0, pitch=0, yaw=90))  # X along the barrel (+Y)
+            mesh.add_socket(s)
+            unreal.EditorAssetLibrary.save_loaded_asset(mesh, False)
+            done.append("{}{} {:.0f},{:.1f}".format(name, mark, at[0], at[1]))
+    log("gun sights: {} ({})".format(len(done), "; ".join(done)))
 
 
 def armor(mats, f):
@@ -260,6 +333,12 @@ PACK_GUNS = {
     "Wasp1": _PACK + "SMG11/SM_SMG11_Nostock_Y", "Wasp2": _PACK + "SMG11/SM_SMG11_Y", "Wasp3": _PACK + "KA74U/SM_KA74U_Y",
     "Corvid1": _PACK + "Ka47/SM_KA47", "Corvid2": _PACK + "AR4/SM_AR4", "Corvid3": _PACK + "KA_Val/SM_KA_Val_Y",
 }
+# Eye point for sights on the pack meshes, which are kept out of git and carry no Sight socket: (along the barrel, up),
+# a few cm behind the rear sight at the sight line, measured from each mesh's top profile (2026-12-11).
+PACK_SIGHTS = {
+    "Wasp1": (-11, 12.3), "Wasp2": (-3, 12.6), "Wasp3": (8, 14.0),
+    "Corvid1": (16, 13.8), "Corvid2": (-3, 17.8), "Corvid3": (24, 13.0),
+}
 
 
 def items():
@@ -306,7 +385,9 @@ def items():
         for i, (tier, value, damage, interval, magazine, reach, reload, spread) in enumerate(marks):
             gun_id = "{}{}".format(gid, i + 1)
             worn = PACK_GUNS.get(gun_id, "SM_LO_" + gun_id)
-            rows.append(gear_item(gun_id, name + MARKS[i], w, h, value, tier, Mark=i + 1, Slot=slot, WornMesh=worn, AmmoId=ammo,
+            sight = PACK_SIGHTS.get(gun_id)
+            more = {"SightOffset": {"X": 0, "Y": sight[0], "Z": sight[1]}} if sight else {}
+            rows.append(gear_item(gun_id, name + MARKS[i], w, h, value, tier, Mark=i + 1, Slot=slot, WornMesh=worn, AmmoId=ammo, **more,
                                   IconName=GUN_ICONS.get(gid, "Pistol" if slot == "Sidearm" else "Rifle"),
                                   Damage=damage, Interval=interval, Pellets=pellets, Spread=spread, Range=reach, Magazine=magazine, ReloadSeconds=reload))
     # Five vests, common to legendary (round 36). The common Padded Vest wears the Canvas Rig's model for now.

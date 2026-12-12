@@ -254,7 +254,8 @@ void ULOShotTour::Tick(float DeltaTime)
 			Wanted.ParseIntoArray(Names, TEXT(","));
 			const TMap<FString, ELOMenuPage> Known = { { TEXT("None"), ELOMenuPage::None }, { TEXT("Board"), ELOMenuPage::Board }, { TEXT("Blackjack"), ELOMenuPage::Blackjack },
 				{ TEXT("Barter"), ELOMenuPage::Barter }, { TEXT("Wardrobe"), ELOMenuPage::Wardrobe }, { TEXT("Inventory"), ELOMenuPage::Inventory }, { TEXT("Codex"), ELOMenuPage::Codex }, { TEXT("Duty"), ELOMenuPage::Duty }, { TEXT("Stash"), ELOMenuPage::Stash }, { TEXT("Map"), ELOMenuPage::Map }, { TEXT("HousePlan"), ELOMenuPage::HousePlan }, { TEXT("Settings"), ELOMenuPage::Settings },
-				{ TEXT("MapZoom"), ELOMenuPage::Map }, { TEXT("Loot"), ELOMenuPage::Loot }, { TEXT("Shop"), ELOMenuPage::Shop }, { TEXT("ShopSell"), ELOMenuPage::Shop } };
+				{ TEXT("MapZoom"), ELOMenuPage::Map }, { TEXT("Loot"), ELOMenuPage::Loot }, { TEXT("Shop"), ELOMenuPage::Shop }, { TEXT("ShopSell"), ELOMenuPage::Shop },
+				{ TEXT("ShopBuy"), ELOMenuPage::Shop }, { TEXT("Breath"), ELOMenuPage::None }, { TEXT("Hip"), ELOMenuPage::None }, { TEXT("Aim"), ELOMenuPage::None }, { TEXT("Sights"), ELOMenuPage::None } };
 			for (const FString& Name : Names)
 			{
 				if (const ELOMenuPage* Page = Known.Find(Name))
@@ -335,8 +336,50 @@ void ULOShotTour::Tick(float DeltaTime)
 			NextAt = Now + 1.0;
 			return;
 		}
+		// Hip / Aim / Sights: a Raider (Settlers carry no crosshair) really holding Latch P9 Mk2, one of our own SM_LO guns,
+		// so the sights view also checks its Sight socket. Equipped in the sidearm slot, because the shown gun is rebuilt
+		// from the held item (RefreshShown); run again just before the shot in case the saved profile loaded since.
+		const bool bGunPage = PageNames.IsValidIndex(Index) && (PageNames[Index] == TEXT("Hip") || PageNames[Index] == TEXT("Aim") || PageNames[Index] == TEXT("Sights"));
+		auto HoldGun = [&]()
+		{
+			ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>();
+			ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn());
+			if (!PS || !Character)
+			{
+				return;
+			}
+			PS->PlayerRole = ELOPlayerRole::Raider;
+			const FLOItemInstance* Held = PS->GetHeldItem();
+			if (!Held || Held->ItemId != TEXT("Latch2"))
+			{
+				const FLOItemInstance Gun = FLOItemInstance::Make(TEXT("Latch2"), 1, false);
+				if (PS->Inventory.TryAdd(Gun))
+				{
+					PS->Inventory.TryEquipGear(Gun.InstanceId);
+				}
+			}
+			PS->bSidearm = true;
+			PS->RefreshShown();
+			Character->RefreshLook();
+			Character->bAiming = PageNames[Index] != TEXT("Hip");
+			Character->bSights = PageNames[Index] == TEXT("Sights");
+			const FLOItemRow* Row = ULOGameSettings::FindItem(PS->ShownWeapon);
+			UE_LOG(LogLastOut, Display, TEXT("SHOTGUN %s held %s worn mesh %s"), *PageNames[Index], *PS->ShownWeapon.ToString(), Row ? *Row->WornMesh.ToString() : TEXT("-"));
+		};
 		if (Index >= 0 && !bTaken)
 		{
+			if (bGunPage)
+			{
+				HoldGun();
+			}
+			// Breath: the air bubbles, nearly out (set just before the shot; out of water it refills again).
+			if (PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("Breath"))
+			{
+				if (ALOCharacter* Character = Cast<ALOCharacter>(Player->GetPawn()))
+				{
+					Character->Breath = ALOCharacter::MaxBreath * 0.2f;
+				}
+			}
 			bTaken = true;
 			NextAt = Now + 1.0;
 			FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%sLastOut/Preview/HUD_%d.png"), *FPaths::ProjectSavedDir(), Index), true, false);
@@ -377,7 +420,27 @@ void ULOShotTour::Tick(float DeltaTime)
 			}
 		}
 		// Shop: a counter beside the player (GunStore, or the pawn shop's Sell tab for ShopSell).
-		if (Pages[Index] == ELOMenuPage::Shop)
+		// ShopBuy: walk up to a real map-placed Gun Store counter (Bravo Town) and buy gun oil through the normal
+		// server path (range check, stock, ledger); the log shows "SHOP BUY ... ok=1" and the page shows stock 3 of 4.
+		const bool bShopBuy = PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("ShopBuy");
+		if (bShopBuy)
+		{
+			for (TActorIterator<ALOShopCounter> It(GetWorld()); It; ++It)
+			{
+				if (It->ShopId == TEXT("GunStore"))
+				{
+					Player->GetPawn()->SetActorLocation(It->GetActorLocation() + It->GetActorForwardVector() * 150.0 + FVector(0, 0, 60));
+					Player->GetPawn()->SetActorRotation((-It->GetActorForwardVector()).Rotation());
+					Player->SetControlRotation((-It->GetActorForwardVector()).Rotation());
+					const ALOPlayerState* PS = Player->GetPlayerState<ALOPlayerState>();
+					const int64 Before = PS ? PS->Currency : 0;
+					Player->ServerShop_Implementation(FGuid::NewGuid(), TEXT("GunStore"), TEXT("GunOil"), FGuid());
+					UE_LOG(LogLastOut, Display, TEXT("SHOPBUY counter %s at %s cash %lld -> %lld oil left %d"), *It->GetName(), *It->GetActorLocation().ToCompactString(), Before, PS ? PS->Currency : 0, It->GetLeft(TEXT("GunOil")));
+					break;
+				}
+			}
+		}
+		if (Pages[Index] == ELOMenuPage::Shop && !bShopBuy)
 		{
 			const bool bSell = PageNames.IsValidIndex(Index) && PageNames[Index] == TEXT("ShopSell");
 			ALOShopCounter* Counter = ALOShopCounter::FindNear(GetWorld(), Player->GetPawn()->GetActorLocation(), NAME_None, 450.0);
@@ -394,6 +457,10 @@ void ULOShotTour::Tick(float DeltaTime)
 				}
 			}
 			SLOMenu::bOpenShopOnSell = bSell;
+		}
+		if (PageNames.IsValidIndex(Index) && (PageNames[Index] == TEXT("Hip") || PageNames[Index] == TEXT("Aim") || PageNames[Index] == TEXT("Sights")))
+		{
+			HoldGun();
 		}
 		Player->SetPage(Pages[Index]);
 		NextAt = Now + 3.0;

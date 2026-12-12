@@ -8,7 +8,7 @@ param(
 )
 # "-File ... -Only A,B" arrives as one string, so split on commas.
 $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-$all = 'Raider', 'Bluefor', 'Perch', 'Shift', 'ShiftMate', 'Cop', 'Suspect', 'Driller', 'Guard', 'Runner', 'Checkpoint', 'Coaster', 'Sneak', 'Sentry', 'Settle', 'Burglar', 'Gear', 'Driver', 'Walker', 'Disconnect', 'CrashRejoin', 'Heist', 'Routes'
+$all = 'Raider', 'Bluefor', 'Perch', 'Shift', 'ShiftMate', 'Cop', 'Suspect', 'Driller', 'Guard', 'Runner', 'Checkpoint', 'Coaster', 'Sneak', 'Sentry', 'IsleLoot', 'Swim', 'NpcKill', 'Settle', 'Burglar', 'Gear', 'Driver', 'Walker', 'Disconnect', 'CrashRejoin', 'Heist', 'Routes'
 $unknown = @($Only | Where-Object { $all -notcontains $_ })
 if ($unknown) { "Unknown scenario: $($unknown -join ', '). Known: $($all -join ', ')"; exit 1 }
 function Want([string[]]$Names) { -not $Only -or @($Names | Where-Object { $Only -contains $_ }).Count -gt 0 }
@@ -73,6 +73,12 @@ try {
         @{ Names = , 'Sneak'; Ports = , 7780 },
         # Guards (only this server has them): aim, crouch, the gun-down rules, then the Command Key gate guard.
         @{ Names = , 'Sentry'; Ports = , 7780 },
+        # Island loot (Tools/lo_isle_loot.py): bunker key door, outpost crate, Bravo Town safe and its alarm. No guards here.
+        @{ Names = , 'IsleLoot'; Ports = , 7778 },
+        # Swimming in the sea off the beach: float, dive, breath and drowning, back out onto the sand.
+        @{ Names = , 'Swim'; Ports = , 7778 },
+        # Background people: shoot a walker, the body drops loot and Heat, then goes after a while.
+        @{ Names = , 'NpcKill'; Ports = , 7778 },
         # Outskirts: property, party access, a base raid and vehicles.
         @{ Names = 'Settle', 'Burglar'; Ports = 7781, 7781 },
         # Unlock tree, worn gear, ammunition.

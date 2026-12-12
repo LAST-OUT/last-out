@@ -59,6 +59,15 @@ public:
 	/** Server. False when they cannot be knocked down right now. */
 	bool KnockDown(const FVector& Velocity, ALOVehicle* By);
 	virtual bool CanJumpInternal_Implementation() const override { return !Knock.bDown && Super::CanJumpInternal_Implementation(); }
+	/** In the water jump stops a dive and lets the swimmer float back up. */
+	virtual void Jump() override;
+
+	/** Seconds of air left under water. Refills at the surface; at zero the swimmer drowns slowly. */
+	static constexpr float MaxBreath = 20.f;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") float Breath = MaxBreath;
+	bool IsSwimming() const;
+	/** True when the eyes are under the sea surface. */
+	bool IsUnderWater() const;
 
 	TWeakObjectPtr<ALOPlayerState> LastAttacker;
 	UPROPERTY(ReplicatedUsing = OnRep_Dead, BlueprintReadOnly, Category = "Last Out") bool bDead = false;
@@ -104,6 +113,12 @@ public:
 	static void ShowShot(AActor* Shooter, ULOBodyComponent* Body, const FVector& From, const FVector& To);
 	/** Socket on each gun mesh: the eye point for aiming down the sights. */
 	static const FName SightSocket;
+	/** Down the sights, how far the gun's sight point sits straight in front of the eye: a sidearm is held out at arm's
+	 *  length, a long gun is shouldered close to the cheek. */
+	float GetSightAhead() const;
+	/** The sight point of the gun in hand, in gun mesh space: its Sight socket, else the item row's SightOffset, else
+	 *  just over the top of the gun towards the back. Zero without a gun. */
+	FVector GetSightPoint(const TCHAR** OutFrom = nullptr) const;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Vehicle, BlueprintReadOnly, Category = "Last Out") TObjectPtr<class ALOVehicle> Vehicle;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Last Out") uint8 VehicleSeat = 0;
@@ -138,9 +153,12 @@ private:
 	UFUNCTION(Server, Reliable) void ServerSetAim(bool bAim, bool bSightsOn);
 	bool CanAim() const;
 	void ApplySpeed();
+	void TickBreath(float DeltaSeconds);
 	void TickCamera(float DeltaSeconds);
 	bool bSprintHeld = false;
 	float SightsBlend = 0.f;
+	/** The gun was held up to the eye last frame (the log notes each time it goes up). */
+	bool bGunAtEye = false;
 	float BaseFov = 90.f;
 	UFUNCTION(Server, Reliable) void ServerFire(FVector_NetQuantize AimPoint);
 	UFUNCTION(NetMulticast, Unreliable) void MulticastShot(FVector_NetQuantize From, FVector_NetQuantize To);

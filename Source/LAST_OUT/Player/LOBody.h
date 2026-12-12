@@ -30,6 +30,7 @@ struct FLOPose
 	/** On the knees, hands cuffed behind the back. */
 	bool bCuffed = false;
 	bool bCrouched = false;
+	bool bSwimming = false;
 	/** ELOGesture. 0 = none. */
 	uint8 Gesture = 0;
 };
@@ -113,8 +114,11 @@ public:
 	FName GetWeaponName() const;
 	/** The gun in the hand (has a "Sight" socket for aiming down the sights), or null. */
 	UStaticMeshComponent* GetWeaponComponent() const { return Worn.IsValidIndex(4) ? Worn[4].Get() : nullptr; }
-	/** Owner looking down the sights: hides the head, face and headwear from the owner's own camera. */
+	/** Owner looking down the sights: hides the whole body from the owner's own camera; only the gun stays. */
 	void SetFirstPerson(bool bOn);
+	/** Owner down the sights: the gun leaves the hand and rides View, barrel along the view, its sight point (gun mesh
+	 *  space) Ahead cm straight in front of the eye. Null View puts it back in the hand. Safe to call every frame. */
+	void HoldGunToView(USceneComponent* View, const FVector& SightLocal, float Ahead);
 	/** Handcuffs between the wrists while the pose is cuffed. Call after SetPose. */
 	void UpdateCuffs(bool bOn);
 
@@ -144,6 +148,13 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<USkeletalMeshComponent>> Parts;
 	bool bRealistic = false;
 	bool bFirstPerson = false;
+	/** The body's own OwnerNoSee from before first person, put back after. */
+	bool bSavedNoSee = false;
+	bool BaseNoSee() const { return bFirstPerson ? bSavedNoSee : bOwnerNoSee; }
+	/** Where the gun sits in the hand (set by Wear), and the view it rides while down the sights. */
+	FName GunParent;
+	FTransform GunGrip;
+	TWeakObjectPtr<USceneComponent> GunView;
 	/** Worn slots on the head and neck: hair or headwear, face, simple head, neck tattoo. */
 	static bool IsHeadSlot(int32 Slot) { return Slot == 0 || Slot == 1 || Slot == 5 || Slot == 9; }
 	/** Realistic male part that is the head. */

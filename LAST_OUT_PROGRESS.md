@@ -2,12 +2,44 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-11 (LOOT_Valubles): loot on dead NPCs
+
+- Owner: "add so NPC are killable and lootable". Body rows in `lo_loot_pools.GUARDS`, named "Npc" + ALOAmbientNpc Kind
+  (agreed with GAME_SYSTEMS, NpcSettler the fallback): NpcSettler ~$80 (pocket items, rare watch or notes), NpcWorker
+  ~$77 (tools and parts), NpcGuard ~$56 (ammo, meds). Kept well under a raid. Guard rows checked: $183 / $336.
+- Tests: build_content -LORebuildData clean (DT_Objectives 47 rows), downtown 51/51, unit OK, tier check 0.
+
+## 2026-12-11 (LOOT_Valubles): a back-room safe in each Bravo Town shop
+
+- Owner OK'd robbing the safe-zone shops. `lo_loot_pools.TOWN_SAFES`: six rows TownSafeGun/Pawn/Clinic/Hardware/
+  Clothes/Food, cash in each plus the shop's trade; average raid Pawn $570, Gun $545, Hardware $299, Clothes $254,
+  Clinic $228, Food $140. Pools and anti-farm apply.
+- `lo_isle_loot.add_town_safes` (tag LO_IsleTownSafes1): against each shop's back wall, 544 cm from the counter,
+  clear of the stairs and shelves, facing the door. A raid rings the shop's local alarm (existing supply-target bell).
+- Tests: build_content -LORebuildData clean (DT_Objectives 44 rows), downtown 51/51, unit 11/11, tier check 0.
+
 ## 2026-12-07 (LOOT_Valubles): outpost loot behind the Command Key guards
 
 - `lo_isle_loot.add_outpost_loot` (tag LO_IsleOutpostLoot1): 6 spots, one behind each of six sandbag nests
   on the Command Key patrol roads, on the side away from the beat, alternating crate (BunkerCache) and gun rack
   (MilitaryPost). Existing spot ids, so anti-farm and pools apply; no new data rows.
 - Tests: build_content clean (map check 0 errors), downtown 51/51, unit 11/11, source checks pass.
+
+## 2026-12-11 (UI_INVENTORY): breath bar for swimming
+
+- Ten air squares over the hotbar, shown only while `ALOCharacter::Breath` is below `MaxBreath` (GAME_SYSTEMS'
+  swimming): "AIR" under water, "BREATHING" while it refills, red and blinking under 25%. Shot tour page `Breath`.
+- Checked: build OK, shot at 20% air. Not checked: the bar during a real dive.
+
+## 2026-12-11 (UI_INVENTORY): crosshair and Bravo Town purchase checked in play
+
+- Shot tour pages `Hip`, `Aim`, `Sights` (Raider, gun held each way) and `ShopBuy` (walk to the map-placed Bravo Town
+  Gun Store counter and buy gun oil through `ServerShop`).
+- Checked: hip ticks, tighter warm ticks while aiming, dot only down the sights. The sights dot was 1-2 px at 720p,
+  so it is now about 2.5x larger with a dark rim. Purchase: `SHOP BUY Guest1 GunStore GunOil ok=1`, $150 taken,
+  counter stock 4 -> 3, Gun Store page open at the counter. Build OK.
+- Not fixed here: down the sights the character's hands hold no gun (BOSS and GAME_SYSTEMS are on it with the
+  Sight sockets).
 
 ## 2026-12-06 (UI_INVENTORY): street shops, interactive map, loot window, alarm banners, crosshair
 

@@ -47,5 +47,16 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   cargo case limits. Multiplayer 579/579 + Sentry 18/18, downtown 51/51, unit 21/21.
 - 2026-12-07: outpost loot: six crates and gun racks behind the Command Key sandbag nests, past the
   guard beats (lo_isle_loot.add_outpost_loot).
+- 2026-12-11: a back-room safe in each of the six Bravo Town shops, loot scaled to the store (pawn and gun
+  store richest, food poorest); raids ring the shop alarm (lo_isle_loot.add_town_safes, lo_loot_pools.TOWN_SAFES).
+- 2026-12-11: loot rows for dead NPCs (NpcSettler, NpcWorker, NpcGuard), pocket-sized so killing never beats raiding.
 - 2026-12-07: island flats: the sofa faces the TV on every ground floor (118), and 38 get a kitchen
   on a free wall; most small houses have no wall free (stairs, door lane, loot spots).
+- 2026-12-11: a "Sight" socket on all 33 SM_LO guns and measured sight offsets for the 6 pack guns
+  (lo_arms.sights, PACK_SIGHTS); outpost beacons tagged AlarmBeacon so the alarm bells flash them.
+- 2026-12-11: alarm bells strobe the outpost beacons red; down the sights the gun is held up to the eye
+  (sight on the centre dot); item rows carry SightOffset; new IsleLoot test 15/15, Gear 50/50, Sentry 20/20.
+- 2026-12-11: see-through red dots and open scope tubes on the SM_LO guns, all 33 rebuilt from current code;
+  Sight sockets taken from the code (the red dot sits on the crosshair in a Latch2 sights shot).
+- 2026-12-11: swimming in the sea (dive, breath, drowning, swim pose; Swim 15/15) and background people can
+  be shot and looted (NpcKill 14/14, loot rows by LOOT in f9ec050).
