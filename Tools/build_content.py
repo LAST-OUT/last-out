@@ -32,6 +32,7 @@ import lo_isle_dress
 import lo_isle_outpost
 import lo_isle_rooms
 import lo_isle_town
+import lo_fob
 import lo_sellspots
 import lo_shops
 import lo_exchange
@@ -878,6 +879,7 @@ add_city(materials, blueprints, MAP, lo_isle_dress.add_dress)  # exit scenery
 add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key guard posts
 add_city(materials, blueprints, MAP, lo_isle_loot.add_outpost_loot)  # crates and racks behind the outpost nests
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
+add_city(materials, blueprints, MAP, lo_fob.add_fob_buildings)  # real FOB Bravo armory, command post, hangars
 add_city(materials, blueprints, MAP, lo_isle_loot.add_town_safes)  # a back-room safe in each Bravo Town shop
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")

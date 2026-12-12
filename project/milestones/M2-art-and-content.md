@@ -60,3 +60,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   Sight sockets taken from the code (the red dot sits on the crosshair in a Latch2 sights shot).
 - 2026-12-11: swimming in the sea (dive, breath, drowning, swim pose; Swim 15/15) and background people can
   be shot and looted (NpcKill 14/14, loot rows by LOOT in f9ec050).
+- 2026-12-12: FOB Bravo placeholder boxes replaced by real buildings (Tools/lo_fob.py): a walk-in armory
+  bunker, a two-storey command post behind the Duty terminal and three open vehicle hangars.

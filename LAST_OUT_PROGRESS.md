@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-12 (BOSS): real buildings at FOB Bravo
+
+- New `Tools/lo_fob.py` (`LO_FobBravo2`, folder Islands/FOBBuildings), meshes from `build_art.py`, placed by
+  `build_content.py` after the town. It removes the add_fob placeholder boxes for the armory, the mission terminal
+  and the vehicle depot, and puts in a walk-in armory bunker (roll-up bay door, porch, racks, warm lights), a
+  two-storey command post behind the Duty terminal (stairs to the roof, radio mast) and three open hangars.
+- No station moved; no loot spots (safe ground). Checked in shots from the gate, the yard and inside.
+
 ## 2026-12-11 (LOOT_Valubles): loot on dead NPCs
 
 - Owner: "add so NPC are killable and lootable". Body rows in `lo_loot_pools.GUARDS`, named "Npc" + ALOAmbientNpc Kind
