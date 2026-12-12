@@ -67,6 +67,8 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   Tools/lo_safe.py); Black Perch no longer built; four intake tattoo patches.
 - 2026-12-12: safe-area systems: gate actor, supply / Cash Stash / unlock terminals replace Rook, Black Perch
   retired from State and travel, intake tattoo worn as a patch (Safe 56/56, Gear 50/50, Shift 27/27).
+- 2026-12-12: tests moved to the new FOB safe zone and Gate City: nearest-station lookups, Routes for the new
+  streets, Downtown retired, NPC bodies reroll empty pockets. Full suite green, unit tests 22/22.
 
 - 2026-12-12: safe zone cut down to the FOB compound (casino square, gates in the fence, motor pool); the old
   slice block and Road Out replaced by a new city with PD, shops, clinic, yard (Tools/lo_newcity.py).

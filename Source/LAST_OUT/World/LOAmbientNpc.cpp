@@ -84,8 +84,12 @@ void ALOAmbientNpc::Die(ALOPlayerState* By)
 	{
 		// Killing a bystander is a crime like killing a player who is not a Raider; a security guard like a guard.
 		GameMode->AddHeat(By, Kind == TEXT("Guard") ? 1.f : 1.5f);
+		// A body always has something in its pockets: the pool rolls each item on its own, so roll again when empty.
 		FLOInventoryData Bag;
-		GameMode->GrantRaidLoot(By, GetLootId(), DeadAt, Bag);
+		for (int32 Try = 0; Try < 5 && Bag.Items.IsEmpty(); ++Try)
+		{
+			GameMode->GrantRaidLoot(By, GetLootId(), DeadAt, Bag);
+		}
 		GameMode->DropItems(Bag.Items, DeadAt, ALOZoneVolume::GetZoneAt(GetWorld(), DeadAt));
 	}
 	UE_LOG(LogLastOut, Log, TEXT("NPC down %s (%s) by %s"), *GetName(), *Kind.ToString(), By ? *By->GetPlayerName() : TEXT("?"));

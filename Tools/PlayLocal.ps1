@@ -30,7 +30,7 @@ try {
         foreach ($s in @(@(7777, "-LOFreshInstance=127.0.0.1:7778 $home1", 'L_RavensGate_Slice'),
                 @(7778, "-LOFreshInstance=127.0.0.1:7777 $home1", 'L_RavensGate_Slice'),
                 @(7781, '-LOWorld=Cinder -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778', 'L_Outskirts'))) {
-            $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/$($s[2]) -server -port=$($s[0]) -LOSelf=127.0.0.1:$($s[0]) -LOShiftSeconds=$($ShiftMinutes * 60) $($s[1]) $(if ($Test -or $Hooks) { '-LOTestHooks' }) -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\LocalServer$($s[0]).log`"" -PassThru -WindowStyle Hidden
+            $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/$($s[2]) -server -port=$($s[0]) -LOSelf=127.0.0.1:$($s[0]) -LOShiftSeconds=$($ShiftMinutes * 60) $($s[1]) $(if ($Test -or $Hooks) { '-LOTestHooks' }) $(if (-not $Test) { '-LOHubStarts' }) -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\LocalServer$($s[0]).log`"" -PassThru -WindowStyle Hidden
         }
         'Waiting for servers...'
         $end = (Get-Date).AddSeconds(180)
@@ -41,7 +41,7 @@ try {
         $first = '127.0.0.1:7777'
     }
     else {
-        $spawn = "-LOShiftSeconds=$($ShiftMinutes * 60)$(if ($Test -or $Hooks) { ' -LOTestHooks' })"
+        $spawn = "-LOShiftSeconds=$($ShiftMinutes * 60)$(if ($Test -or $Hooks) { ' -LOTestHooks' })$(if (-not $Test) { ' -LOHubStarts' })"
         # A fresh key each run: only the copies this State starts can reach its saves.
         $stateKey = [guid]::NewGuid().ToString('N')
         $servers += Start-Process (Join-Path $bin 'UnrealEditor-Cmd.exe') -ArgumentList "`"$project`" $maps/L_FrontEnd -server -port=7690 -LOStateService -LOStateKey=$stateKey -LOStateName=Cinder -LOStatePort=7700 -LOFirstPort=7800 `"-LOSpawnArgs=$spawn`" -nullrhi -nosound -unattended -abslog=`"$root\Saved\Logs\State_Cinder.log`"" -PassThru -WindowStyle Hidden

@@ -3,7 +3,7 @@
 Kept by the GAME_SYSTEMS session (owner's instruction 2026-12-05: "get all game systems ready"). A system is **ready**
 when it works, an automated test covers it, and nothing in "Known issues" blocks it. Test names below are the step
 text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.ps1`, 579 steps; unit tests:
-`LOTests.cpp`, 19; State: `Tools/RunStateTest.ps1`; downtown doors: `Tools/RunDowntownTest.ps1`).
+`LOTests.cpp`, 19; State: `Tools/RunStateTest.ps1`).
 
 ## Status
 
@@ -80,3 +80,7 @@ text in `Source/LAST_OUT/Test/*` (multiplayer suite: `Tools/RunMultiplayerTest.p
   Tests on BOSS's safe-area map: Gear 50/50, Shift 27/27, ShiftMate 13/13, Raider 48/48, Bluefor 16/16,
   IsleLoot 12/12 (Bravo Town safe dropped), unit tests 22/22. Safe stops at 19/56: the FOBBravo zone inside
   the wall still allows masks; the zone data fix is BOSS's.
+- 2026-12-12: tests moved to the new map (safe zone = FOB compound, Gate City on the old block). Stations are
+  picked nearest the player (compound and city both have them); Routes walks the new city; Downtown retired;
+  test servers travel between slice copies; NPC body bags are not counted as player drops, and an empty body
+  rerolls its pockets. Full suite green (28 scenarios), unit tests 22/22. PlayLocal passes -LOHubStarts.

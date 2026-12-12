@@ -96,7 +96,7 @@ void ULOTestDriver::BuildGear()
 	}, [this, Worn]()
 	{
 		const ALOGameState* GS = GetWorld()->GetGameState<ALOGameState>();
-		return GS && GS->InstanceId.IsValid() && GS->InstanceId != LOTestGear::Instance && Me() && PS()->ZoneId == TEXT("LivingCore") && Worn(ELOGearSlot::Primary, TEXT("Wasp1")) && Worn(ELOGearSlot::Armor, TEXT("Armor1")) && PS()->Unlocks.Num() == 5;
+		return GS && GS->InstanceId.IsValid() && GS->InstanceId != LOTestGear::Instance && Me() && PS()->ZoneId == TEXT("GateCity") && Worn(ELOGearSlot::Primary, TEXT("Wasp1")) && Worn(ELOGearSlot::Armor, TEXT("Armor1")) && PS()->Unlocks.Num() == 5;
 	}, 60.0);
 	GoTo(TEXT("Outfitter"), [this]() { return FindNamed(ALOOutfitter::StaticClass(), NAME_None); });
 	Step(TEXT("U E opens the Outfitter"), [this]() { Tap(EKeys::E); }, [this]() { return PC()->GetPage() == ELOMenuPage::Outfitter; });

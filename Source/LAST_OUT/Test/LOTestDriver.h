@@ -53,7 +53,6 @@ private:
 	void BuildRoad(bool bDriver);
 	void BuildSafe();
 	void BuildRoutes();
-	void BuildDowntown();
 	void BuildHeist();
 	void BuildVaultGuard(bool bGuard);
 	void BuildRoadOut(bool bOfficer);

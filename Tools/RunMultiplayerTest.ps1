@@ -44,8 +44,8 @@ function Start-Client([string]$Scenario, [string]$KeyName = $Scenario, [int]$Por
 
 $failed = $false
 try {
-    $null = Start-Unreal 'ServerA' "$map -server -port=7777 -LOTestHooks -LOSelf=127.0.0.1:7777 -LOFreshInstance=127.0.0.1:7778"
-    $null = Start-Unreal 'ServerB' "$map -server -port=7778 -LOTestHooks -LOSelf=127.0.0.1:7778"
+    $null = Start-Unreal 'ServerA' "$map -server -port=7777 -LOTestHooks -LOSelf=127.0.0.1:7777 -LOFreshInstance=127.0.0.1:7778 -LOTravelRavensGate=127.0.0.1:7778,127.0.0.1:7779"
+    $null = Start-Unreal 'ServerB' "$map -server -port=7778 -LOTestHooks -LOSelf=127.0.0.1:7778 -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7779"
     $null = Start-Unreal 'ServerC' "$map -server -port=7779 -LOTestHooks -LOHubStarts -LOSelf=127.0.0.1:7779 -LOTravelRavensGate=127.0.0.1:7777,127.0.0.1:7778"
     $null = Start-Unreal 'ServerD' "$map -server -port=7780 -LOTestHooks -LOGuards -LOShiftSeconds=60 -LOSelf=127.0.0.1:7780 -LOFreshInstance=127.0.0.1:7778"
     $null = Start-Unreal 'ServerE' "/Game/LastOut/Maps/L_Outskirts -server -port=7781 -LOTestHooks -LOWorld=Test$stamp -LOInfraSeed=1 -LOCellSeconds=15 -LOSelf=127.0.0.1:7781"

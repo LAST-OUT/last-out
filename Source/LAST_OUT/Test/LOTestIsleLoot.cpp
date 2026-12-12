@@ -21,6 +21,7 @@ void ULOTestDriver::BuildIsleLoot()
 	auto StoreDoor = [this]() { return Cast<ALOKeyDoor>(FindNamed(ALOKeyDoor::StaticClass(), TEXT("IsleKeyDoor_BunkerStore"))); };
 	auto Shelves = Spot(TEXT("BunkerGreen1_Store"));
 	auto Crate = Spot(TEXT("IsleOutpost1_BunkerCache"));
+	auto Safe = Spot(TEXT("IsleTownSafe_GunStore"));
 	// A raid pays out when hot goods arrive; the driver takes everything from the Loot page on its own. With a full
 	// bag ("No room for everything") what did not fit waits in the spot, which is a payout too.
 	auto Raid = [this](const FString& Name, TFunction<ALOSupplyTarget*()> Spot)
@@ -32,9 +33,9 @@ void ULOTestDriver::BuildIsleLoot()
 	};
 
 	Step(TEXT("spawned"), []() { ULOUserSettings::Get().InteractMode = ELOInteractMode::Press; ULOUserSettings::Get().InteractKey = EKeys::E; }, [this]() { return Me() != nullptr; }, 60.0);
-	Step(TEXT("I island loot is in this map build"), nullptr, [StoreDoor, Shelves, Crate]()
+	Step(TEXT("I island loot is in this map build"), nullptr, [StoreDoor, Shelves, Crate, Safe]()
 	{
-		return StoreDoor() && Shelves() && Shelves()->LockedBy == StoreDoor() && Crate();
+		return StoreDoor() && Shelves() && Shelves()->LockedBy == StoreDoor() && Crate() && Safe();
 	});
 	Step(TEXT("masked"), [this]() { Tap(EKeys::M); }, [this]() { return PS()->bMaskOn; });
 
@@ -54,5 +55,19 @@ void ULOTestDriver::BuildIsleLoot()
 	GoTo(TEXT("outpost crate"), Crate, [this]() { return !Me()->Interaction->IsBusy(); });
 	Raid(TEXT("I outpost crate yields loot"), Crate);
 
-	// Bravo Town is inside the safe area now (no masks), so its shop safes are gone.
+	// Bravo Town: the gun store's back-room safe, and the shop's own alarm.
+	GoTo(TEXT("gun store safe"), Safe, [this]() { return !Me()->Interaction->IsBusy(); });
+	Raid(TEXT("I gun store safe yields loot"), Safe);
+	Step(TEXT("I the gun store alarm rings"), nullptr, [this, Safe]()
+	{
+		for (const TPair<FGuid, TPair<double, FLOAlarm>>& Ringing : PC()->Alarms)
+		{
+			if (FVector::Dist2D(Ringing.Value.Value.Location, Safe()->GetActorLocation()) < 1500.0)
+			{
+				return true;
+			}
+		}
+		return false;
+	}, 10.0);
 }
+
