@@ -13,7 +13,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lo_materials import EAL, MEL, ROOT, SURFACES, create, log  # noqa: E402
 
-MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_BlackPerch", "L_Opening")
+MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_Opening")
 BASE = 0.42  # brightness of the light paint the recolourable models are baked in
 
 

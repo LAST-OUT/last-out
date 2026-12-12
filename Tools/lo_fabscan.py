@@ -4,7 +4,7 @@ Run: UnrealEditor-Cmd LAST_OUT.uproject -run=pythonscript -script=Tools/lo_fabsc
 import collections
 import unreal
 
-MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_BlackPerch", "L_Opening")
+MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_Opening")
 EAL = unreal.EditorAssetLibrary
 CANDIDATES = (
     "/Game/Scene_RoadsideConstruction", "/Game/RockEnv_Pack", "/Game/FreeFurniturePack", "/Game/dumpsters",

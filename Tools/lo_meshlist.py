@@ -1,10 +1,10 @@
 """LAST OUT: list the meshes a map uses (scatter items and static mesh actors) with counts and their first material.
-Run: UnrealEditor-Cmd LAST_OUT.uproject -run=pythonscript -script=Tools/lo_meshlist.py -LOMaps=L_BlackPerch,L_Outskirts
+Run: UnrealEditor-Cmd LAST_OUT.uproject -run=pythonscript -script=Tools/lo_meshlist.py -LOMaps=L_RavensGate_Slice,L_Outskirts
 """
 import unreal
 
 _LINE = unreal.SystemLibrary.get_command_line()
-MAPS = _LINE.split("-LOMaps=")[1].split(" ")[0].split(",") if "-LOMaps=" in _LINE else ["L_BlackPerch"]
+MAPS = _LINE.split("-LOMaps=")[1].split(" ")[0].split(",") if "-LOMaps=" in _LINE else ["L_RavensGate_Slice"]
 
 
 def main():

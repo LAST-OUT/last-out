@@ -15,7 +15,7 @@ CARS = {"SM_Hatchback": ("/Game/VehicleVarietyPack/Materials/Hatchback/M_Hatchba
 PAINT = {"Red": (0.55, 0.035, 0.03), "White": (0.78, 0.78, 0.74), "Cream": (0.7, 0.58, 0.36), "Teal": (0.04, 0.3, 0.3),
          "Grey": (0.22, 0.23, 0.24), "Blue": (0.05, 0.16, 0.45), "Mustard": (0.6, 0.38, 0.04), "Black": (0.03, 0.03, 0.035)}
 ORDER = ["Red", "White", "Cream", "Red", "Teal", "Grey", "White", "Blue", "Mustard", "Black"]
-MAPS = ("L_RavensGate_Slice", "L_Outskirts", "L_FrontEnd", "L_BlackPerch")
+MAPS = ("L_RavensGate_Slice", "L_Outskirts", "L_FrontEnd")
 CODE = ("float m = saturate((C.b - max(C.r, C.g)) * 6.0);\n"
         "float l = dot(C.rgb, float3(0.3, 0.59, 0.11));\n"
         "return lerp(C.rgb, Paint * saturate(l * Gain), m);")

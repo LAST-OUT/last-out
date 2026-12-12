@@ -14,7 +14,7 @@ PACK = "/Game/FreeSurfaceDecals5Pack/"
 FLAT = {"L_Outskirts": 1.0}
 # Clean pass: the owner's screenshots have clean ground, so only a few thin cracks, no oil smears, wall stains or
 # bullet holes, and the Black Perch plaza stays spotless (0 removes any that are there).
-MAPS = {"L_Outskirts": 25, "L_RavensGate_Slice": 40, "L_BlackPerch": 0, "L_Opening": 8}
+MAPS = {"L_Outskirts": 25, "L_RavensGate_Slice": 40, "L_Opening": 8}
 CLEAN = True
 REDO = "-lodecalsredo" in unreal.SystemLibrary.get_command_line().lower()
 EAL = unreal.EditorAssetLibrary
