@@ -2,6 +2,27 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-12 (BOSS): smaller safe zone (FOB compound) and a new city on the old slice
+
+- Owner: "we can make smaller just a casino a armor to gear up at and get a vehicle the rest is all crime related".
+  `lo_safe.py` (`LO_SafeArea6`): the safe zone is now the FOB Bravo compound only. The big wall, its two bridge
+  gates and the North Plaza are gone, and trees are back on their ground (130 trees, 347 tufts, once). A fade gate
+  (`SM_LO_FobGate`) stands in each fence gap, north and south. The casino with roulette, blackjack and the barter
+  door, the quartermaster row (kit, Cash Stash, board) and the lockers are on a paved square where the barracks
+  were; the armory and hangars are unchanged, and there is a new `FOB_MotorPool` on the apron. Bravo Town is crime
+  ground again.
+- Owner: "this whole sections needs to be removed and replaced with city life like the rest. and this road block",
+  "add city life there and PD ect". New `Tools/lo_newcity.py` (`LO_NewCity4`) clears the old walled block
+  (3954 actors: Core, Belt, Reach, downtown, Underworks, Spire, station, BLUEFOR base) and the Road Out; the Harbour
+  Exchange on the waterfront is kept whole (vault links checked). Older layers
+  keep their done-tags on a marker, so they don't rebuild. It lays a street grid joined to the island roads and adds:
+  police department (Duty terminal, holding cell, Bluefor starts), bank square at the Harbour Exchange (the bank,
+  heist unchanged), market (market terminal, Outfitter), jeweller, pharmacy, liquor, electronics and a gas kiosk
+  (all robbable), clinic (medical post), freight yard (Test1-3 targets, fence), motor pool with a green-key
+  storeroom, 5 sell spots, 71 walk-in buildings, people, palms, lamps and cars. Zone "GateCity" (PvP, masks).
+  For the test servers: 6 plain Settler starts by the market, and an alarm panel and camera on Test1 and Test2.
+  `lo_isle_rooms` (`LO_IsleRooms8`) furnishes the new buildings. GAME_SYSTEMS' full suite passes on the combined map.
+
 ## 2026-12-12 (LOOT_Valubles): Bravo Town shop safes back, shelves in the new city
 
 - The safe zone is now only the FOB compound, so Bravo Town is crime ground again and the owner said yes to both:

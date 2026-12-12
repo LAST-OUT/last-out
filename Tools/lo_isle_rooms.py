@@ -23,7 +23,7 @@ from lo_materials import EAL, log
 import lo_islands as isl
 import lo_isle_kit as kit
 
-TAG = "LO_IsleRooms4"
+TAG = "LO_IsleRooms8"   # 5-8: the new city's buildings (lo_newcity) get rooms too
 F = "Islands/Rooms"
 ROOT = "/Game/LastOut/Meshes/"
 ROOM_PAD = 260                 # from the inside of each wall: loot spots and their use space live there
@@ -185,8 +185,8 @@ def add_rooms(b):
             continue
         mesh = a.static_mesh_component.static_mesh
         name = mesh.get_name() if mesh else ""
-        if name not in kit.BUILDINGS or any(str(t).startswith("Shop_") for t in a.tags):
-            continue  # shops are fitted out by lo_isle_town
+        if name not in kit.BUILDINGS or any(str(t).startswith(("Shop_", "CityShop_")) for t in a.tags):
+            continue  # shops are fitted out by lo_isle_town and lo_newcity
         kind, floors = kit.BUILDINGS[name][4], kit.BUILDINGS[name][2]
         p, byaw = a.get_actor_location(), a.get_actor_rotation().yaw
         rng = random.Random("rooms:{}:{:.0f}:{:.0f}".format(name, p.x, p.y))

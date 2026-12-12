@@ -34,6 +34,7 @@ import lo_isle_rooms
 import lo_isle_town
 import lo_fob
 import lo_safe
+import lo_newcity
 import lo_sellspots
 import lo_shops
 import lo_exchange
@@ -127,7 +128,8 @@ def build_tables():
     merge_rows("DT_Zones", [dict(reach, Name="Underworks", DisplayName="The Underworks"), dict(reach, Name="Spire", DisplayName="The Spire")])
     merge_rows("DT_Zones", [dict(perch, Name="Lowfield", DisplayName="Lowfield"), dict(belt, Name="Brickyards", DisplayName="The Brickyards"), dict(belt, Name="Ridge", DisplayName="The Ridge")])
     merge_rows("DT_Zones", lo_hubs.zones(core, belt, reach))  # island districts and hubs
-    merge_rows("DT_Zones", [lo_safe.zone_row(core)])  # inside the west island wall
+    merge_rows("DT_Zones", [lo_safe.zone_row(core)])  # the FOB Bravo compound
+    merge_rows("DT_Zones", [lo_newcity.zone_row(belt)])  # the new city on the old slice: crime ground
     merge_rows("DT_Items", [
         item("SignalModule", "Signal Module", 2, 1, 260, (0.05, 0.12, 0.3), tier=1),
         item("FieldOptics", "Field Optics", 1, 1, 220, (0.05, 0.16, 0.08), tier=2),
@@ -763,9 +765,10 @@ add_city(materials, blueprints, MAP, lo_isle_outpost.add_outpost)  # Command Key
 add_city(materials, blueprints, MAP, lo_isle_loot.add_outpost_loot)  # crates and racks behind the outpost nests
 add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop street
 add_city(materials, blueprints, MAP, lo_fob.add_fob_buildings)  # real FOB Bravo armory, command post, hangars
-add_city(materials, blueprints, MAP, lo_safe.add_safe_area)  # walled safe area, gates, North Plaza casino
+add_city(materials, blueprints, MAP, lo_safe.add_safe_area)  # safe zone = FOB compound: casino square, gates, motor pool
 add_city(materials, blueprints, MAP, lo_safe.place_stations)  # gate actors and desks, once their classes exist
 add_city(materials, blueprints, MAP, lo_isle_loot.add_town_safes)  # a back-room safe in each Bravo Town shop
+add_city(materials, blueprints, MAP, lo_newcity.add_new_city)  # old walled block and Road Out -> city streets, PD, shops
 add_city(materials, blueprints, MAP, lo_loot_spots.add_city_spots)  # shelves in the new city's walk-in blocks
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")
