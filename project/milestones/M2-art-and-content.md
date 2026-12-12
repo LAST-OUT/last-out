@@ -67,3 +67,6 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   Tools/lo_safe.py); Black Perch no longer built; four intake tattoo patches.
 - 2026-12-12: safe-area systems: gate actor, supply / Cash Stash / unlock terminals replace Rook, Black Perch
   retired from State and travel, intake tattoo worn as a patch (Safe 56/56, Gear 50/50, Shift 27/27).
+
+- 2026-12-12: Bravo Town shop safes back (crime ground again); 349 loot shelves in the new city's 71 walk-in
+  buildings (lo_loot_spots.add_city_spots).

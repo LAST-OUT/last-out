@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-04 (local time)
 
+## 2026-12-12 (LOOT_Valubles): Bravo Town shop safes back, shelves in the new city
+
+- The safe zone is now only the FOB compound, so Bravo Town is crime ground again and the owner said yes to both:
+  `add_town_safes` is back (6 safes, rows TownSafe*, DT_Objectives 47 rows). New
+  `lo_loot_spots.add_city_spots` (`LO_CitySpots1`) runs after lo_newcity and fills the 71 City/Blocks buildings:
+  349 shelves and containers (FlatStash 234, TechShelf 34, PharmacyShelf 25, ShopTill 22, FuelDepot 18,
+  LiquorShelf 16). The city's shops, PD, clinic, yard and gas keep BOSS's own loot. `loot_tiers.py` now stubs
+  lo_newcity. Tier check: 47 spots, 0 issues; unit tests OK. Not run: RunDowntownTest (the script is deleted).
+
 ## 2026-12-11 (LOOT_Valubles): Bravo Town shop safes taken out
 
 - Bravo Town is now inside the safe area (no masks), so the safes could not be robbed. The owner chose to take them

@@ -765,6 +765,7 @@ add_city(materials, blueprints, MAP, lo_isle_town.add_town)  # Bravo Town shop s
 add_city(materials, blueprints, MAP, lo_fob.add_fob_buildings)  # real FOB Bravo armory, command post, hangars
 add_city(materials, blueprints, MAP, lo_safe.add_safe_area)  # walled safe area, gates, North Plaza casino
 add_city(materials, blueprints, MAP, lo_safe.place_stations)  # gate actors and desks, once their classes exist
-add_city(materials, blueprints, MAP, lo_isle_loot.remove_town_safes)  # the shop safes are gone: safe area stays safe
+add_city(materials, blueprints, MAP, lo_isle_loot.add_town_safes)  # a back-room safe in each Bravo Town shop
+add_city(materials, blueprints, MAP, lo_loot_spots.add_city_spots)  # shelves in the new city's walk-in blocks
 add_city(materials, blueprints, MAP, lo_isle_rooms.add_rooms)  # furniture in island buildings
 log("DONE")
