@@ -65,3 +65,5 @@ Make every map and room match the owner's reference screenshots: clean, bright, 
   bunker, a two-storey command post behind the Duty terminal and three open vehicle hangars.
 - 2026-12-12: walled safe area on the west island (wall, two gates, North Plaza casino and quartermaster;
   Tools/lo_safe.py); Black Perch no longer built; four intake tattoo patches.
+- 2026-12-12: safe-area systems: gate actor, supply / Cash Stash / unlock terminals replace Rook, Black Perch
+  retired from State and travel, intake tattoo worn as a patch (Safe 56/56, Gear 50/50, Shift 27/27).
