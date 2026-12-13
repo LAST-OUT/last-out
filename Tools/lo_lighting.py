@@ -6,7 +6,7 @@ Run: UnrealEditor-Cmd LAST_OUT.uproject -run=pythonscript -script=Tools/lo_light
 """
 import unreal
 
-MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_BlackPerch", "L_Opening")
+MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_Opening")
 ROOT = "/Game/LastOut/Maps/"
 
 # Grade: matches the owner's screenshots. High-key and warm: bright exposure, golden sun, soft lifted shadows (never black),

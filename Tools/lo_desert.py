@@ -6,7 +6,7 @@ import unreal
 ROOT = "/Game/LastOut/Maps/"
 MESA = ["/Game/RockEnv_Pack/Meshes/Mesa_Rocks/SM_Mesa_Rock_{}".format(i) for i in (1, 3, 5, 7, 9, 11)]
 SCRUB = ["/Game/Downtown_West/Assets/foliage/bush/SM_bush_a", "/Game/Downtown_West/Assets/foliage/bush/SM_bush_b"]
-MAPS = ("L_RavensGate_Slice", "L_Outskirts", "L_BlackPerch", "L_Opening")
+MAPS = ("L_RavensGate_Slice", "L_Outskirts", "L_Opening")
 EAL = unreal.EditorAssetLibrary
 _LINE = unreal.SystemLibrary.get_command_line()
 CLEAN = "-LOClean" in _LINE

@@ -39,7 +39,7 @@ function Wait-Log([string]$Name, [string]$Pattern, [int]$Seconds) {
 }
 function Start-Client([string]$Scenario, [string]$KeyName = $Scenario, [int]$Port = 7777) {
     $key = "test_$($KeyName.ToLower())_$stamp"
-    Start-Unreal $Scenario "127.0.0.1:${Port}?PlayerKey=$key -game -ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/LastOut/Maps/L_BlackPerch -LOTestClient -LOScenario=$Scenario -LOServerA=127.0.0.1:7777 -LOServerB=127.0.0.1:7778 -LOServerC=127.0.0.1:7779 -LOServerD=127.0.0.1:7780 -ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnectTimeout=240"
+    Start-Unreal $Scenario "127.0.0.1:${Port}?PlayerKey=$key -game -ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/LastOut/Maps/L_Outskirts -LOTestClient -LOScenario=$Scenario -LOServerA=127.0.0.1:7777 -LOServerB=127.0.0.1:7778 -LOServerC=127.0.0.1:7779 -LOServerD=127.0.0.1:7780 -ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnectTimeout=240"
 }
 
 $failed = $false

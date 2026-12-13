@@ -13,7 +13,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lo_materials import EAL, MEL, ROOT, SURFACES, create, log  # noqa: E402
 
-MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_BlackPerch", "L_Opening")
+MAPS = ("L_Outskirts", "L_RavensGate_Slice", "L_Opening")
 # -LOFabOnly=SM_LO_Sofa,SM_LO_Bed: fit only these props (for trying one at a time).
 ONLY = [n for n in (unreal.SystemLibrary.get_command_line().split("-LOFabOnly=")[1].split(" ")[0].split(",")
                     if "-LOFabOnly=" in unreal.SystemLibrary.get_command_line() else []) if n]
